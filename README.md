@@ -54,6 +54,14 @@ Paguei R$ 120 no mercado hoje no credito, dividido entre nos dois.
 
 A IA interpreta data, descricao, categoria, valor, tipo, responsavel e forma de divisao. Antes de salvar, o usuario pode revisar os dados interpretados.
 
+### Importacao de extratos e revisao
+
+- Importacao de extrato de conta ou fatura de cartao em OFX ou CSV (Nubank e CSVs com colunas de data, descricao e valor, inclusive no formato brasileiro `1.234,56` e `dd/mm/aaaa`).
+- O arquivo e lido no navegador; so as linhas interpretadas sao salvas.
+- Reimportar o mesmo arquivo nao duplica lancamentos (id do banco ou hash estavel por linha).
+- Tudo que e importado vai para a tela **Revisar** (`/revisar`) com sugestao de categoria, divisao e de quem pagou. So o que for confirmado vira lancamento e entra em saldo, faturas, relatorios e acerto.
+- Pagamentos de fatura e movimentacoes entre contas sao sinalizados para serem ignorados, evitando contar o mesmo gasto duas vezes.
+
 ### Cartoes e faturas
 
 - Cadastro e edicao de cartoes pessoais, do parceiro ou conjuntos.

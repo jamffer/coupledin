@@ -18,7 +18,8 @@ import {
   AlertCircle,
   Loader2,
   Copy,
-  LogOut
+  LogOut,
+  Inbox
 } from "lucide-react";
 import { ProfileAvatar } from "./profile-avatar";
 import { 
@@ -59,9 +60,11 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
+import { usePendingImports } from "@/hooks/use-import-inbox";
 
 const menuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Revisar", url: "/revisar", icon: Inbox },
   { title: "Lançamentos", url: "/transacoes", icon: ReceiptText },
   { title: "Cartões", url: "/cartoes", icon: CreditCard },
   { title: "Investimentos", url: "/investimentos", icon: TrendingUp },
@@ -71,6 +74,7 @@ const menuItems = [
 ];
 
 export function AppSidebar() {
+  const { data: pending = [] } = usePendingImports();
   const currentPath = useRouterState({
     select: (router) => router.location.pathname,
   });
@@ -97,6 +101,11 @@ export function AppSidebar() {
                     <Link to={item.url} className="flex items-center gap-3 py-6">
                       <item.icon className="h-5 w-5" />
                       <span className="font-medium">{item.title}</span>
+                      {item.url === "/revisar" && pending.length > 0 && (
+                        <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                          {pending.length}
+                        </span>
+                      )}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

@@ -232,6 +232,93 @@ export type Database = {
           },
         ];
       };
+      import_batches: {
+        Row: {
+          id: string;
+          couple_id: string;
+          created_by: string;
+          file_name: string;
+          target: string;
+          card_id: string | null;
+          item_count: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          couple_id: string;
+          created_by?: string;
+          file_name: string;
+          target: string;
+          card_id?: string | null;
+          item_count?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          couple_id?: string;
+          created_by?: string;
+          file_name?: string;
+          target?: string;
+          card_id?: string | null;
+          item_count?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      import_items: {
+        Row: {
+          id: string;
+          couple_id: string;
+          batch_id: string;
+          external_id: string;
+          date: string;
+          description: string;
+          amount: number;
+          target: string;
+          card_id: string | null;
+          responsible_id: string | null;
+          status: string;
+          transaction_id: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          couple_id: string;
+          batch_id: string;
+          external_id: string;
+          date: string;
+          description: string;
+          amount: number;
+          target: string;
+          card_id?: string | null;
+          responsible_id?: string | null;
+          status?: string;
+          transaction_id?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          couple_id?: string;
+          batch_id?: string;
+          external_id?: string;
+          date?: string;
+          description?: string;
+          amount?: number;
+          target?: string;
+          card_id?: string | null;
+          responsible_id?: string | null;
+          status?: string;
+          transaction_id?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       investments: {
         Row: {
           asset_type: Database["public"]["Enums"]["asset_type"];
@@ -361,6 +448,7 @@ export type Database = {
           date: string;
           description: string;
           division: string;
+          external_id: string | null;
           goal_id: string | null;
           id: string;
           is_recurring: boolean;
@@ -372,6 +460,7 @@ export type Database = {
           recurrence_status: string;
           responsible: string;
           responsible_id: string | null;
+          source: string;
           type: string;
           user_id: string;
         };
@@ -385,6 +474,7 @@ export type Database = {
           date?: string;
           description: string;
           division: string;
+          external_id?: string | null;
           goal_id?: string | null;
           id?: string;
           is_recurring?: boolean;
@@ -396,6 +486,7 @@ export type Database = {
           recurrence_status?: string;
           responsible: string;
           responsible_id?: string | null;
+          source?: string;
           type: string;
           user_id: string;
         };
@@ -409,6 +500,7 @@ export type Database = {
           date?: string;
           description?: string;
           division?: string;
+          external_id?: string | null;
           goal_id?: string | null;
           id?: string;
           is_recurring?: boolean;
@@ -420,6 +512,7 @@ export type Database = {
           recurrence_status?: string;
           responsible?: string;
           responsible_id?: string | null;
+          source?: string;
           type?: string;
           user_id?: string;
         };
@@ -459,6 +552,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      confirm_import_items: { Args: { p_items: Json }; Returns: number };
       create_couple: { Args: { _name: string }; Returns: string };
       get_active_transaction_months: {
         Args: { _couple_id: string };

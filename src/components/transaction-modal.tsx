@@ -38,20 +38,8 @@ import { useProfile } from "@/hooks/use-profile";
 import { calculateBillingMonth } from "@/lib/billing-engine";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
 import { parseLocalDate } from "@/lib/dates";
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 
-const EXPENSE_CATEGORIES = ["Alimentação", "Lazer", "Transporte", "Moradia", "Saúde", "Outros"];
-const INCOME_CATEGORIES = [
-  "Salário",
-  "Renda extra",
-  "Freelance",
-  "Vendas",
-  "Reembolso",
-  "Presente recebido",
-  "Rendimentos",
-  "Aluguel recebido",
-  "Bônus",
-  "Outros ganhos",
-];
 
 type CardOption = {
   id: string;

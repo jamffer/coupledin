@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TransacoesRouteImport } from './routes/transacoes'
+import { Route as RevisarRouteImport } from './routes/revisar'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as MetasRouteImport } from './routes/metas'
 import { Route as InviteRouteImport } from './routes/invite'
@@ -22,6 +23,11 @@ import { Route as IndexRouteImport } from './routes/index'
 const TransacoesRoute = TransacoesRouteImport.update({
   id: '/transacoes',
   path: '/transacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevisarRoute = RevisarRouteImport.update({
+  id: '/revisar',
+  path: '/revisar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RelatoriosRoute = RelatoriosRouteImport.update({
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/invite': typeof InviteRoute
   '/metas': typeof MetasRoute
   '/relatorios': typeof RelatoriosRoute
+  '/revisar': typeof RevisarRoute
   '/transacoes': typeof TransacoesRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/invite': typeof InviteRoute
   '/metas': typeof MetasRoute
   '/relatorios': typeof RelatoriosRoute
+  '/revisar': typeof RevisarRoute
   '/transacoes': typeof TransacoesRoute
 }
 export interface FileRoutesById {
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/invite': typeof InviteRoute
   '/metas': typeof MetasRoute
   '/relatorios': typeof RelatoriosRoute
+  '/revisar': typeof RevisarRoute
   '/transacoes': typeof TransacoesRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/metas'
     | '/relatorios'
+    | '/revisar'
     | '/transacoes'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/metas'
     | '/relatorios'
+    | '/revisar'
     | '/transacoes'
   id:
     | '__root__'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/metas'
     | '/relatorios'
+    | '/revisar'
     | '/transacoes'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +156,7 @@ export interface RootRouteChildren {
   InviteRoute: typeof InviteRoute
   MetasRoute: typeof MetasRoute
   RelatoriosRoute: typeof RelatoriosRoute
+  RevisarRoute: typeof RevisarRoute
   TransacoesRoute: typeof TransacoesRoute
 }
 
@@ -154,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/transacoes'
       fullPath: '/transacoes'
       preLoaderRoute: typeof TransacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revisar': {
+      id: '/revisar'
+      path: '/revisar'
+      fullPath: '/revisar'
+      preLoaderRoute: typeof RevisarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/relatorios': {
@@ -224,6 +244,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteRoute: InviteRoute,
   MetasRoute: MetasRoute,
   RelatoriosRoute: RelatoriosRoute,
+  RevisarRoute: RevisarRoute,
   TransacoesRoute: TransacoesRoute,
 }
 export const routeTree = rootRouteImport
