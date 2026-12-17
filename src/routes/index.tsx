@@ -68,6 +68,7 @@ import { useSpaceOnboardingStore, OnboardingStep } from "@/store/useSpaceOnboard
 import { LoadingOverlay } from "@/components/onboarding/loading-overlay";
 import { EmptyState } from "@/components/empty-state";
 import { useActiveMonths } from "@/hooks/use-active-months";
+import { parseLocalDate } from "@/lib/dates";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -250,7 +251,7 @@ function Dashboard() {
     if (activeSheet === "credit") {
       return baseTransactions
         .filter((tx) => tx.type === "Crédito")
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        .sort((a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime());
     }
 
     // Filtrar por tipo dependendo do card
@@ -264,14 +265,14 @@ function Dashboard() {
 
     // Filtrar pelo mês selecionado
     return baseTransactions
-      .filter((tx) => tx && tx.date && isSameMonth(new Date(tx.date), selectedMonth))
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .filter((tx) => tx && tx.date && isSameMonth(parseLocalDate(tx.date), selectedMonth))
+      .sort((a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime());
   }, [activeSheet, transactions, selectedMonth]);
 
   const totals = useMemo(() => {
     const now = new Date();
     const currentMonthTxs = transactions.filter(
-      (tx) => tx && tx.date && isSameMonth(new Date(tx.date), now),
+      (tx) => tx && tx.date && isSameMonth(parseLocalDate(tx.date), now),
     );
 
     const balance = transactions.reduce((acc, tx) => acc + (tx.amount || 0), 0);
@@ -301,7 +302,7 @@ function Dashboard() {
 
     return last6Months.map((month) => {
       const monthTxs = transactions.filter(
-        (tx) => tx && tx.date && isSameMonth(new Date(tx.date), month),
+        (tx) => tx && tx.date && isSameMonth(parseLocalDate(tx.date), month),
       );
       const entradas = monthTxs
         .filter((tx) => tx.type === "Entrada")
@@ -430,7 +431,7 @@ function Dashboard() {
             <p className="text-sm font-bold truncate">{tx.description}</p>
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-[10px] text-muted-foreground">
-                {tx.date ? format(new Date(tx.date), "dd MMM, HH:mm", { locale: ptBR }) : ""}
+                {tx.date ? format(parseLocalDate(tx.date), "dd MMM", { locale: ptBR }) : ""}
               </span>
               <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full">
                 <img src={avatar} alt={responsibleName} className="w-3 h-3 rounded-full" />
@@ -707,7 +708,7 @@ function Dashboard() {
                             <div className="flex items-center gap-2 mt-0.5">
                               <span className="text-[10px] text-muted-foreground">
                                 {tx.date
-                                  ? format(new Date(tx.date), "dd MMM, HH:mm", { locale: ptBR })
+                                  ? format(parseLocalDate(tx.date), "dd MMM", { locale: ptBR })
                                   : ""}
                               </span>
                               <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full">
@@ -916,7 +917,7 @@ function Dashboard() {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {selectedTx.date
-                      ? format(new Date(selectedTx.date), "dd MMM, HH:mm", { locale: ptBR })
+                      ? format(parseLocalDate(selectedTx.date), "dd MMM", { locale: ptBR })
                       : ""}
                   </p>
                 </div>

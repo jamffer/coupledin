@@ -80,6 +80,7 @@ import { TransactionModal } from "@/components/transaction-modal";
 import { useActiveMonths } from "@/hooks/use-active-months";
 import { format, isSameMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { parseLocalDate } from "@/lib/dates";
 
 export const Route = createFileRoute("/transacoes")({
   head: () => ({
@@ -353,7 +354,7 @@ function TransactionsPage() {
         t.responsible === filters.responsible;
       const matchMonth =
         !filters.month ||
-        isSameMonth(new Date(t.date), parseISO(`${filters.month}-01`));
+        isSameMonth(parseLocalDate(t.date), parseISO(`${filters.month}-01`));
       return matchCategory && matchType && matchResponsible && matchMonth;
     });
   }, [transactions, filters]);

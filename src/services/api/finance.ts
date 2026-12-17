@@ -1,3 +1,5 @@
+import { parseLocalDate } from "@/lib/dates";
+
 export interface CacheEntry {
   value: number;
   timestamp: number;

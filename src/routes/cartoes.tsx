@@ -77,6 +77,7 @@ import { ptBR } from "date-fns/locale";
 import { calculateBillingMonth } from "@/lib/billing-engine";
 import { useProfile } from "@/hooks/use-profile";
 import { useCardPayments } from "@/hooks/use-card-payments";
+import { parseLocalDate } from "@/lib/dates";
 
 export const Route = createFileRoute("/cartoes")({
   head: () => ({
@@ -223,7 +224,7 @@ function CartoesPage() {
         })
         .map(tx => ({
           id: tx.id,
-          date: new Date(tx.date).toLocaleDateString('pt-BR'),
+          date: parseLocalDate(tx.date).toLocaleDateString('pt-BR'),
           description: tx.description,
           amount: Math.abs(tx.amount),
           user: tx.profiles?.display_name || tx.responsible,

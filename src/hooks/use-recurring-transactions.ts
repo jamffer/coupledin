@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, startOfMonth } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
+import { parseLocalDate } from "@/lib/dates";
 
 export function useRecurringTransactions() {
   const { profile } = useProfile();
@@ -32,7 +33,7 @@ export function useRecurringTransactions() {
 
       for (const template of query.data) {
         if (template.recurrence_status !== "active") continue;
-        if (format(startOfMonth(new Date(template.date)), "yyyy-MM-dd") === month) continue;
+        if (format(startOfMonth(parseLocalDate(template.date)), "yyyy-MM-dd") === month) continue;
         const day = Math.min(template.recurrence_day || 1, 28);
         const date = `${month.slice(0, 8)}${String(day).padStart(2, "0")}`;
         await supabase.from("transactions").upsert(

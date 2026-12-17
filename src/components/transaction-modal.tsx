@@ -37,6 +37,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { calculateBillingMonth } from "@/lib/billing-engine";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { parseLocalDate } from "@/lib/dates";
 
 const EXPENSE_CATEGORIES = ["Alimentação", "Lazer", "Transporte", "Moradia", "Saúde", "Outros"];
 const INCOME_CATEGORIES = [
@@ -138,14 +139,14 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
           description: editingTx.description,
           notes: editingTx.notes || "",
           amount: Math.abs(editingTx.amount),
-          date: new Date(editingTx.date).toISOString().split("T")[0],
+          date: editingTx.date.slice(0, 10),
           category: editingTx.category,
           responsible: editingTx.responsible_id || profile?.id || "",
           division: editingTx.division,
           type: editingTx.type === "Entrada" ? "Entrada" : editingTx.card_id ? "Crédito" : "Débito",
           card_id: editingTx.card_id || undefined,
           isRecurring: editingTx.is_recurring || false,
-          recurrenceDay: editingTx.recurrence_day || new Date(editingTx.date).getDate(),
+          recurrenceDay: editingTx.recurrence_day || parseLocalDate(editingTx.date).getDate(),
         });
       } else {
         form.reset({
