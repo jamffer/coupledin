@@ -56,6 +56,9 @@ import { ptBR } from "date-fns/locale";
 import { useProfile } from "@/hooks/use-profile";
 import { useSettlements } from "@/hooks/use-settlements";
 import { useBudgets } from "@/hooks/use-budgets";
+import { useCoupleSettings } from "@/hooks/use-couple-settings";
+import { parseLocalDate } from "@/lib/dates";
+import { computeSettlement, resolveIncomes, resolveUserShare } from "@/lib/settlement";
 
 export const Route = createFileRoute("/relatorios")({
   head: () => ({
@@ -117,7 +120,7 @@ function isExpenseTransaction(transaction: Transaction) {
 }
 
 function isInCategoryPeriod(dateValue: string, period: CategoryChartPeriod) {
-  const date = new Date(dateValue);
+  const date = parseLocalDate(dateValue);
   const now = new Date();
 
   if (Number.isNaN(date.getTime())) return false;
@@ -191,7 +194,8 @@ function ChartYAxisTick({
 }
 
 function RelatoriosPage() {
-  const { transactions, incomeUser, incomePartner } = useFinanceStore();
+  const { transactions } = useFinanceStore();
+  const { settings } = useCoupleSettings();
   const { user, loading: authLoading } = useAuth();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();
   const navigate = useNavigate();
@@ -216,27 +220,18 @@ function RelatoriosPage() {
     }
   }, [user, authLoading, navigate]);
 
-  // Cálculo de Despesas Conjuntas e Proporção
-  const jointExpenses = transactions.filter(
-    (t) => t.division !== "Individual" && isSameMonth(new Date(t.date), new Date()),
-  );
-  const totalJoint = jointExpenses.reduce((acc, t) => acc + Math.abs(t.amount || 0), 0);
-
-  const totalIncome = (incomeUser || 0) + (incomePartner || 0);
-  const userShare = totalIncome > 0 ? (incomeUser || 0) / totalIncome : 0.5;
-
-  const userShouldPay = jointExpenses.reduce((acc, t) => {
-    const share = t.division === "Conjunta 50/50" ? 0.5 : userShare;
-    return acc + Math.abs(t.amount || 0) * share;
-  }, 0);
-
-  const partnerShouldPay = totalJoint - userShouldPay;
-  const userPaid = jointExpenses
-    .filter((t) => t.responsible_id === profile?.id || t.responsible === userName)
-    .reduce((acc, t) => acc + Math.abs(t.amount || 0), 0);
-
-  const diff = userPaid - userShouldPay;
-  const settlementAmount = Math.abs(diff);
+  // Rendas e acerto vêm das configurações do casal salvas no banco (iguais para os dois),
+  // e não do estado local do navegador.
+  const incomes = resolveIncomes(settings, profile?.id, partnerProfile?.id);
+  const incomeUser = incomes.user;
+  const incomePartner = incomes.partner;
+  const userShare = resolveUserShare(settings?.divisionModel, incomes);
+  const { totalJoint, diff, settlementAmount } = computeSettlement({
+    transactions,
+    month: currentMonth.slice(0, 7),
+    userId: profile?.id,
+    userShare,
+  });
 
   const handleSettlementConfirm = async () => {
     if (!profile?.id || !partnerProfile?.id) return;
@@ -271,7 +266,7 @@ function RelatoriosPage() {
         const name = format(date, "MMM/yy", { locale: ptBR });
 
         const periodTxs = transactions.filter((t) => {
-          const tDate = new Date(t.date);
+          const tDate = parseLocalDate(t.date);
           return isSameMonth(tDate, date);
         });
 
@@ -305,7 +300,7 @@ function RelatoriosPage() {
     const monthlyBaseIncome = (incomeUser || 0) + (incomePartner || 0);
 
     const summarizeMonth = (date: Date) => {
-      const periodTxs = transactions.filter((t) => isSameMonth(new Date(t.date), date));
+      const periodTxs = transactions.filter((t) => isSameMonth(parseLocalDate(t.date), date));
       const registeredIncome = periodTxs
         .filter(isIncomeTransaction)
         .reduce((acc, t) => acc + Math.abs(t.amount || 0), 0);
@@ -333,7 +328,7 @@ function RelatoriosPage() {
 
   const topExpenses = useMemo(() => {
     return [...transactions]
-      .filter((t) => isExpenseTransaction(t) && isSameMonth(new Date(t.date), new Date()))
+      .filter((t) => isExpenseTransaction(t) && isSameMonth(parseLocalDate(t.date), new Date()))
       .sort((a, b) => Math.abs(b.amount || 0) - Math.abs(a.amount || 0))
       .slice(0, 5);
   }, [transactions]);
@@ -622,7 +617,7 @@ function RelatoriosPage() {
                     <div key={settlement.id} className="flex items-center justify-between gap-4 rounded-2xl bg-muted/40 p-4">
                       <p className="text-sm">
                         <span className="font-bold capitalize">
-                          {format(new Date(settlement.month), "MMMM yyyy", { locale: ptBR })}
+                          {format(parseLocalDate(settlement.month), "MMMM yyyy", { locale: ptBR })}
                         </span>
                         : {payer} transferiu {formatCurrency(Number(settlement.amount))} para {receiver}
                       </p>
@@ -655,7 +650,7 @@ function RelatoriosPage() {
                       (transaction) =>
                         transaction.category === budget.category &&
                         isExpenseTransaction(transaction) &&
-                        isSameMonth(new Date(transaction.date), new Date()),
+                        isSameMonth(parseLocalDate(transaction.date), new Date()),
                     )
                     .reduce((total, transaction) => total + Math.abs(transaction.amount), 0);
                   const percentage = Math.min(
@@ -1133,7 +1128,7 @@ function RelatoriosPage() {
                             <p className="text-sm font-bold">{tx.description}</p>
                             <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">
                               {tx.category} ·{" "}
-                              {format(new Date(tx.date), "dd MMM", { locale: ptBR })}
+                              {format(parseLocalDate(tx.date), "dd MMM", { locale: ptBR })}
                             </p>
                           </div>
                         </div>

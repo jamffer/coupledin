@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { CATEGORY_ICONS, useFinanceStore } from "@/hooks/use-finance-store";
 import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
+import { resolveIncomes } from "@/lib/settlement";
 import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { downloadTransactionsCsv } from "@/lib/export-csv";
 import { useBudgets } from "@/hooks/use-budgets";
@@ -119,11 +120,10 @@ function ConfiguracoesPage() {
   useEffect(() => {
     if (settings) {
       setDivisionModel(settings.divisionModel || "proportional");
-      if (settings.incomeA !== undefined && settings.incomeB !== undefined) {
-        setIncomes(settings.incomeA, settings.incomeB);
-      }
+      const incomes = resolveIncomes(settings, profile?.id, partnerProfile?.id);
+      setIncomes(incomes.user, incomes.partner);
     }
-  }, [settings, setIncomes]);
+  }, [settings, setIncomes, profile?.id, partnerProfile?.id]);
 
   useEffect(() => {
     if (divisionModel === "proportional") {
@@ -139,10 +139,18 @@ function ConfiguracoesPage() {
   }, [divisionModel, incomeUser, incomePartner]);
 
   const handleSaveSettings = () => {
+    if (!profile?.id) return;
+    // Rendas salvas por id de perfil: o formato antigo (incomeA/incomeB) era
+    // relativo a quem salvou e aparecia invertido para o parceiro.
+    const { incomeA: _a, incomeB: _b, ...rest } = settings ?? {};
     useUpdateCoupleSettings.mutate({
+      ...rest,
       divisionModel,
-      incomeA: incomeUser,
-      incomeB: incomePartner
+      incomes: {
+        ...(settings?.incomes ?? {}),
+        [profile.id]: incomeUser,
+        ...(partnerProfile?.id ? { [partnerProfile.id]: incomePartner } : {}),
+      },
     });
   };
 

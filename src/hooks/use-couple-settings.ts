@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useProfile } from "./use-profile";
+import type { CoupleSettings } from "@/lib/settlement";
 
 export function useCoupleSettings() {
   const { profile } = useProfile();
@@ -18,13 +19,13 @@ export function useCoupleSettings() {
         .single();
       
       if (error) throw error;
-      return data?.settings as any || { divisionModel: "proportional", incomeA: 0, incomeB: 0 };
+      return ((data?.settings as CoupleSettings) || { divisionModel: "proportional" }) as NonNullable<CoupleSettings>;
     },
     enabled: !!profile?.couple_id,
   });
 
   const updateSettingsMutation = useMutation({
-    mutationFn: async (newSettings: any) => {
+    mutationFn: async (newSettings: NonNullable<CoupleSettings>) => {
       if (!profile?.couple_id) throw new Error("No couple ID");
       const { error } = await supabase
         .from("couples")

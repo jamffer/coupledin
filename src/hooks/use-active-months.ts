@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
 import { startOfMonth } from "date-fns";
+import { parseLocalDate } from "@/lib/dates";
 
 export interface ActiveMonth {
   year: number;
@@ -61,7 +62,7 @@ export function useActiveMonths() {
 
         for (const tx of txData || []) {
           if (!tx.date) continue;
-          const d = new Date(tx.date);
+          const d = parseLocalDate(tx.date);
           const key = `${d.getFullYear()}-${d.getMonth()}`;
           if (!seen.has(key)) {
             seen.add(key);
