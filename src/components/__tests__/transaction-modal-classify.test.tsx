@@ -87,7 +87,7 @@ describe("classificação no lançamento com O Combinado ligado", () => {
     const changes = mocks.update.mock.calls[0][0];
     expect(changes).not.toHaveProperty("part");
     expect(changes).not.toHaveProperty("owner_id");
-    expect(changes).not.toHaveProperty("division");
+    expect(changes.division).toBe("Conjunta 50/50"); // a mesma de antes
   });
 
   it("editar um 'não é gasto' mantém neutro (D1, D6)", async () => {

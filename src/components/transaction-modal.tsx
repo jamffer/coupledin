@@ -238,8 +238,8 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       // Entrada não manda nada: o banco deriva part = income. Aporte em meta não muda (D6).
       const combinadoCols = !(COMBINADO_ENABLED && values.type !== "Entrada")
         ? null
-        : scope === "goal"
-          ? {}
+        : scope === "goal" && editingTx
+          ? { division: editingTx.division }
           : choiceToColumns(
               scope === "personal"
                 ? { scope: "personal", owner: owner || profile.id }
