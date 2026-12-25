@@ -49,6 +49,8 @@ import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { downloadTransactionsCsv } from "@/lib/export-csv";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useRecurringTransactions } from "@/hooks/use-recurring-transactions";
+import { OpenFinanceCard } from "@/components/open-finance-card";
+import { isOpenFinanceEnabled } from "@/lib/features";
 
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
@@ -494,6 +496,12 @@ function ConfiguracoesPage() {
             </CardContent>
           </Card>
         </motion.div>
+
+        {isOpenFinanceEnabled() && (
+          <motion.div variants={itemVariants}>
+            <OpenFinanceCard />
+          </motion.div>
+        )}
 
         {recurringTransactions.length > 0 && (
           <motion.div variants={itemVariants}>
