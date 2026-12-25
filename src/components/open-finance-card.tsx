@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePluggyItems } from "@/hooks/use-pluggy-items";
 import { isOpenFinanceEnabled } from "@/lib/features";
+import { pluggyErrorMessage } from "@/lib/pluggy/messages";
 import { createPluggyConnectToken, registerPluggyItem } from "@/lib/pluggy/pluggy.functions";
 
 // O widget mexe em `window` ao ser importado: carrega só no navegador, ao clicar.
@@ -22,9 +23,6 @@ const STATUS_LABEL: Record<string, string> = {
   WAITING_USER_ACTION: "Aguardando você",
   MERGING: "Atualizando",
 };
-
-const messageOf = (error: unknown, fallback: string) =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 /** Conectar banco pela Pluggy. Atrás da chave VITE_ENABLE_OPEN_FINANCE (desligada). */
 export function OpenFinanceCard() {
@@ -44,7 +42,7 @@ export function OpenFinanceCard() {
       const result = await createPluggyConnectToken();
       setSession(result ?? null);
     } catch (error) {
-      toast.error(messageOf(error, "Não foi possível abrir a conexão com o banco."));
+      toast.error(pluggyErrorMessage(error, "Não foi possível abrir a conexão com o banco."));
     } finally {
       setOpening(false);
     }
@@ -56,7 +54,7 @@ export function OpenFinanceCard() {
       toast.success("Banco conectado.");
       await items.refetch();
     } catch (error) {
-      toast.error(messageOf(error, "Não foi possível salvar a conexão."));
+      toast.error(pluggyErrorMessage(error, "Não foi possível salvar a conexão."));
     } finally {
       setSession(null);
     }
@@ -81,6 +79,11 @@ export function OpenFinanceCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {items.isError && (
+          <p className="text-sm text-muted-foreground">
+            Não foi possível carregar os bancos conectados agora.
+          </p>
+        )}
         {(items.data ?? []).length > 0 && (
           <ul className="space-y-2">
             {(items.data ?? []).map((row) => (

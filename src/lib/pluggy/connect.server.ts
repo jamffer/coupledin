@@ -14,28 +14,14 @@ import type {
   PluggyItemStore,
   PluggyItemSummary,
 } from "./types";
+import { PLUGGY_MESSAGES, type PluggyErrorCode } from "./messages";
 
-export type PluggyErrorCode =
-  | "disabled"
-  | "not_configured"
-  | "no_couple"
-  | "not_owner"
-  | "invalid_item"
-  | "upstream";
-
-const MESSAGES: Record<PluggyErrorCode, string> = {
-  disabled: "Open Finance ainda não está disponível.",
-  not_configured: "Open Finance não está configurado no servidor.",
-  no_couple: "Crie ou entre no espaço do casal antes de conectar um banco.",
-  not_owner: "Esta conexão não pertence a você.",
-  invalid_item: "Conexão inválida.",
-  upstream: "Não foi possível falar com a Pluggy agora. Tente de novo em instantes.",
-};
+export type { PluggyErrorCode };
 
 /** Erro com mensagem pronta para a tela. Nunca carrega detalhes da Pluggy nem segredos. */
 export class PluggyError extends Error {
   constructor(public readonly code: PluggyErrorCode) {
-    super(MESSAGES[code]);
+    super(PLUGGY_MESSAGES[code]);
     this.name = "PluggyError";
   }
 }

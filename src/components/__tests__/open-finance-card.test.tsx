@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   widgetProps: undefined as undefined | Record<string, any>,
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  itemsError: false,
 }));
 
 vi.mock("@/lib/pluggy/pluggy.functions", () => ({
@@ -22,8 +23,11 @@ vi.mock("@/lib/pluggy/pluggy.functions", () => ({
 
 vi.mock("@/hooks/use-pluggy-items", () => ({
   usePluggyItems: () => ({
-    data: [{ id: "row-1", connector_name: "Pluggy Bank", status: "UPDATED", error_code: null }],
+    data: mocks.itemsError
+      ? undefined
+      : [{ id: "row-1", connector_name: "Pluggy Bank", status: "UPDATED", error_code: null }],
     isLoading: false,
+    isError: mocks.itemsError,
     refetch: mocks.refetch,
   }),
 }));
@@ -43,6 +47,7 @@ describe("OpenFinanceCard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.widgetProps = undefined;
+    mocks.itemsError = false;
   });
 
   afterEach(() => {
@@ -107,5 +112,56 @@ describe("OpenFinanceCard", () => {
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByTestId("pluggy-widget")).not.toBeInTheDocument());
     expect(mocks.register).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Unauthorized: Invalid token", "Sua sessão expirou. Entre novamente."],
+    ["Unauthorized: No authorization header provided", "Sua sessão expirou. Entre novamente."],
+    ["Failed to fetch", "Sem conexão no momento. Tente de novo."],
+    ["Load failed", "Sem conexão no momento. Tente de novo."],
+    ["NetworkError when attempting to fetch resource.", "Sem conexão no momento. Tente de novo."],
+    ["Something went wrong", "Não foi possível abrir a conexão com o banco."],
+    [
+      "Crie ou entre no espaço do casal antes de conectar um banco.",
+      "Crie ou entre no espaço do casal antes de conectar um banco.",
+    ],
+  ])("ao abrir, mostra em português o erro %j", async (raw, shown) => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.createToken.mockRejectedValue(new Error(raw));
+    const user = userEvent.setup();
+
+    render(<OpenFinanceCard />);
+    await user.click(screen.getByRole("button", { name: /conectar banco/i }));
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(shown));
+  });
+
+  it("ao salvar a conexão, não mostra erro em inglês", async () => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.createToken.mockResolvedValue({ accessToken: "connect-token", includeSandbox: false });
+    mocks.register.mockRejectedValue(new Error("Internal Server Error"));
+    const user = userEvent.setup();
+
+    render(<OpenFinanceCard />);
+    await user.click(screen.getByRole("button", { name: /conectar banco/i }));
+    await screen.findByTestId("pluggy-widget");
+    await mocks.widgetProps?.onSuccess({ item: { id: ITEM_ID } });
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith("Não foi possível salvar a conexão."),
+    );
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("avisa quando não consegue carregar os bancos conectados", () => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.itemsError = true;
+
+    render(<OpenFinanceCard />);
+
+    expect(
+      screen.getByText("Não foi possível carregar os bancos conectados agora."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /conectar banco/i })).toBeInTheDocument();
   });
 });
