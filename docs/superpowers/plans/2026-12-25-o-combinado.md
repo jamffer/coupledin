@@ -1,7 +1,7 @@
 # O Combinado: cálculo, quatro partes e livre na tela inicial — plano de implementação
 
-> **Situação:** Tasks 0 e 1 feitas no branch `claude/o-combinado` (cálculo puro em `src/lib/combinado`, 192 testes); Tasks 2+ aguardando a revisão do QA do banco e das permissões · **Data:** 25/12/2026
-> O banco (Tasks 2 e 3) ainda não foi tocado.
+> **Situação:** Tasks 0, 1, 2 e 3 feitas no branch `claude/o-combinado` (332 testes do app, 5 roteiros SQL), já com as correções obrigatórias de `revisao-qa-plano-combinado.md` · **Data:** 25/12/2026
+> As migrações das Tasks 2 e 3 foram testadas **só no Postgres local** (WSL). Nada foi aplicado no Supabase real; isso espera a aprovação do fundador (Task 6).
 
 **Goal:** A tela inicial mostra o **livre de cada um** neste mês, calculado pelas regras aprovadas.
 
@@ -78,10 +78,10 @@ A especificação e as decisões 2, 4 e 5 não batem em alguns pontos. Cada item
 | `src/lib/combinado/month.ts` | Livre agora (R13, R14), sobras e faltas (R17, R18) |
 | `src/lib/combinado/index.ts` | Exporta só a API pública |
 | `src/lib/combinado/__tests__/*.test.ts` | E1 a E7, R4, R6, R22 e as verificações da seção 8 |
+| `supabase/migrations/20261227110000_couple_created_by.sql` | `couples.created_by` (decisão 3; só local até a aprovação). Roda antes do plano, que usa a coluna na R6 |
 | `supabase/migrations/20261227120000_couple_plans.sql` | Tabela do plano, proposta e aceite |
 | `supabase/migrations/20261227130000_transaction_parts.sql` | `transactions.part`, `owner_id` e parcela (`installment_index`/`count`), com preenchimento dos antigos |
-| `supabase/migrations/20261227140000_couple_created_by.sql` | `couples.created_by` (decisão 3; só local até a aprovação) |
-| `supabase/tests/couple_plans.test.sql`, `supabase/tests/transaction_parts.test.sql` | Permissões, inclusive pessoa de outro casal |
+| `supabase/tests/couple_created_by.test.sql`, `supabase/tests/couple_plans.test.sql`, `supabase/tests/transaction_parts.test.sql` | Permissões, inclusive pessoa de outro casal |
 | `src/integrations/supabase/types.ts` | Tipos novos |
 | `src/hooks/use-couple-plan.ts` | Ler plano ativo e pendente; propor; aceitar |
 | `src/hooks/use-combinado.ts` | Junta plano, lançamentos, cartões e aportes do mês e chama o módulo |
@@ -211,7 +211,16 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 - [ ] Alcance conforme a pergunta aberta 7. Fotos de antes e depois de Início, Lançamentos, Metas e Configurações, nos modos claro e escuro, para o CEO.
 - [ ] `npx vitest run` sem quebrar nada.
 
-### Task 2: Plano do casal no banco (migration + RLS)
+### Task 2: Plano do casal no banco (migration + RLS) — feita (local)
+
+**Como ficou (com a revisão do QA, itens 1 e 2):**
+- [x] `couples.created_by` em migration própria (`20261227110000`), com `GRANT SELECT (created_by)` para `authenticated` e sem `UPDATE`. Preenchimento: membro com o perfil mais antigo; casal sem membros fica nulo.
+- [x] `couple_plans` só de leitura para o casal (RLS `couple_id = get_my_couple_id()`); nada de `INSERT/UPDATE/DELETE` direto, nem para anon.
+- [x] Aceitar um plano que começa no mês seguinte **não** apaga o plano do mês atual: só os ativos com `starts_month >=` o novo viram `superseded`. `get_couple_plan_for_month(mês)` devolve o ativo mais recente que já começou.
+- [x] Nova proposta substitui a pendente (`superseded`); quem propôs pode cancelar e o parceiro pode recusar (`reject_couple_plan`). Proposta errada não trava o casal.
+- [x] Validações no servidor: valores inteiros de 0 a 2^53−1, modelo da lista, mês de início no dia 1 e não no passado (também ao aceitar), rendas com exatamente os dois membros, renda total > 0, plano ≤ renda e sobra não negativa para os dois (R6, com o centavo extra de quem criou, R22).
+- [x] Mês atual calculado no fuso `America/Sao_Paulo`. Códigos de erro em inglês (`plan exceeds income` etc.); a tela traduz na Task 4.
+- [ ] Fica para a Task 4: copiar o plano aceito para `couples.settings` (o acerto antigo ainda lê de lá; QA item 6).
 
 **Files:** Create `supabase/migrations/20261227120000_couple_plans.sql`, `supabase/tests/couple_plans.test.sql`; Modify `src/integrations/supabase/types.ts`.
 
@@ -221,9 +230,16 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 - Funções `propose_couple_plan(...)`, `accept_couple_plan(plan_id)`, `reject_couple_plan(plan_id)`: `SECURITY DEFINER`, `SET search_path = ''`, conferem `get_my_couple_id()`, validam valores (inteiros, não negativos, sem NaN), recusam aceitar a própria proposta e recusam casal com um só membro. Aceitar marca o plano ativo anterior como `superseded`. `REVOKE EXECUTE ... FROM PUBLIC, anon`.
 - Testes SQL (como `goal_contributions.test.sql`): A propõe e B aceita; A não aceita a própria proposta; **C não vê, não propõe e não aceita o plano de A e B, nem com o id**; B não altera a tabela diretamente; valor negativo ou NaN é recusado; um só membro não ativa; os dois membros veem o mesmo plano.
 
-### Task 3: Parte e dono de cada lançamento (migration)
+### Task 3: Parte e dono de cada lançamento (migration) — feita (local)
 
-**Files:** Create `supabase/migrations/20261227130000_transaction_parts.sql`, `supabase/tests/transaction_parts.test.sql`, `supabase/migrations/20261227140000_couple_created_by.sql`, `supabase/tests/couple_created_by.test.sql`.
+**Files:** Create `supabase/migrations/20261227130000_transaction_parts.sql`, `supabase/tests/transaction_parts.test.sql`. (`couples.created_by` foi para a Task 2, em `20261227110000`.)
+
+**Como ficou (com a revisão do QA, itens 4 e 6):**
+- [x] Colunas opcionais `part`, `owner_id`, `installment_index`, `installment_count`; parcela exige os dois campos juntos e `1 <= i <= n`.
+- [x] Gatilhos `WHEN (NEW.owner_id IS NOT NULL)`: no `INSERT`, e no `UPDATE` só quando o dono ou o casal mudam. Assim, editar outro campo de um gasto antigo não quebra se o dono saiu do casal. Rollback: `DROP TRIGGER IF EXISTS transactions_owner_insert/transactions_owner_update`.
+- [x] Preenchimento: recorrente = `is_recurring OR recurrence_parent_id IS NOT NULL`; parcelado = sufixo "(i/n)" válido com n ≥ 2; `Entrada` com categoria `Reembolso` fica nula (R11); pagamento de fatura (mesmo padrão de `suggest.ts`) fica nulo (R10), porque em `transactions` não há marca inequívoca; `Individual` cujo responsável não é do casal fica nulo; tipo ou divisão desconhecidos ficam nulos. Rodar de novo não muda nada.
+- [ ] Fica para a Task 4 (QA item 4): `use-recurring-transactions.ts` copiar `part` e `owner_id` da mãe; `/revisar` e `confirm_import_items` gravarem `part` e `owner_id`; o `transaction-modal` gravar as parcelas.
+- Nota da Task 1 (A3): o módulo mantém `purchaseDate > activeSince` (compra no dia do início do plano conta como anterior ao plano). Se for barato, a tela da Task 4 avisa o caso do mesmo dia.
 
 - `transactions.part text NULL CHECK (part IN ('fixed','daily','personal','goal','neutral'))` e `transactions.owner_id uuid NULL REFERENCES profiles(id) ON DELETE SET NULL`. Colunas novas e opcionais: as telas antigas continuam funcionando.
 - `transactions.installment_index` e `installment_count` (`smallint NULL`, `1 <= index <= count`), preenchidos a partir do sufixo "(i/n)" que o app já grava na descrição. O `transaction-modal` passa a gravar os dois campos. Necessário para a decisão 2 (R14).
