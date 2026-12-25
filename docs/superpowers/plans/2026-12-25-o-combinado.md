@@ -1,7 +1,7 @@
 # O Combinado: cálculo, quatro partes e livre na tela inicial — plano de implementação
 
-> **Situação:** perguntas respondidas pelo CEO; aguardando a revisão do QA e os casos do Especialista financeiro · **Data:** 25/12/2026
-> Nada deste plano foi programado. A programação só começa depois que o CEO repassar a revisão do QA e os casos de teste.
+> **Situação:** Tasks 0 e 1 feitas no branch `claude/o-combinado` (cálculo puro em `src/lib/combinado`, 192 testes); Tasks 2+ aguardando a revisão do QA do banco e das permissões · **Data:** 25/12/2026
+> O banco (Tasks 2 e 3) ainda não foi tocado.
 
 **Goal:** A tela inicial mostra o **livre de cada um** neste mês, calculado pelas regras aprovadas.
 
@@ -99,9 +99,9 @@ A especificação e as decisões 2, 4 e 5 não batem em alguns pontos. Cada item
 
 ### Task 0: Preparar e medir o ponto de partida
 
-- [ ] `npm ci`; `npx vitest run` e `npx tsc --noEmit` na `main` atual (059f9bb): anotar testes e erros.
-- [ ] `bash supabase/tests/run.sh` precisa de Postgres em `/usr/lib/postgresql`. Neste computador não há: instalar no WSL Ubuntu (`sudo apt install postgresql`) e rodar os testes dentro do WSL. A instalação pede a senha do WSL: **avisar o CEO antes**, para ele pedir ao fundador. Só é preciso a partir da Task 2; a Task 1 não depende disso.
-- [ ] Branch de trabalho: `claude/o-combinado`, a partir da `main`. Um PR por task de código (1, 1b, 2+3, 4, 5); a 1b sai de um branch próprio (`claude/cores-aa`).
+- [x] `npm ci`; `npx vitest run` e `npx tsc --noEmit` na `main` atual (059f9bb): anotar testes e erros.
+- [x] `bash supabase/tests/run.sh` precisa de Postgres em `/usr/lib/postgresql`. Neste computador não há: instalar no WSL Ubuntu (`sudo apt install postgresql`) e rodar os testes dentro do WSL. A instalação pede a senha do WSL: **avisar o CEO antes**, para ele pedir ao fundador. Só é preciso a partir da Task 2; a Task 1 não depende disso.
+- [x] Branch de trabalho: `claude/o-combinado`, a partir da `main`. Um PR por task de código (1, 1b, 2+3, 4, 5); a 1b sai de um branch próprio (`claude/cores-aa`).
 
 ### Task 1: Cálculo puro (sem tela, sem banco)
 
@@ -180,22 +180,22 @@ closeMonth({ plan, entries, month, contributions /* aportes */, transfers, carri
 
 **Testes (escrever antes, ver falhar, implementar, ver passar):**
 
-- [ ] **R4:** os três exemplos da tabela (Ana 6.000, Beto 4.000, partes 6.000): proporcional 3.600/2.400 e livre 2.400/1.600; meio a meio 3.000/3.000 e 3.000/1.000; mesma sobra 4.000/2.000 e 2.000/2.000.
-- [ ] **R6:** partes acima da renda → `short` com o valor; 6.000 e 2.500 meio a meio → `negative_free` com sugestão; uma renda zero → sugere `equal_leftover`, e a contribuição negativa é aceita; nenhuma renda → `no_income`.
-- [ ] **R22:** R$ 100,01 em 60/40 → 60,01 para quem criou e 40,00 para o outro; R$ 1.000 em 3x → 333,34 + 333,33 + 333,33.
-- [ ] **E1** (sobra): sobras 150/300; faltas 350/1.200; Futuro 1.550 (1.000 + 100 do Dia a dia + 150 + 300).
-- [ ] **E2** (um pagou quase tudo): faltas −550/2.100.
-- [ ] **E3** (estouro e excesso): estouro 200 → 120/80; Ana sobra 30; Beto −180 e começa o mês seguinte com 1.420; faltas 350/680; Futuro 1.030.
-- [ ] **E4** (conta fixa mais cara): excesso 100 → 60/40; sobras 340/60; Futuro 1.400.
-- [ ] **E5** (pagou algo do outro): livre de Beto cai 200; falta de Beto 200 e de Ana −200.
-- [ ] **E6** (mesma sobra com estouro): 2.000 → 1.900 para cada um.
-- [ ] **E7** (cartão): compra 10/12, fechamento 25, vencimento 05 → `2027-01`; compra 25/12 → `2027-02`; pagamento da fatura (`neutral`) não muda nenhum livre. Caso extra: vencimento depois do fechamento no mesmo mês (fecha 05, vence 15).
-- [ ] **R14:** sobra no Dia a dia não cobre estouro nas Contas fixas.
-- [ ] **R14 com parcelas (decisão 2):** base do E1, sofá conjunto de R$ 3.000 em 10x comprado depois do aceite. Mês da 1ª parcela: estouro de 300 nas Contas fixas, 180 de Ana e 120 de Beto. Mês da 2ª: Contas fixas do plano 3.800, livre do plano Ana 2.220 e Beto 1.480, sem estouro, e `autoInstallments` lista "Sofá 2/10, R$ 300". Parcelado comprado **antes** do aceite não entra automaticamente. Parcelas que fazem o plano não fechar geram `warnings`, sem esconder o número.
-- [ ] **R13 com `carriedExcess`:** o campo reduz o livre de quem trouxe excesso (pronto para a entrega 4); a tela desta entrega passa zero.
-- [ ] **R21:** no primeiro mês, `carriedExcess` é ignorado e `excessToNextMonth` sai zerado.
-- [ ] **Verificações da seção 8**, rodadas sobre todos os exemplos: soma das contribuições = Contas fixas + Dia a dia + Futuro; soma das faltas = o que ainda vai para o Futuro; para quem não passou do livre e não usou outra fatura, falta = renda que restou.
-- [ ] Os casos de teste do Especialista financeiro, quando chegarem, entram aqui como tabela de casos (`it.each`) sem mudar a API.
+- [x] **R4:** os três exemplos da tabela (Ana 6.000, Beto 4.000, partes 6.000): proporcional 3.600/2.400 e livre 2.400/1.600; meio a meio 3.000/3.000 e 3.000/1.000; mesma sobra 4.000/2.000 e 2.000/2.000.
+- [x] **R6:** partes acima da renda → `short` com o valor; 6.000 e 2.500 meio a meio → `negative_free` com sugestão; uma renda zero → sugere `equal_leftover`, e a contribuição negativa é aceita; nenhuma renda → `no_income`.
+- [x] **R22:** R$ 100,01 em 60/40 → 60,01 para quem criou e 40,00 para o outro; R$ 1.000 em 3x → 333,34 + 333,33 + 333,33.
+- [x] **E1** (sobra): sobras 150/300; faltas 350/1.200; Futuro 1.550 (1.000 + 100 do Dia a dia + 150 + 300).
+- [x] **E2** (um pagou quase tudo): faltas −550/2.100.
+- [x] **E3** (estouro e excesso): estouro 200 → 120/80; Ana sobra 30; Beto −180 e começa o mês seguinte com 1.420; faltas 350/680; Futuro 1.030.
+- [x] **E4** (conta fixa mais cara): excesso 100 → 60/40; sobras 340/60; Futuro 1.400.
+- [x] **E5** (pagou algo do outro): livre de Beto cai 200; falta de Beto 200 e de Ana −200.
+- [x] **E6** (mesma sobra com estouro): 2.000 → 1.900 para cada um.
+- [x] **E7** (cartão): compra 10/12, fechamento 25, vencimento 05 → `2027-01`; compra 25/12 → `2027-02`; pagamento da fatura (`neutral`) não muda nenhum livre. Caso extra: vencimento depois do fechamento no mesmo mês (fecha 05, vence 15).
+- [x] **R14:** sobra no Dia a dia não cobre estouro nas Contas fixas.
+- [x] **R14 com parcelas (decisão 2):** base do E1, sofá conjunto de R$ 3.000 em 10x comprado depois do aceite. Mês da 1ª parcela: estouro de 300 nas Contas fixas, 180 de Ana e 120 de Beto. Mês da 2ª: Contas fixas do plano 3.800, livre do plano Ana 2.220 e Beto 1.480, sem estouro, e `autoInstallments` lista "Sofá 2/10, R$ 300". Parcelado comprado **antes** do aceite não entra automaticamente. Parcelas que fazem o plano não fechar geram `warnings`, sem esconder o número.
+- [x] **R13 com `carriedExcess`:** o campo reduz o livre de quem trouxe excesso (pronto para a entrega 4); a tela desta entrega passa zero.
+- [x] **R21:** no primeiro mês, `carriedExcess` é ignorado e `excessToNextMonth` sai zerado.
+- [x] **Verificações da seção 8**, rodadas sobre todos os exemplos: soma das contribuições = Contas fixas + Dia a dia + Futuro; soma das faltas = o que ainda vai para o Futuro; para quem não passou do livre e não usou outra fatura, falta = renda que restou.
+- [x] Os casos de teste do Especialista financeiro, quando chegarem, entram aqui como tabela de casos (`it.each`) sem mudar a API.
 
 Entrega desta task: PR pequeno, só `src/lib/combinado`. Pode ir para a `main` sozinho (não muda nada para o usuário).
 
