@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { Landmark } from "lucide-react";
 import { toast } from "sonner";
 
+import { PluggyPortal } from "@/components/pluggy-portal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePluggyItems } from "@/hooks/use-pluggy-items";
@@ -103,15 +104,18 @@ export function OpenFinanceCard() {
           {opening ? "Abrindo..." : "Conectar banco"}
         </Button>
         {session && (
-          <Suspense fallback={null}>
-            <PluggyConnect
-              connectToken={session.accessToken}
-              includeSandbox={session.includeSandbox}
-              onSuccess={onSuccess}
-              onError={onError}
-              onClose={() => setSession(null)}
-            />
-          </Suspense>
+          // Fora do card: o backdrop-filter dele prendia o modal e o deixava minúsculo no celular.
+          <PluggyPortal>
+            <Suspense fallback={null}>
+              <PluggyConnect
+                connectToken={session.accessToken}
+                includeSandbox={session.includeSandbox}
+                onSuccess={onSuccess}
+                onError={onError}
+                onClose={() => setSession(null)}
+              />
+            </Suspense>
+          </PluggyPortal>
         )}
       </CardContent>
     </Card>
