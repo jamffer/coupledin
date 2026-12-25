@@ -1,6 +1,6 @@
 # Estado atual do CoupleDin
 
-**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado, revisão do QA das Tasks 2 e 3 e início da Task 4)
+**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado: revisão do QA, Task 4 e primeira versão da Task 5)
 
 Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
@@ -46,12 +46,32 @@ Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Task
   - Mês atual calculado no fuso de Brasília também na tela (`monthInSaoPaulo`).
   - Hook `use-couple-plan`: plano do mês por `get_couple_plan_for_month`, próximo plano à parte,
     proposta vencida pode ser reenviada ou dispensada.
-- Testes: 376 do app e 7 roteiros de permissão do banco, todos passando no Postgres local.
-  `npx tsc --noEmit` continua com os 41 erros antigos.
+- [x] Task 4, atrás da chave `VITE_ENABLE_COMBINADO` (desligada nos testes e em produção):
+  - Tela `/combinado` (rendas, as três formas com o livre de cada um, as partes, R6 e renda zero com
+    confirmação) e aviso de proposta na tela inicial (Aceitar / Recusar, reenviar ou dispensar a vencida).
+  - Lançamento pergunta "Do casal ou seu?" (Conta fixa / Dia a dia, ou de quem é) e grava `part`,
+    `owner_id` e `division` para as telas antigas. Com a chave desligada, o modal fica como antes.
+  - Configurações: cartão "Nosso combinado" com o modelo ativo e o botão para `/combinado`.
+- [~] Task 5, primeira versão atrás da chave (`HomeCombinado` em `src/routes/index.tsx`):
+  - `use-combinado(month)` lê plano, lançamentos, cartões e aportes e chama `computeFreeNow`.
+    Lançamentos sem parte ou com dados ilegíveis vão para "revisar" (`from-rows.ts`).
+  - Seletor de mês, chip "itens para revisar", livre de cada um, faixa do mês seguinte (R9), Contas
+    fixas / Dia a dia / Futuro com estouro já descontado, parcelas automáticas à vista, "De onde veio"
+    (Sheet), "+ Registrar gasto" e últimos lançamentos. Estados vazio, sem renda, carregando, erro e
+    negativo.
+  - Falta: Drawer no mobile, estado 2 nas variantes A/B/C, nota de "primeiro mês" do estado 5,
+    auditoria de acessibilidade e trocar o título "Dashboard" dentro do layout. Textos fora da
+    especificação são provisórios ("Parte de X no estouro", "Antes de mostrar o livre, revisem...").
+- Testes: 446 do app e 7 roteiros de permissão do banco, todos passando no Postgres local.
+  `npx tsc --noEmit` continua com os 41 erros antigos. `npx vite build` funciona.
+- Riscos conhecidos: o gatilho que deriva a parte numa edição pode sobrescrever uma parte escolhida à
+  mão; `activeSince` usa o mês de início do plano, não a data do aceite; sem `created_by`, a ordem das
+  pessoas (e o centavo do arredondamento) segue o id; cartão sem fechamento/vencimento conta pelo mês
+  da fatura; aportes de quem saiu do casal são ignorados.
 - **Banco real:** as migrações `20261227110000` a `20261227150000` **não** foram aplicadas por mim.
   Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações ao entrar na `main`.
 - Em aberto (pergunta ao CEO): copiar o plano aceito para `couples.settings`. Os modelos não batem
   ("Mesma sobra" não existe no acerto antigo) e um plano aceito para o mês seguinte não deveria mudar o
   acerto de hoje.
-- Próximo: Task 4 (tela `/combinado`, aviso de proposta e "do casal ou seu?" no lançamento),
-  Task 1b (cores), Task 5 (tela inicial).
+- Nenhum PR novo foi aberto e nada foi para a `main`. Próximo: terminar a Task 5 (lista acima),
+  Task 1b (cores), teste pela tela com duas contas de teste e Task 6 (publicação, com o fundador).

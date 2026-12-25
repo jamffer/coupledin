@@ -256,12 +256,13 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 
 - [x] `use-couple-plan.ts`: plano do mês por `get_couple_plan_for_month` (mês de Brasília, `monthInSaoPaulo`), próximo plano aceito à parte, proposta pendente com `describeProposal` (vencida: "reenviar para este mês" ou "dispensar", para os dois). Erros por `translateCombinadoError`.
 - [x] `transaction-modal`: erro ao salvar em português.
-- [ ] Tela `/combinado`: rendas dos dois, forma de divisão (as três, cada uma com o livre resultante calculado por `computePlan`, como na tabela da R4), valores de Contas fixas, Dia a dia e Futuro, e o livre do casal (R1). Mostra "faltam R$ X" e a sugestão da R6 e não deixa propor.
-- [ ] Renda zero (decisão 6): só aceita depois de uma confirmação explícita ("Beto está sem renda este mês?") e então sugere "Mesma sobra". Campo vazio não vira zero.
-- [ ] "Propor ao parceiro" grava a proposta; o parceiro vê um aviso na tela inicial com o novo livre de cada um e "Aceitar" / "Recusar" (R2). Vale a partir do mês seguinte, salvo se escolherem o atual.
-- [ ] `transaction-modal`: troca "Divisão" por "Do casal ou seu?". Do casal → "Conta fixa" ou "Dia a dia" (padrão: conta fixa se recorrente ou parcelado); Seu → de quem é (eu / parceiro). "Quem pagou" continua. Grava `part` e `owner_id`; mantém `division` preenchido para as telas antigas.
-- [ ] Configurações: o bloco de rendas e divisão passa a mostrar o plano ativo e um botão para `/combinado`.
-- [ ] Testes: proposta não fecha sem os dois; erro de gravação mostra erro (padrão da Base); o modal grava a parte certa nos casos do R7.
+- [x] Tela `/combinado`: rendas dos dois, forma de divisão (as três, cada uma com o livre resultante calculado por `computePlan`, como na tabela da R4), valores de Contas fixas, Dia a dia e Futuro, e o livre do casal (R1). Mostra "faltam R$ X" e a sugestão da R6 e não deixa propor.
+- [x] Renda zero (decisão 6): só aceita depois de uma confirmação explícita ("Beto está sem renda este mês?") e então sugere "Mesma sobra". Campo vazio não vira zero.
+- [x] "Propor ao parceiro" grava a proposta; o parceiro vê um aviso na tela inicial com o novo livre de cada um e "Aceitar" / "Recusar" (R2). Vale a partir do mês seguinte, salvo se escolherem o atual.
+- [x] `transaction-modal`: troca "Divisão" por "Do casal ou seu?". Do casal → "Conta fixa" ou "Dia a dia" (padrão: conta fixa se recorrente ou parcelado); Seu → de quem é (eu / parceiro). "Quem pagou" continua. Grava `part` e `owner_id`; mantém `division` preenchido para as telas antigas ("Proporcional" se o plano é proporcional, senão "Conjunta 50/50"; pessoal → "Individual"). Entradas (receitas) não perguntam.
+- [x] Configurações: cartão "Nosso combinado" com o modelo ativo e o botão para `/combinado`. O bloco antigo de rendas e divisão continua lá enquanto o acerto antigo ler de `couples.settings`.
+- [x] Testes: proposta não fecha sem os dois (banner e SQL); erro de gravação mostra erro em português; o modal grava a parte certa nos casos do R7.
+- [ ] Copiar o plano aceito para `couples.settings`: aguardando resposta do CEO (ver Task 2).
 
 ### Task 5: Nova tela inicial com o livre de cada um
 
@@ -269,24 +270,26 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 
 **Files:** Create `src/hooks/use-combinado.ts`, `src/components/combinado/{month-selector,partner-free-card,explain-number-drawer,next-month-usage-strip,plan-parts-summary-card,recent-activity-list,home-state-card,home-combinado}.tsx`; Modify `src/routes/index.tsx` (só escolhe entre a tela antiga e `HomeCombinado` pela chave). Tests em `src/hooks/__tests__/use-combinado.test.tsx` e `src/components/__tests__/home-combinado.test.tsx`.
 
-- [ ] `use-combinado(month)`: busca plano ativo, lançamentos do mês e do mês seguinte (para a faixa R9), cartões (`closing_day`, `due_day`) e aportes (`goal_contributions`); converte para `Entry` (cartão pelo vencimento com `dueMonthFromBillingDate`) e chama `computeFreeNow`. Nenhuma conta de dinheiro no hook ou nos componentes além da conversão e da formatação.
-- [ ] Ordem dos blocos (seção 2): cabeçalho do mês com o chip "X itens para revisar" (só se > 0) → dois cartões de livre → faixa "já usados de janeiro" (só se > 0) → "Combinado do casal" com três linhas independentes → "+ Registrar gasto" → 3 a 5 últimos lançamentos.
-- [ ] "De onde veio": Drawer no mobile e Sheet no desktop (`src/components/ui/drawer.tsx` e `sheet.tsx` já existem), com a conta linha a linha e a lista dos lançamentos de cada número. Linhas com valor zero não aparecem. Só leitura (pergunta aberta 4).
-- [ ] Contas fixas com parcela automática à vista (decisão 2, pergunta aberta 6).
-- [ ] Os 6 estados com os textos exatos da seção 4: (1) vazio sem plano, com a variante de parceiro que ainda não entrou; (2) plano incompleto A, B e C, sem nenhum número de livre falso; (3) carregando, com esqueleto na mesma geometria e `aria-busy`; (4) erro, com "Tentar de novo"; (5) livre negativo, com selo, ícone, sinal "−" e sem julgamento; (6) estouro do Dia a dia, já descontado nos dois cartões. Mais o aviso de proposta pendente (Task 4).
-- [ ] Acessibilidade da seção 6.3: alvos de 44px, foco visível, nada menor que 12px (`text-xs`), valores com `tabular-nums`, estado nunca só por cor.
-- [ ] O "Saldo Total", os outros 3 cartões contábeis e o gráfico de fluxo de caixa saem da tela inicial quando a chave está ligada (seção 9 das regras e seção 1 da especificação).
-- [ ] A navegação atual não muda (decisão 8); só o título "Dashboard" da tela vira "Início" quando a chave está ligada.
+Primeira versão feita em 25/12/2026, atrás da chave (componentes num arquivo só, `home-combinado.tsx`, mais `explain-number-drawer.tsx` e `from-rows.ts`).
+
+- [x] `use-combinado(month)`: busca plano ativo, lançamentos do mês e do mês seguinte (para a faixa R9), cartões (`closing_day`, `due_day`) e aportes (`goal_contributions`); converte para `Entry` (cartão pelo vencimento com `dueMonthFromBillingDate`) e chama `computeFreeNow`. Nenhuma conta de dinheiro no hook ou nos componentes além da conversão e da formatação.
+- [x] Ordem dos blocos (seção 2): cabeçalho do mês com o chip "X itens para revisar" (só se > 0) → dois cartões de livre → faixa "já usados de janeiro" (só se > 0) → "Combinado do casal" com três linhas independentes → "+ Registrar gasto" → 3 a 5 últimos lançamentos.
+- [~] "De onde veio": feito como Sheet (lateral) em todas as telas, com a conta linha a linha (sem linhas zeradas) e a lista dos gastos pessoais. Só leitura. **Falta:** Drawer no mobile e a lista de lançamentos das Contas fixas e do Dia a dia.
+- [x] Contas fixas com parcela automática à vista (decisão 2, pergunta aberta 6): subtexto `R$ 3.500,00 + R$ 300,00 do Sofá (parcela 2 de 10)`.
+- [~] Os 6 estados: (1) com a variante de parceiro que não entrou, (3), (4), (5) e (6) feitos; (2) só o caso "sem renda" (`no_income`). **Falta:** variantes A, B e C do estado 2 e a nota de "primeiro mês" do estado 5 (pergunta aberta 1). Extra provisório: mês só com lançamentos sem parte pede "Revisar lançamentos" antes de mostrar livre.
+- [ ] Acessibilidade da seção 6.3: não auditada. Valores usam `tabular-nums` e o estado negativo tem selo e ícone, mas alvos de 44px e foco não foram conferidos.
+- [x] O "Saldo Total", os outros 3 cartões contábeis e o gráfico saem da tela inicial quando a chave está ligada.
+- [~] A navegação não muda. O título da aba vira "Início | CoupleDin"; o título "Dashboard" dentro do layout ainda não mudou.
 
 **Testes (escrever antes, ver falhar, implementar, ver passar):**
 
-- [ ] Os dois parceiros recebem exatamente os mesmos números e textos para os mesmos dados (R3).
-- [ ] Um teste por estado (1 a 6), conferindo os textos da seção 4. Estado 2: nenhum valor "R$" no lugar do livre.
-- [ ] Estado 6: estouro de R$ 200 no Dia a dia aparece como "Passou R$ 200,00" e como "Inclui −R$ 120,00 do estouro do Dia a dia" e "−R$ 80,00" nos cartões; Contas fixas abaixo do previsto não mostram "compensado" (R14).
-- [ ] "De onde veio": a soma das linhas é igual ao número do cartão (Ana, E3).
-- [ ] Faixa R9: compra no cartão que vence no mês seguinte aparece na faixa e não reduz o livre de hoje (E7); some quando o valor é zero.
-- [ ] Mês com só lançamentos antigos sem `part` mostra o aviso "Revisar" em vez de um número errado.
-- [ ] Chave desligada: a tela antiga continua igual (os testes atuais de `index.tsx` passam sem mudança).
+- [x] Os dois parceiros recebem exatamente os mesmos números e textos para os mesmos dados (R3).
+- [~] Um teste por estado (1, 2 sem renda, 3, 4, 5 e 6). Estado 2: nenhum valor "R$" no lugar do livre.
+- [x] Estado 6: "Passou R$ 200,00", "Inclui −R$ 120,00 do estouro do Dia a dia" e "−R$ 80,00"; Contas fixas abaixo do previsto não mostram "compensado".
+- [x] "De onde veio": a soma das linhas é igual ao número do cartão (Ana, E3).
+- [x] Faixa R9: compra no cartão que vence no mês seguinte aparece na faixa e não reduz o livre de hoje (E7); some quando o valor é zero.
+- [x] Mês com só lançamentos antigos sem `part` mostra o aviso "Revisar" em vez de um número errado.
+- [x] Chave desligada: a tela antiga continua igual (os testes atuais passam sem mudança).
 
 ### Task 6: Publicação
 
