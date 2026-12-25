@@ -142,7 +142,8 @@ describe("TransactionModal: Do casal ou seu?", () => {
     // Layout antigo intacto (Designer 5 só com a chave ligada).
     expect(screen.getByText("Responsável")).toHaveClass("opacity-60");
     expect(screen.queryByText("Quem pagou")).not.toBeInTheDocument();
-    expect(screen.getByRole("dialog")).not.toHaveClass("max-h-[90dvh]");
+    // 1ª entrega mobile: a rolagem interna agora vale também com a chave desligada.
+    expect(screen.getByRole("dialog")).toHaveClass("max-h-[90dvh]", "overflow-y-auto");
     expect(screen.getByText("Observações").compareDocumentPosition(screen.getByText("Data")) & 4).toBeTruthy();
     await fillBasics();
     await userEvent.click(screen.getByRole("button", { name: /adicionar lançamento/i }));

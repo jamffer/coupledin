@@ -53,6 +53,7 @@ import {
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 import { COMBINADO_ENABLED } from "@/lib/features";
 import { useCouplePlan } from "@/hooks/use-couple-plan";
+import { formatAmountInput, parseAmountInput } from "@/lib/amount-input";
 
 
 type CardOption = {
@@ -65,7 +66,7 @@ type CardOption = {
 const transactionSchema = z
   .object({
     description: z.string().min(1, "A descrição é obrigatória"),
-    amount: z.number().min(0.01, "O valor deve ser maior que zero"),
+    amount: z.number().min(0.01, "Digite um valor maior que zero."),
     notes: z.string().max(500).optional(),
     type: z.enum(["Entrada", "Débito", "Crédito"]),
     date: z.string().min(1, "A data é obrigatória"),
@@ -110,6 +111,8 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
   const [scope, setScope] = useState<SavedChoice["scope"] | null>("couple");
   const [couplePart, setCouplePart] = useState<CouplePart | null>(null); // null = padrão R7
   const [owner, setOwner] = useState<string>("");
+  // Texto do campo de valor (aceita vírgula). O formulário guarda o número, como antes.
+  const [amountText, setAmountText] = useState("");
 
   const { data: cards = [] } = useQuery({
     queryKey: ["cards"],
@@ -148,6 +151,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       setScope(editingTx ? saved?.scope ?? null : "couple");
       setCouplePart(saved?.scope === "couple" ? saved.part : null);
       setOwner(saved?.scope === "personal" ? saved.owner : profile?.id || "");
+      setAmountText(editingTx ? formatAmountInput(Math.abs(editingTx.amount)) : "");
       if (editingTx) {
         form.reset({
           description: editingTx.description,
@@ -488,9 +492,8 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent
-        className={`apple-card sm:max-w-[500px]${COMBINADO_ENABLED ? " max-h-[90dvh] overflow-y-auto" : ""}`}
-      >
+      {/* Rola por dentro sempre; no celular abre como folha inferior (mobile-diagnostico, item 2). */}
+      <DialogContent className="apple-card sm:max-w-[500px] max-h-[90dvh] overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:translate-y-0 max-sm:max-h-[92dvh] max-sm:rounded-b-none max-sm:rounded-t-3xl max-sm:pb-0">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
             {editingTx ? "Editar Lançamento" : "Novo Lançamento"}
@@ -504,29 +507,6 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={labelClass}>
-                    Descrição
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      className="rounded-xl"
-                      placeholder="Ex: Aluguel, Supermercado..."
-                      {...field}
-                      disabled={isSubmitting}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {!COMBINADO_ENABLED && notesField}
-
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -541,13 +521,19 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-bold">
                           R$
                         </span>
+                        {/* Texto com teclado decimal: aceita vírgula e apagar não vira 0. */}
                         <Input
-                          type="number"
-                          step="0.01"
-                          className="pl-9 rounded-xl font-bold"
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          className="pl-9 rounded-xl font-bold text-2xl md:text-sm"
                           placeholder="0,00"
-                          value={field.value}
-                          onChange={(event) => field.onChange(Number(event.target.value))}
+                          value={amountText}
+                          onChange={(event) => {
+                            setAmountText(event.target.value);
+                            field.onChange(parseAmountInput(event.target.value));
+                          }}
+                          onBlur={field.onBlur}
                           disabled={isSubmitting}
                         />
                       </div>
@@ -588,6 +574,29 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
             </div>
 
             {scopeBlock}
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={labelClass}>
+                    Descrição
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      className="rounded-xl"
+                      placeholder="Ex: Aluguel, Supermercado..."
+                      {...field}
+                      disabled={isSubmitting}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {!COMBINADO_ENABLED && notesField}
 
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -851,9 +860,11 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
             {COMBINADO_ENABLED && notesField}
 
+            {/* No celular o botão fica preso no rodapé da folha, visível enquanto rola. */}
+            <div className="max-sm:sticky max-sm:bottom-0 max-sm:-mx-6 max-sm:bg-card max-sm:px-6 max-sm:pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] dark:max-sm:bg-[#1A1A1A]">
             <Button
               type="submit"
-              className="w-full rounded-xl shadow-lg font-bold py-6 mt-4"
+              className="w-full rounded-xl shadow-lg font-bold py-6 mt-4 max-sm:mt-0"
               disabled={isSubmitting}
             >
               {isSubmitting ? (
@@ -866,6 +877,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 "Adicionar Lançamento"
               )}
             </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>
