@@ -44,7 +44,7 @@ O **CoupleDin** e uma aplicacao web responsiva para casais organizarem a vida fi
 - Filtros por mes, categoria, tipo e responsavel.
 - Vinculo de compras no credito a um cartao.
 - Parcelamento automatico, com geracao das parcelas nos meses seguintes.
-- Cadastro rapido em linguagem natural com Google Gemini.
+- Cadastro rapido em linguagem natural com Google Gemini (opcional, desligado por padrao; ative com `VITE_ENABLE_AI="true"` e `GEMINI_API_KEY`).
 
 Exemplo de lancamento por texto:
 
@@ -184,7 +184,7 @@ O Supabase Storage possui buckets para avatares e capas de metas.
 - Node.js 20 ou superior
 - npm ou Bun
 - Um projeto no Supabase
-- Uma chave do Google Gemini para o cadastro por linguagem natural
+- Opcional: uma chave do Google Gemini para o cadastro por linguagem natural
 - Opcionalmente, um token da Brapi
 
 ### Instalacao

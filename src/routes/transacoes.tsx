@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   Sparkles, 
+  FileUp,
   Filter, 
   PlusCircle,
   TrendingUp,
@@ -72,6 +73,8 @@ import { Label } from "@/components/ui/label";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { parseTransactionFromText, type ParsedTransaction } from "@/lib/transactions.functions";
+import { AI_ENABLED } from "@/lib/features";
+import { ImportStatementDialog } from "@/components/import/import-statement-dialog";
 import { useFinanceStore, CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/empty-state";
@@ -368,6 +371,7 @@ function TransactionsPage() {
         className="space-y-8 pb-10"
       >
         {/* Section 1: Smart Input */}
+        {AI_ENABLED ? (
         <motion.div variants={itemVariants}>
           <Card className="apple-card overflow-hidden">
             <CardContent className="p-6 md:p-8">
@@ -426,6 +430,32 @@ function TransactionsPage() {
             </CardContent>
           </Card>
         </motion.div>
+        ) : (
+          <motion.div variants={itemVariants}>
+            <Card className="apple-card overflow-hidden">
+              <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
+                <div>
+                  <h3 className="text-lg font-bold">Novo lançamento</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Registre um gasto à mão ou importe o extrato do banco para revisar tudo de uma vez.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 sm:shrink-0">
+                  <ImportStatementDialog
+                    trigger={
+                      <Button variant="outline" className="rounded-full gap-2 active:scale-95">
+                        <FileUp size={16} /> Importar extrato
+                      </Button>
+                    }
+                  />
+                  <Button className="rounded-full gap-2 active:scale-95" onClick={handleAddManualClick}>
+                    <PlusCircle size={16} /> Adicionar lançamento
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
 
         {/* Section 2: Filters and Table */}
         <div className="space-y-4">
