@@ -220,7 +220,7 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 - [x] Nova proposta substitui a pendente (`superseded`); quem propôs pode cancelar e o parceiro pode recusar (`reject_couple_plan`). Proposta errada não trava o casal.
 - [x] Validações no servidor: valores inteiros de 0 a 2^53−1, modelo da lista, mês de início no dia 1 e não no passado (também ao aceitar), rendas com exatamente os dois membros, renda total > 0, plano ≤ renda e sobra não negativa para os dois (R6, com o centavo extra de quem criou, R22).
 - [x] Mês atual calculado no fuso `America/Sao_Paulo`. Códigos de erro em inglês (`plan exceeds income` etc.); a tela traduz na Task 4.
-- [ ] Fica para a Task 4: copiar o plano aceito para `couples.settings` (o acerto antigo ainda lê de lá; QA item 6). **Pergunta ao CEO:** "Mesma sobra" (`equal_leftover`) não existe em `settings.divisionModel`, e um plano aceito para o mês seguinte não deveria mudar o acerto deste mês. Copiar só quando o plano começa no mês atual, com `equal`/`equal_leftover` → `fixed` (meio a meio)?
+- [x] Copiar o plano aceito para `couples.settings` (o acerto antigo ainda lê de lá; QA item 6). **Decisão do CEO:** só quando o plano começa no mês atual, com `equal`/`equal_leftover` → `fixed` (meio a meio). Feito em `accept_couple_plan` (migração `20261227200000`).
 - Correção: podem existir **dois** planos `active` (o deste mês e um aceito para um mês seguinte). O índice único é por `(couple_id, starts_month)`. A tela usa sempre `get_couple_plan_for_month`.
 
 **Files:** Create `supabase/migrations/20261227120000_couple_plans.sql`, `supabase/tests/couple_plans.test.sql`; Modify `src/integrations/supabase/types.ts`.
@@ -262,7 +262,7 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 - [x] `transaction-modal`: troca "Divisão" por "Do casal ou seu?". Do casal → "Conta fixa" ou "Dia a dia" (padrão: conta fixa se recorrente ou parcelado); Seu → de quem é (eu / parceiro). "Quem pagou" continua. Grava `part` e `owner_id`; mantém `division` preenchido para as telas antigas ("Proporcional" se o plano é proporcional, senão "Conjunta 50/50"; pessoal → "Individual"). Entradas (receitas) não perguntam.
 - [x] Configurações: cartão "Nosso combinado" com o modelo ativo e o botão para `/combinado`. O bloco antigo de rendas e divisão continua lá enquanto o acerto antigo ler de `couples.settings`.
 - [x] Testes: proposta não fecha sem os dois (banner e SQL); erro de gravação mostra erro em português; o modal grava a parte certa nos casos do R7.
-- [ ] Copiar o plano aceito para `couples.settings`: aguardando resposta do CEO (ver Task 2).
+- [x] Copiar o plano aceito para `couples.settings` (ver Task 2); a tela recarrega as configurações depois do aceite.
 
 ### Task 5: Nova tela inicial com o livre de cada um
 

@@ -62,16 +62,19 @@ Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Task
   - Falta: Drawer no mobile, estado 2 nas variantes A/B/C, nota de "primeiro mês" do estado 5,
     e auditoria de acessibilidade. Textos fora da
     especificação são provisórios ("Parte de X no estouro", "Antes de mostrar o livre, revisem...").
-- Testes: 446 do app e 7 roteiros de permissão do banco, todos passando no Postgres local.
+- [x] Aceitar um plano que começa no mês atual copia rendas (em reais) e divisão para `couples.settings`;
+  "Meio a meio" e "Mesma sobra" viram `fixed`. Plano de mês futuro não mexe no acerto de agora
+  (decisão do CEO, 25/12). Migração `20261227200000`.
+- Testes: 447 do app e 8 roteiros de permissão do banco, todos passando no Postgres local.
   `npx tsc --noEmit` continua com os 41 erros antigos. `npx vite build` funciona.
 - Riscos conhecidos: o gatilho que deriva a parte numa edição pode sobrescrever uma parte escolhida à
   mão; `activeSince` usa o mês de início do plano, não a data do aceite; sem `created_by`, a ordem das
   pessoas (e o centavo do arredondamento) segue o id; cartão sem fechamento/vencimento conta pelo mês
   da fatura; aportes de quem saiu do casal são ignorados.
-- **Banco real:** as migrações `20261227110000` a `20261227150000` **não** foram aplicadas por mim.
-  Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações ao entrar na `main`.
-- Em aberto (pergunta ao CEO): copiar o plano aceito para `couples.settings`. Os modelos não batem
-  ("Mesma sobra" não existe no acerto antigo) e um plano aceito para o mês seguinte não deveria mudar o
-  acerto de hoje.
+- Risco: um plano aceito para o mês seguinte só chega a `couples.settings` quando alguém aceitar outro
+  plano no mês dele; até lá o acerto antigo usa os valores anteriores.
+- **Banco real:** as migrações `20261227110000` a `20261227150000` e `20261227200000` **não** foram
+  aplicadas por mim. Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações
+  ao entrar na `main`.
 - Nenhum PR novo foi aberto e nada foi para a `main`. Próximo: terminar a Task 5 (lista acima),
   Task 1b (cores), teste pela tela com duas contas de teste e Task 6 (publicação, com o fundador).
