@@ -16,7 +16,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  Link: ({ to, children, search, ...rest }: { to: string; search?: unknown; children: React.ReactNode }) => (
     <a href={to} {...rest}>
       {children}
     </a>
@@ -147,6 +148,42 @@ describe("HomeCombinado", () => {
     expect(screen.getByText("Antes de mostrar o livre, revisem os lançamentos deste mês")).toBeInTheDocument();
     expect(screen.queryByText("Livre neste mês")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Revisar lançamentos" })).toHaveAttribute("href", "/revisar");
+  });
+
+  it("últimos lançamentos: até 5 do mês, mais novos primeiro, com a parte", () => {
+    ready(
+      [
+        entry({ id: "d1", amount: 5_000, purchaseDate: "2026-12-02" }),
+        entry({ id: "f1", part: "fixed", amount: 9_000, purchaseDate: "2026-12-09" }),
+        entry({ id: "p1", part: "personal", owner: "b", amount: 3_000, purchaseDate: "2026-12-07" }),
+        entry({ id: "old", amount: 1_000, month: "2026-11", purchaseDate: "2026-11-30" }),
+      ],
+      [],
+      { d1: "Padaria", f1: "Luz", p1: "Livro", old: "Antigo" },
+    );
+    render(<HomeCombinado />);
+    const list = screen.getByRole("list", { name: "Últimos lançamentos" });
+    const items = within(list).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toHaveLength(3);
+    expect(items[0]).toContain("Luz");
+    expect(items[0]).toContain("Contas fixas");
+    expect(items[1]).toContain("Livro");
+    expect(items[1]).toContain("Livre · Beto");
+    expect(items[2]).toContain("Padaria");
+    expect(items[2]).toContain("Dia a dia");
+    expect(screen.getByRole("link", { name: "Ver todos" })).toHaveAttribute("href", "/transacoes");
+  });
+
+  it("sem gastos no mês: estado vazio dos últimos lançamentos", async () => {
+    const onRegister = vi.fn();
+    ready([]);
+    render(<HomeCombinado onRegister={onRegister} />);
+    expect(screen.getByText("Nenhum gasto registrado em dezembro")).toBeInTheDocument();
+    expect(
+      screen.getByText("Quando vocês registrarem uma compra, ela aparece aqui e atualiza o livre na hora."),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "+ Registrar primeiro gasto" }));
+    expect(onRegister).toHaveBeenCalled();
   });
 
   it("faixa do mês seguinte aparece só com valor (R9)", () => {

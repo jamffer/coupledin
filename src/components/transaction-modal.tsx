@@ -304,6 +304,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["cards"] });
       queryClient.invalidateQueries({ queryKey: ["card-invoice"] });
+      queryClient.invalidateQueries({ queryKey: ["combinado"] });
       onClose();
     } catch (error: unknown) {
       // Erros do banco chegam em inglês ("personal needs owner"...): a tela mostra em português.

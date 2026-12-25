@@ -193,7 +193,78 @@ function ReadyState({
           + Registrar gasto
         </Button>
       )}
+
+      <RecentList data={data} month={month} nameOf={nameOf} onRegister={onRegister} />
     </>
+  );
+}
+
+function RecentList({
+  data,
+  month,
+  nameOf,
+  onRegister,
+}: {
+  data: CombinadoData;
+  month: string;
+  nameOf: (id: string) => string;
+  onRegister?: () => void;
+}) {
+  const label = (e: CombinadoData["entries"][number]) =>
+    e.part === "fixed"
+      ? "Contas fixas"
+      : e.part === "daily"
+        ? "Dia a dia"
+        : e.part === "goal"
+          ? "Futuro"
+          : `Livre · ${e.owner ? nameOf(e.owner) : ""}`;
+  // Entradas (neutral) não são gastos: ficam fora desta lista.
+  const recent = data.entries
+    .filter((e) => e.month === month && e.part !== "neutral")
+    .sort((a, b) => b.purchaseDate.localeCompare(a.purchaseDate) || a.id.localeCompare(b.id))
+    .slice(0, 5);
+
+  return (
+    <section aria-labelledby="recentes-titulo" className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 id="recentes-titulo" className="font-bold">
+          Últimos lançamentos
+        </h2>
+        <Link
+          to="/transacoes"
+          search={{ month, category: "all-cats", type: "all-types", responsible: "both" }}
+          className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+          Ver todos
+        </Link>
+      </div>
+      {recent.length === 0 ? (
+        <div className="space-y-2 rounded-2xl border p-6 text-center">
+          <p className="font-bold">Nenhum gasto registrado em {monthName(month)}</p>
+          <p className="text-sm text-muted-foreground">
+            Quando vocês registrarem uma compra, ela aparece aqui e atualiza o livre na hora.
+          </p>
+          {onRegister && (
+            <Button className="min-h-11" onClick={onRegister}>
+              + Registrar primeiro gasto
+            </Button>
+          )}
+        </div>
+      ) : (
+        <ul aria-label="Últimos lançamentos" className="divide-y rounded-2xl border">
+          {recent.map((e) => (
+            <li key={e.id} className="flex items-center justify-between gap-3 p-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{data.descriptions[e.id] ?? e.installment?.label ?? "Lançamento"}</p>
+                <p className="text-xs text-muted-foreground">
+                  {e.purchaseDate.slice(8, 10)}/{e.purchaseDate.slice(5, 7)} · {label(e)}
+                </p>
+              </div>
+              <span className="text-sm font-bold tabular-nums">{money(e.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

@@ -72,6 +72,7 @@ import { parseLocalDate } from "@/lib/dates";
 import { COMBINADO_ENABLED } from "@/lib/features";
 import { PendingPlanBanner } from "@/components/combinado/pending-plan-banner";
 import { HomeCombinado } from "@/components/combinado/home-combinado";
+import { TransactionModal } from "@/components/transaction-modal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -110,6 +111,7 @@ function Dashboard() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/" });
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [registerOpen, setRegisterOpen] = useState(false);
   const { user, loading: authLoading } = useAuth();
   const { transactions, setTransactions } = useFinanceStore();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();
@@ -468,8 +470,9 @@ function Dashboard() {
         <LoadingOverlay isVisible={isProcessing} message={message} progressValue={progressValue} />
         <div className="space-y-8">
           <PendingPlanBanner />
-          <HomeCombinado />
+          <HomeCombinado onRegister={() => setRegisterOpen(true)} />
         </div>
+        <TransactionModal isOpen={registerOpen} onClose={() => setRegisterOpen(false)} editingTx={null} />
       </DashboardLayout>
     );
   }
