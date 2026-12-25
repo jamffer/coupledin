@@ -1,6 +1,6 @@
 # Estado atual do CoupleDin
 
-**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado, Tasks 2 e 3)
+**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado, revisão do QA das Tasks 2 e 3 e início da Task 4)
 
 Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
@@ -32,12 +32,26 @@ Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
 ## Em andamento: entrega "O Combinado"
 Objetivo: a tela inicial mostra o **livre de cada um**. Plano: `docs/superpowers/plans/2026-12-25-o-combinado.md`.
-Branch `claude/o-combinado` (não integrado na `main`).
+Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Tasks 2 e 3 (commit
+`97d0278`); o que veio depois está só no branch.
 - [x] Tasks 0 e 1: cálculo puro em `src/lib/combinado`, com as correções do QA (mês e data validados).
 - [x] Task 2: tabela `couple_plans` (proposta e aceite pelo parceiro) e `couples.created_by`.
 - [x] Task 3: parte, dono e parcela de cada lançamento, com preenchimento dos antigos.
-- Testes: 332 do app e 5 roteiros de permissão do banco, todos passando no Postgres local.
+- [x] Revisão do QA das Tasks 2 e 3 (`revisao-qa-tasks-2-3-combinado.md`):
+  - Gasto pessoal sempre com dono do casal (`20261227140000`). Dono que sai do casal deixa o gasto
+    "para revisar" em vez de quebrar a tela; a tela também limpa antes do cálculo (`sanitizeEntries`).
+  - O banco preenche parte, dono e parcela dos lançamentos das telas antigas, da importação e das
+    recorrências (`20261227150000`). `backfill_transaction_parts()` pode rodar de novo antes de ligar a chave.
+  - Erros do banco em português (`translateCombinadoError`), também no modal de lançamento.
+  - Mês atual calculado no fuso de Brasília também na tela (`monthInSaoPaulo`).
+  - Hook `use-couple-plan`: plano do mês por `get_couple_plan_for_month`, próximo plano à parte,
+    proposta vencida pode ser reenviada ou dispensada.
+- Testes: 376 do app e 7 roteiros de permissão do banco, todos passando no Postgres local.
   `npx tsc --noEmit` continua com os 41 erros antigos.
-- **Banco real:** as migrações `20261227110000`, `20261227120000` e `20261227130000` **não** foram
-  aplicadas. Precisam da aprovação do fundador.
-- Próximo: Task 4 (tela `/combinado` e "do casal ou seu?" no lançamento), Task 1b (cores), Task 5 (tela inicial).
+- **Banco real:** as migrações `20261227110000` a `20261227150000` **não** foram aplicadas por mim.
+  Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações ao entrar na `main`.
+- Em aberto (pergunta ao CEO): copiar o plano aceito para `couples.settings`. Os modelos não batem
+  ("Mesma sobra" não existe no acerto antigo) e um plano aceito para o mês seguinte não deveria mudar o
+  acerto de hoje.
+- Próximo: Task 4 (tela `/combinado`, aviso de proposta e "do casal ou seu?" no lançamento),
+  Task 1b (cores), Task 5 (tela inicial).

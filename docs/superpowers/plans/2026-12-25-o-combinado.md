@@ -220,12 +220,13 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 - [x] Nova proposta substitui a pendente (`superseded`); quem propôs pode cancelar e o parceiro pode recusar (`reject_couple_plan`). Proposta errada não trava o casal.
 - [x] Validações no servidor: valores inteiros de 0 a 2^53−1, modelo da lista, mês de início no dia 1 e não no passado (também ao aceitar), rendas com exatamente os dois membros, renda total > 0, plano ≤ renda e sobra não negativa para os dois (R6, com o centavo extra de quem criou, R22).
 - [x] Mês atual calculado no fuso `America/Sao_Paulo`. Códigos de erro em inglês (`plan exceeds income` etc.); a tela traduz na Task 4.
-- [ ] Fica para a Task 4: copiar o plano aceito para `couples.settings` (o acerto antigo ainda lê de lá; QA item 6).
+- [ ] Fica para a Task 4: copiar o plano aceito para `couples.settings` (o acerto antigo ainda lê de lá; QA item 6). **Pergunta ao CEO:** "Mesma sobra" (`equal_leftover`) não existe em `settings.divisionModel`, e um plano aceito para o mês seguinte não deveria mudar o acerto deste mês. Copiar só quando o plano começa no mês atual, com `equal`/`equal_leftover` → `fixed` (meio a meio)?
+- Correção: podem existir **dois** planos `active` (o deste mês e um aceito para um mês seguinte). O índice único é por `(couple_id, starts_month)`. A tela usa sempre `get_couple_plan_for_month`.
 
 **Files:** Create `supabase/migrations/20261227120000_couple_plans.sql`, `supabase/tests/couple_plans.test.sql`; Modify `src/integrations/supabase/types.ts`.
 
 - Tabela `couple_plans`: `id`, `couple_id`, `starts_month date` (dia 1), `model` (`proportional | equal | equal_leftover`), `fixed_cents`, `daily_cents`, `future_cents` (`bigint >= 0`), `incomes jsonb` (id do perfil → centavos, exatamente os dois membros), `status` (`proposed | active | superseded | rejected`), `proposed_by`, `accepted_by`, `created_at`, `accepted_at`.
-  Índice único parcial: no máximo um `active` e um `proposed` por casal.
+  Índice único parcial: um `active` por mês de início e um `proposed` por casal.
 - RLS ligada; `REVOKE ALL` de `anon` e `authenticated`; `GRANT SELECT` para `authenticated` com política `couple_id = get_my_couple_id()`. Sem INSERT/UPDATE direto.
 - Funções `propose_couple_plan(...)`, `accept_couple_plan(plan_id)`, `reject_couple_plan(plan_id)`: `SECURITY DEFINER`, `SET search_path = ''`, conferem `get_my_couple_id()`, validam valores (inteiros, não negativos, sem NaN), recusam aceitar a própria proposta e recusam casal com um só membro. Aceitar marca o plano ativo anterior como `superseded`. `REVOKE EXECUTE ... FROM PUBLIC, anon`.
 - Testes SQL (como `goal_contributions.test.sql`): A propõe e B aceita; A não aceita a própria proposta; **C não vê, não propõe e não aceita o plano de A e B, nem com o id**; B não altera a tabela diretamente; valor negativo ou NaN é recusado; um só membro não ativa; os dois membros veem o mesmo plano.
@@ -236,9 +237,10 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 
 **Como ficou (com a revisão do QA, itens 4 e 6):**
 - [x] Colunas opcionais `part`, `owner_id`, `installment_index`, `installment_count`; parcela exige os dois campos juntos e `1 <= i <= n`.
-- [x] Gatilhos `WHEN (NEW.owner_id IS NOT NULL)`: no `INSERT`, e no `UPDATE` só quando o dono ou o casal mudam. Assim, editar outro campo de um gasto antigo não quebra se o dono saiu do casal. Rollback: `DROP TRIGGER IF EXISTS transactions_owner_insert/transactions_owner_update`.
+- [x] Gatilhos `WHEN (NEW.owner_id IS NOT NULL)`: no `INSERT`, e no `UPDATE` só quando o dono ou o casal mudam. Assim, editar outro campo de um gasto antigo não quebra se o dono saiu do casal. Rollback: `DROP TRIGGER IF EXISTS transactions_owner_insert/transactions_owner_update`. (Trocados em `20261227140000`: agora também disparam com `part` preenchido.)
 - [x] Preenchimento: recorrente = `is_recurring OR recurrence_parent_id IS NOT NULL`; parcelado = sufixo "(i/n)" válido com n ≥ 2; `Entrada` com categoria `Reembolso` fica nula (R11); pagamento de fatura (mesmo padrão de `suggest.ts`) fica nulo (R10), porque em `transactions` não há marca inequívoca; `Individual` cujo responsável não é do casal fica nulo; tipo ou divisão desconhecidos ficam nulos. Rodar de novo não muda nada.
-- [ ] Fica para a Task 4 (QA item 4): `use-recurring-transactions.ts` copiar `part` e `owner_id` da mãe; `/revisar` e `confirm_import_items` gravarem `part` e `owner_id`; o `transaction-modal` gravar as parcelas.
+- [x] (QA das Tasks 2 e 3, item 2) Em vez de mudar cada tela, o banco preenche (`20261227150000_transaction_derive_part.sql`): gatilho `BEFORE INSERT` deriva `part`, `owner_id` e a parcela "(i/n)" quando a tela não manda; filho de recorrência copia da mãe do mesmo casal; `BEFORE UPDATE OF division, type, goal_id` deriva de novo, salvo se a mesma gravação mandou `part` ou `owner_id`. Vale para o modal, as recorrências e `confirm_import_items`, com a chave desligada. `backfill_transaction_parts()` (só `service_role`) pode rodar de novo; rodar antes de ligar a chave.
+- [x] (QA item 1) `20261227140000_transaction_owner_rules.sql`: `personal` exige dono do casal; outra parte limpa o dono; dono que sai do casal deixa o gasto com `part` nulo ("Revisar"). Teste de `anon` em `transactions`.
 - Nota da Task 1 (A3): o módulo mantém `purchaseDate > activeSince` (compra no dia do início do plano conta como anterior ao plano). Se for barato, a tela da Task 4 avisa o caso do mesmo dia.
 
 - `transactions.part text NULL CHECK (part IN ('fixed','daily','personal','goal','neutral'))` e `transactions.owner_id uuid NULL REFERENCES profiles(id) ON DELETE SET NULL`. Colunas novas e opcionais: as telas antigas continuam funcionando.
@@ -252,6 +254,8 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 
 **Files:** Create `src/hooks/use-couple-plan.ts`, `src/routes/combinado.tsx`, `src/components/combinado/plan-form.tsx`, `src/components/combinado/pending-plan-banner.tsx`; Modify `src/components/transaction-modal.tsx`, `src/routes/configuracoes.tsx`, `src/lib/features.ts`. Tests em `src/hooks/__tests__/` e `src/components/__tests__/`.
 
+- [x] `use-couple-plan.ts`: plano do mês por `get_couple_plan_for_month` (mês de Brasília, `monthInSaoPaulo`), próximo plano aceito à parte, proposta pendente com `describeProposal` (vencida: "reenviar para este mês" ou "dispensar", para os dois). Erros por `translateCombinadoError`.
+- [x] `transaction-modal`: erro ao salvar em português.
 - [ ] Tela `/combinado`: rendas dos dois, forma de divisão (as três, cada uma com o livre resultante calculado por `computePlan`, como na tabela da R4), valores de Contas fixas, Dia a dia e Futuro, e o livre do casal (R1). Mostra "faltam R$ X" e a sugestão da R6 e não deixa propor.
 - [ ] Renda zero (decisão 6): só aceita depois de uma confirmação explícita ("Beto está sem renda este mês?") e então sugere "Mesma sobra". Campo vazio não vira zero.
 - [ ] "Propor ao parceiro" grava a proposta; o parceiro vê um aviso na tela inicial com o novo livre de cada um e "Aceitar" / "Recusar" (R2). Vale a partir do mês seguinte, salvo se escolherem o atual.
@@ -293,6 +297,8 @@ Ordem (a Vercel publica a `main` em produção sozinha):
 2. PR das Tasks 2 e 3 (migrações e tipos). Testes SQL passando localmente. **Aprovação do fundador** para aplicar no banco real; aplicar; rodar os testes de permissão lá, sem deixar dados. Só depois o merge na `main`.
 3. PR da Task 4 com `VITE_ENABLE_COMBINADO` desligado em produção.
 4. PR da Task 5, ainda desligado. Teste pela tela no preview da Vercel com duas contas de teste e uma terceira de outro casal.
+   Antes de ligar a chave: `SELECT public.backfill_transaction_parts();` com a chave de serviço (pega o que entrou entre a migração e hoje).
+   Rollback dos gatilhos novos: `DROP TRIGGER IF EXISTS transactions_derive_part_insert ON public.transactions; DROP TRIGGER IF EXISTS transactions_derive_part_update ON public.transactions;` e, se preciso, `transactions_owner_insert` e `transactions_owner_update`.
 5. **Aprovação do fundador** para ligar a chave em produção. Atualizar `docs/estado-atual.md` e `docs/roadmap.md`.
 
 ## Riscos
