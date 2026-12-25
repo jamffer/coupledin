@@ -433,7 +433,7 @@ function ConfiguracoesPage() {
               <div className="pt-4 flex justify-end">
                 <Button 
                   onClick={handleSaveSettings} 
-                  disabled={useUpdateCoupleSettings.isPending}
+                  disabled={useUpdateCoupleSettings.isPending || !settings}
                   className="rounded-full px-8 font-bold"
                 >
                   {useUpdateCoupleSettings.isPending ? "Salvando..." : "Salvar Configurações"}
