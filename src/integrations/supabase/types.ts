@@ -186,6 +186,58 @@ export type Database = {
           },
         ];
       };
+      goal_contributions: {
+        Row: {
+          amount: number;
+          contributor_id: string | null;
+          couple_id: string;
+          created_at: string;
+          date: string;
+          goal_id: string | null;
+          id: string;
+        };
+        Insert: {
+          amount: number;
+          contributor_id?: string | null;
+          couple_id: string;
+          created_at?: string;
+          date: string;
+          goal_id?: string | null;
+          id?: string;
+        };
+        Update: {
+          amount?: number;
+          contributor_id?: string | null;
+          couple_id?: string;
+          created_at?: string;
+          date?: string;
+          goal_id?: string | null;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "goal_contributions_contributor_id_fkey";
+            columns: ["contributor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "goal_contributions_couple_id_fkey";
+            columns: ["couple_id"];
+            isOneToOne: false;
+            referencedRelation: "couples";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "goal_contributions_goal_id_fkey";
+            columns: ["goal_id"];
+            isOneToOne: false;
+            referencedRelation: "goals";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       goal_investments: {
         Row: {
           couple_id: string;
@@ -553,6 +605,10 @@ export type Database = {
     };
     Functions: {
       confirm_import_items: { Args: { p_items: Json }; Returns: number };
+      contribute_to_goal: {
+        Args: { p_amount: number; p_date: string; p_goal_id: string };
+        Returns: number;
+      };
       create_couple: { Args: { _name: string }; Returns: string };
       get_active_transaction_months: {
         Args: { _couple_id: string };
