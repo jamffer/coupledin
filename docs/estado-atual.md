@@ -1,6 +1,6 @@
 # Estado atual do CoupleDin
 
-**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado, Tasks 2 e 3)
+**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (Open Finance com a Pluggy, desligado)
 
 Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
@@ -41,3 +41,16 @@ Branch `claude/o-combinado` (não integrado na `main`).
 - **Banco real:** as migrações `20261227110000`, `20261227120000` e `20261227130000` **não** foram
   aplicadas. Precisam da aprovação do fundador.
 - Próximo: Task 4 (tela `/combinado` e "do casal ou seu?" no lançamento), Task 1b (cores), Task 5 (tela inicial).
+
+## Em andamento: Open Finance (Pluggy), desligado
+Pedido do fundador em 25/12/2026. Branch `claude/pluggy-connect` (não integrado na `main`).
+Detalhes, variáveis e passos para ligar: `docs/open-finance-pluggy.md`.
+- [x] Token de conexão por POST com login, widget atrás de `VITE_ENABLE_OPEN_FINANCE`, registro do
+  item conferido na Pluggy, webhook autenticado em `/api/pluggy/webhook`, tabela `pluggy_items` com RLS.
+- Testes: 374 do app e 6 roteiros de permissão do banco, todos passando no Postgres local.
+  `npx tsc --noEmit` continua com os 41 erros antigos.
+- **Banco real:** a migração `20261228110000_pluggy_items` **não** foi aplicada.
+- Falta o ok do fundador para: aplicar a migração, configurar as variáveis na Vercel e cadastrar o
+  webhook `https://coupledin.site/api/pluggy/webhook` no painel da Pluggy.
+- Atenção: o `AGENTS.md` e o roadmap dizem "Pluggy só depois do teste com 10 a 15 casais". O código
+  fica pronto e desligado; ligar em produção continua sendo decisão do fundador.
