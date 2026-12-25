@@ -86,6 +86,20 @@ describe("OpenFinanceCard", () => {
     await waitFor(() => expect(screen.queryByTestId("pluggy-widget")).not.toBeInTheDocument());
   });
 
+  it("abre o widget fora do card, direto no body, para ocupar a tela toda no celular", async () => {
+    // O Card usa backdrop-filter, que prende o position:fixed do widget dentro dele.
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.createToken.mockResolvedValue({ accessToken: "connect-token", includeSandbox: false });
+    const user = userEvent.setup();
+
+    const { container } = render(<OpenFinanceCard />);
+    await user.click(screen.getByRole("button", { name: /conectar banco/i }));
+
+    const widget = await screen.findByTestId("pluggy-widget");
+    expect(container).not.toContainElement(widget);
+    expect(widget.closest("[data-pluggy-portal]")?.parentElement).toBe(document.body);
+  });
+
   it("avisa quando o servidor não entrega o token", async () => {
     vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
     mocks.createToken.mockRejectedValue(new Error("Open Finance desligado."));

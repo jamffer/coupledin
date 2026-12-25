@@ -177,6 +177,10 @@ Detalhes, variáveis e passos para ligar: `docs/open-finance-pluggy.md`.
   webhook `https://coupledin.site/api/pluggy/webhook` no painel da Pluggy.
 - Atenção: o `AGENTS.md` e o roadmap dizem "Pluggy só depois do teste com 10 a 15 casais". O código
   fica pronto e desligado; ligar em produção continua sendo decisão do fundador.
+- Widget minúsculo no celular (branch `claude/pluggy-widget-mobile`, sem merge): o `Card` usa
+  `backdrop-filter`, que prendia o modal `position: fixed` da Pluggy ao tamanho do card. O widget agora
+  abre num portal direto no `<body>` (`src/components/pluggy-portal.tsx`): tela cheia até 500px, janela
+  320×568 no desktop. Falta conferir num celular real.
 
 ## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
 Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. A `main` foi juntada no
