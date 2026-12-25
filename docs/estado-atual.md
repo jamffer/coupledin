@@ -1,6 +1,6 @@
 # Estado atual do CoupleDin
 
-**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (correções da main, parte 2)
+**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado: ajustes do Designer, main juntada e saldo da meta no aporte)
 
 Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
@@ -32,19 +32,116 @@ Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
 ## Em andamento: entrega "O Combinado"
 Objetivo: a tela inicial mostra o **livre de cada um**. Plano: `docs/superpowers/plans/2026-12-25-o-combinado.md`.
-Branch `claude/o-combinado` (não integrado na `main`).
+Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Tasks 2 e 3 (commit
+`97d0278`); o que veio depois está só no branch.
 - [x] Tasks 0 e 1: cálculo puro em `src/lib/combinado`, com as correções do QA (mês e data validados).
 - [x] Task 2: tabela `couple_plans` (proposta e aceite pelo parceiro) e `couples.created_by`.
 - [x] Task 3: parte, dono e parcela de cada lançamento, com preenchimento dos antigos.
-- Testes: 332 do app e 5 roteiros de permissão do banco, todos passando no Postgres local.
+- [x] Revisão do QA das Tasks 2 e 3 (`revisao-qa-tasks-2-3-combinado.md`):
+  - Gasto pessoal sempre com dono do casal (`20261227140000`). Dono que sai do casal deixa o gasto
+    "para revisar" em vez de quebrar a tela; a tela também limpa antes do cálculo (`sanitizeEntries`).
+  - O banco preenche parte, dono e parcela dos lançamentos das telas antigas, da importação e das
+    recorrências (`20261227150000`). `backfill_transaction_parts()` pode rodar de novo antes de ligar a chave.
+  - Erros do banco em português (`translateCombinadoError`), também no modal de lançamento.
+  - Mês atual calculado no fuso de Brasília também na tela (`monthInSaoPaulo`).
+  - Hook `use-couple-plan`: plano do mês por `get_couple_plan_for_month`, próximo plano à parte,
+    proposta vencida pode ser reenviada ou dispensada.
+- [x] Task 4, atrás da chave `VITE_ENABLE_COMBINADO` (desligada nos testes e em produção):
+  - Tela `/combinado` (rendas, as três formas com o livre de cada um, as partes, R6 e renda zero com
+    confirmação) e aviso de proposta na tela inicial (Aceitar / Recusar, reenviar ou dispensar a vencida).
+  - Lançamento pergunta "Do casal ou seu?" (Conta fixa / Dia a dia, ou de quem é) e grava `part`,
+    `owner_id` e `division` para as telas antigas. Com a chave desligada, o modal fica como antes.
+  - Configurações: cartão "Nosso combinado" com o modelo ativo e o botão para `/combinado`.
+- [~] Task 5, primeira versão atrás da chave (`HomeCombinado` em `src/routes/index.tsx`):
+  - `use-combinado(month)` lê plano, lançamentos, cartões e aportes e chama `computeFreeNow`.
+    Lançamentos sem parte ou com dados ilegíveis vão para "revisar" (`from-rows.ts`).
+  - Seletor de mês, chip "itens para revisar", livre de cada um, faixa do mês seguinte (R9), Contas
+    fixas / Dia a dia / Futuro com estouro já descontado, parcelas automáticas à vista, "De onde veio"
+    (Sheet), "+ Registrar gasto" e últimos lançamentos. Estados vazio, sem renda, carregando, erro e
+    negativo.
+  - Falta: Drawer no mobile, estado 2 nas variantes A/B/C, nota de "primeiro mês" do estado 5,
+    e auditoria de acessibilidade.
+- [x] Ajustes do Designer (`C:\Users\Jorge\OpenBot\Shared\coupledin-revisao-telas-combinado.md`), 25/12,
+  todos atrás de `VITE_ENABLE_COMBINADO` (com a chave desligada as telas ficam como antes):
+  - 1: a tela inicial nova não mostra a antiga enquanto carrega. 3: com a chave ligada, Configurações
+    esconde a divisão antiga e o limite por categoria.
+  - 2: sem par, a tela inicial e `/combinado` mostram o convite ("Compartilhar convite" → `/invite`).
+  - 4: Contas fixas, Dia a dia, Futuro e "Já usados de {mês}" abrem o "De onde veio" de cada parte.
+  - 5: modal de lançamento rola no celular, pergunta "Do casal ou seu?" logo depois do valor,
+    Observações no fim, opções de 44px, "Pessoal (sai do livre)", dicas em Conta fixa / Dia a dia e
+    "Quem pagou" com a nota "Só entra no acerto. Não muda o livre."
+  - 7: gasto com "−", estorno com "+" e selo "Estorno"; gastos pessoais aparecem mesmo em R$ 0,00.
+  - 8: aviso de proposta com o resumo (forma e partes) e "Ver no combinado". 9: `/combinado` com
+    carregando, erro com "Tentar de novo", livre de cada um no plano de agora, formulário agrupado,
+    descrição das formas, escolhida em destaque, sinal "−" e o motivo de não poder propor.
+  - 10: cartão de Configurações com carregando, selo "Proposta pendente" e botão de 44px.
+  - Textos aprovados pelo CEO: "Parte de X no estouro..." e "Antes de mostrar o livre, revisem {n}
+    lançamentos de {mês}" (singular com 1).
+  - Fora, porque mudam regra aprovada: 6 (nota R17/R21 do estado negativo: o excesso é zero nesta
+    entrega) e "· entra no acerto" do item 7 (decisão 5: o acerto antigo não muda).
+  - Item 11 em parte: rótulos do modal sem `opacity-60` (com a chave ligada). A troca para os tokens de
+    cor (`bg-warning-bg`, `text-negative`...) fica para a Task 1b, porque esses tokens ainda não existem;
+    os selos novos usam âmbar/verde provisórios.
+- [x] `main` juntada no branch (merge de `7bf24ee`, PR #11). Erros do Combinado e "nada mudou" seguem
+  com texto próprio no modal; o resto usa `toPtBrErrorMessage` da main.
+- [x] Aporte em meta (`ContributeToGoalModal`) mostra o mesmo saldo da tela de metas: valor manual +
+  investimentos ligados (`goalSavedAmount`). Antes lia só `saved_amount`.
+- [x] Aceitar um plano que começa no mês atual copia rendas (em reais) e divisão para `couples.settings`;
+  "Meio a meio" e "Mesma sobra" viram `fixed`. Plano de mês futuro não mexe no acerto de agora
+  (decisão do CEO, 25/12). Migração `20261227200000`.
+- [x] Ressalvas do QA no PR #10 (`revisao-qa-pr10-combinado.md`) e auditoria do Financeiro
+  (`auditoria-financeiro-o-combinado.md`), 25/12:
+  - R1: o gatilho mantém a parte e o dono escolhidos à mão numa edição, se ainda forem válidos
+    (`20261227210000`).
+  - R2 / D3: `activeSince` usa a data do aceite (`accepted_at`) no fuso de Brasília.
+  - R3: a edição de lançamento avisa quando nada foi salvo (sem falso "salvo") e não zera
+    `is_recurring`; o chip "itens para revisar" leva a `/revisar`, que lista os lançamentos sem parte
+    com o botão "Classificar".
+  - R4: sem `created_by`, a primeira pessoa é quem entrou primeiro no casal (desempate pelo id), como
+    no banco. Proposta para "Este mês" avisa que substitui o plano já aceito para o mês seguinte.
+  - D1: opção "Não é gasto" (fatura, Pix ao par, aplicação) com parte `neutral`. D2: editar uma
+    parcela não muda o mês dela. D5: parcelas em centavos (R22). D6: a edição abre com a parte salva
+    (meta, não é gasto, parcelado) e, sem parte, obriga a escolher.
+  - D4: o acerto antigo de Relatórios aparece como "Valor provisório" com a chave ligada.
+  - D7 (fora, precisa do fundador): só quem criou o lançamento consegue editá-lo (RLS). Em `/revisar`
+    o par vê "só quem lançou pode classificar". Deixar o par classificar exige mudar política RLS ou
+    criar uma função no banco.
+- Testes: 612 do app e 16 roteiros de permissão do banco, todos passando no Postgres local.
   `npx tsc --noEmit` continua com os 41 erros antigos.
-- **Banco real:** as migrações `20261227110000`, `20261227120000` e `20261227130000` **não** foram
-  aplicadas. Precisam da aprovação do fundador.
-- Próximo: Task 4 (tela `/combinado` e "do casal ou seu?" no lançamento), Task 1b (cores), Task 5 (tela inicial).
+- Riscos conhecidos: cartão sem fechamento/vencimento conta pelo mês da fatura; aportes de quem saiu
+  do casal são ignorados; "Reembolso" sem parte aparece em `/revisar` mas o modal não classifica
+  Entradas; "Não é gasto" aparece como "Individual" nas telas antigas.
 
-## Em andamento: correções da varredura de bugs da `main`
-Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. Branch `claude/correcoes-main`
-(a partir da `main`, separado do Combinado). Não integrado.
+### Ordem das migrations para o banco real
+A `main` (`7bf24ee`, PR #11 integrado) e o banco real já têm até `20261227136000` (o CEO informou em
+25/12: tudo aplicado pelo SQL Editor, 131000-136000 primeiro e 110000-130000 depois; não há histórico
+de `db push`). As demais, nesta ordem, sem renumerar:
+
+| Ordem | Migration | PR |
+|---|---|---|
+| 1 | `20261227140000_transaction_owner_rules` | #10 |
+| 2 | `20261227150000_transaction_derive_part` | #10 |
+| 3 | `20261227200000_accept_plan_copia_settings` | #10 |
+| 4 | `20261227210000_derive_part_respeita_edicao` | #10 |
+| 5 | `20261228110000_pluggy_items` | #7 |
+
+Banco antes de ligar as chaves (`VITE_ENABLE_COMBINADO`, `VITE_ENABLE_OPEN_FINANCE`). Rodar
+`backfill_transaction_parts()` depois da 2.
+- Arquivo único para o fundador rodar no SQL Editor (1 a 4 entre `begin`/`commit`, mais o passo do
+  backfill e a conferência): `C:\Users\Jorge\OpenBot\Shared\coupledin\pr10-migrations-140000-210000.sql`.
+  Testado num Postgres temporário na mesma ordem do banco real: aplica, roda de novo sem estragar e os
+  16 roteiros passam. Se falhar no real, nada fica gravado.
+- Risco: um plano aceito para o mês seguinte só chega a `couples.settings` quando alguém aceitar outro
+  plano no mês dele; até lá o acerto antigo usa os valores anteriores.
+- **Banco real:** as migrações `20261227140000`, `20261227150000`, `20261227200000` e
+  `20261227210000` **não** foram aplicadas por mim. Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações
+  ao entrar na `main`.
+- PR #10 aberto, sem merge. Próximo: terminar a Task 5 (lista acima),
+  Task 1b (cores), teste pela tela com duas contas de teste e Task 6 (publicação, com o fundador).
+
+## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
+Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. A `main` foi juntada no
+`claude/o-combinado` em 25/12 (merge de `7bf24ee`). O texto abaixo é o histórico dessa entrega.
 - [x] Editar cartão não divide mais o limite por 100 (commit isolado `918d909`, pode ser publicado sozinho).
 - [x] Fotos de metas (`goal_covers`): só o próprio casal grava, troca ou apaga na sua pasta; o bucket
   aceita só JPG, PNG e WebP até 5 MB. Migração `20261227131000`.

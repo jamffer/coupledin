@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TransactionModal } from "@/components/transaction-modal";
 import type { Transaction } from "@/hooks/use-finance-store";
+import { NOTHING_CHANGED } from "@/lib/db-result";
 
 const mocks = vi.hoisted(() => ({
   update: vi.fn(),
@@ -98,6 +99,8 @@ describe("editar lançamento", () => {
 
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
     expect(mocks.toastError.mock.calls[0][0]).toBe("Erro ao salvar transação");
+    // A pessoa precisa saber por que não salvou, não uma mensagem genérica.
+    expect(mocks.toastError.mock.calls[0][1]).toEqual({ description: NOTHING_CHANGED });
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });

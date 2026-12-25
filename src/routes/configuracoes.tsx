@@ -49,6 +49,8 @@ import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { downloadTransactionsCsv } from "@/lib/export-csv";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useRecurringTransactions } from "@/hooks/use-recurring-transactions";
+import { CombinadoSettingsLink } from "@/components/combinado/combinado-settings-link";
+import { COMBINADO_ENABLED } from "@/lib/features";
 import { useCoupleTransactions } from "@/hooks/use-couple-transactions";
 import { initialsOf } from "@/lib/initials";
 
@@ -301,6 +303,12 @@ function ConfiguracoesPage() {
           )}
         </AnimatePresence>
 
+        <CombinadoSettingsLink />
+
+        {/* Com O Combinado ligado, rendas e divisão só mudam por proposta aceita (R2) e não há
+            limite por categoria: as duas seções antigas somem. Com a chave desligada, nada muda. */}
+        {!COMBINADO_ENABLED && (
+        <>
         {/* Section 2: Regras de Divisão */}
         <motion.div variants={itemVariants}>
           <Card className="apple-card overflow-hidden">
@@ -498,6 +506,8 @@ function ConfiguracoesPage() {
             </CardContent>
           </Card>
         </motion.div>
+        </>
+        )}
 
         {recurringTransactions.length > 0 && (
           <motion.div variants={itemVariants}>

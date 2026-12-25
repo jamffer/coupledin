@@ -56,6 +56,7 @@ import { ptBR } from "date-fns/locale";
 
 import { useProfile } from "@/hooks/use-profile";
 import { useSettlements } from "@/hooks/use-settlements";
+import { ProvisionalSettlementNote } from "@/components/combinado/provisional-settlement-note";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { parseLocalDate } from "@/lib/dates";
@@ -433,6 +434,7 @@ function RelatoriosPage() {
               <CardDescription>
                 Cálculo automático baseado nas despesas conjuntas do mês.
               </CardDescription>
+              <ProvisionalSettlementNote />
             </CardHeader>
             <CardContent className="-mt-4">
               <div className="apple-glass rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-8">

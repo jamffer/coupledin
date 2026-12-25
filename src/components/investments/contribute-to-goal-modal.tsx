@@ -18,12 +18,16 @@ type ContributeFormValues = z.infer<typeof contributeSchema>;
 
 interface ContributeToGoalModalProps {
   goal: Goal | null;
+  /** Saldo da meta como na tela de metas (manual + investimentos ligados). */
+  savedAmount?: number;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export function ContributeToGoalModal({ goal, isOpen, onClose }: ContributeToGoalModalProps) {
+export function ContributeToGoalModal({ goal, savedAmount, isOpen, onClose }: ContributeToGoalModalProps) {
   const mutation = useContributeToGoal();
+  const saved = savedAmount ?? Number(goal?.saved_amount || 0);
+  const missing = goal ? Math.max(0, Math.round((goal.target_amount - saved) * 100)) / 100 : 0;
 
   const form = useForm<ContributeFormValues>({
     resolver: zodResolver(contributeSchema),
@@ -67,11 +71,11 @@ export function ContributeToGoalModal({ goal, isOpen, onClose }: ContributeToGoa
           <div className="flex justify-between items-center text-sm font-medium p-4 bg-muted/50 rounded-xl mb-4">
             <div className="flex flex-col">
               <span className="text-muted-foreground">Já guardado</span>
-              <span>{formatCurrency(goal.saved_amount || 0)}</span>
+              <span>{formatCurrency(saved)}</span>
             </div>
             <div className="flex flex-col text-right">
               <span className="text-muted-foreground">Falta</span>
-              <span>{formatCurrency(Math.max(0, goal.target_amount - (goal.saved_amount || 0)))}</span>
+              <span>{formatCurrency(missing)}</span>
             </div>
           </div>
         )}
