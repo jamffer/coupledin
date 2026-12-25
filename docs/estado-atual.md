@@ -1,6 +1,6 @@
 # Estado atual do CoupleDin
 
-**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado: revisão do QA, Task 4 e primeira versão da Task 5)
+**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado: ajustes do Designer, main juntada e saldo da meta no aporte)
 
 Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
@@ -60,8 +60,32 @@ Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Task
     (Sheet), "+ Registrar gasto" e últimos lançamentos. Estados vazio, sem renda, carregando, erro e
     negativo.
   - Falta: Drawer no mobile, estado 2 nas variantes A/B/C, nota de "primeiro mês" do estado 5,
-    e auditoria de acessibilidade. Textos fora da
-    especificação são provisórios ("Parte de X no estouro", "Antes de mostrar o livre, revisem...").
+    e auditoria de acessibilidade.
+- [x] Ajustes do Designer (`C:\Users\Jorge\OpenBot\Shared\coupledin-revisao-telas-combinado.md`), 25/12,
+  todos atrás de `VITE_ENABLE_COMBINADO` (com a chave desligada as telas ficam como antes):
+  - 1: a tela inicial nova não mostra a antiga enquanto carrega. 3: com a chave ligada, Configurações
+    esconde a divisão antiga e o limite por categoria.
+  - 2: sem par, a tela inicial e `/combinado` mostram o convite ("Compartilhar convite" → `/invite`).
+  - 4: Contas fixas, Dia a dia, Futuro e "Já usados de {mês}" abrem o "De onde veio" de cada parte.
+  - 5: modal de lançamento rola no celular, pergunta "Do casal ou seu?" logo depois do valor,
+    Observações no fim, opções de 44px, "Pessoal (sai do livre)", dicas em Conta fixa / Dia a dia e
+    "Quem pagou" com a nota "Só entra no acerto. Não muda o livre."
+  - 7: gasto com "−", estorno com "+" e selo "Estorno"; gastos pessoais aparecem mesmo em R$ 0,00.
+  - 8: aviso de proposta com o resumo (forma e partes) e "Ver no combinado". 9: `/combinado` com
+    carregando, erro com "Tentar de novo", livre de cada um no plano de agora, formulário agrupado,
+    descrição das formas, escolhida em destaque, sinal "−" e o motivo de não poder propor.
+  - 10: cartão de Configurações com carregando, selo "Proposta pendente" e botão de 44px.
+  - Textos aprovados pelo CEO: "Parte de X no estouro..." e "Antes de mostrar o livre, revisem {n}
+    lançamentos de {mês}" (singular com 1).
+  - Fora, porque mudam regra aprovada: 6 (nota R17/R21 do estado negativo: o excesso é zero nesta
+    entrega) e "· entra no acerto" do item 7 (decisão 5: o acerto antigo não muda).
+  - Item 11 em parte: rótulos do modal sem `opacity-60` (com a chave ligada). A troca para os tokens de
+    cor (`bg-warning-bg`, `text-negative`...) fica para a Task 1b, porque esses tokens ainda não existem;
+    os selos novos usam âmbar/verde provisórios.
+- [x] `main` juntada no branch (merge de `7bf24ee`, PR #11). Erros do Combinado e "nada mudou" seguem
+  com texto próprio no modal; o resto usa `toPtBrErrorMessage` da main.
+- [x] Aporte em meta (`ContributeToGoalModal`) mostra o mesmo saldo da tela de metas: valor manual +
+  investimentos ligados (`goalSavedAmount`). Antes lia só `saved_amount`.
 - [x] Aceitar um plano que começa no mês atual copia rendas (em reais) e divisão para `couples.settings`;
   "Meio a meio" e "Mesma sobra" viram `fixed`. Plano de mês futuro não mexe no acerto de agora
   (decisão do CEO, 25/12). Migração `20261227200000`.
@@ -82,15 +106,16 @@ Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Task
   - D7 (fora, precisa do fundador): só quem criou o lançamento consegue editá-lo (RLS). Em `/revisar`
     o par vê "só quem lançou pode classificar". Deixar o par classificar exige mudar política RLS ou
     criar uma função no banco.
-- Testes: 483 do app e 9 roteiros de permissão do banco, todos passando no Postgres local.
+- Testes: 612 do app e 16 roteiros de permissão do banco, todos passando no Postgres local.
   `npx tsc --noEmit` continua com os 41 erros antigos.
 - Riscos conhecidos: cartão sem fechamento/vencimento conta pelo mês da fatura; aportes de quem saiu
   do casal são ignorados; "Reembolso" sem parte aparece em `/revisar` mas o modal não classifica
   Entradas; "Não é gasto" aparece como "Individual" nas telas antigas.
 
 ### Ordem das migrations para o banco real
-A `main` (`7bf24ee`, PR #11 integrado) e o banco real já têm até `20261227136000` (o CEO informou que o
-SQL da 136000 foi aplicado no real em 25/12). As demais, nesta ordem, sem renumerar:
+A `main` (`7bf24ee`, PR #11 integrado) e o banco real já têm até `20261227136000` (o CEO informou em
+25/12: tudo aplicado pelo SQL Editor, 131000-136000 primeiro e 110000-130000 depois; não há histórico
+de `db push`). As demais, nesta ordem, sem renumerar:
 
 | Ordem | Migration | PR |
 |---|---|---|
@@ -102,12 +127,16 @@ SQL da 136000 foi aplicado no real em 25/12). As demais, nesta ordem, sem renume
 
 Banco antes de ligar as chaves (`VITE_ENABLE_COMBINADO`, `VITE_ENABLE_OPEN_FINANCE`). Rodar
 `backfill_transaction_parts()` depois da 2.
+- Arquivo único para o fundador rodar no SQL Editor (1 a 4 entre `begin`/`commit`, mais o passo do
+  backfill e a conferência): `C:\Users\Jorge\OpenBot\Shared\coupledin\pr10-migrations-140000-210000.sql`.
+  Testado num Postgres temporário na mesma ordem do banco real: aplica, roda de novo sem estragar e os
+  16 roteiros passam. Se falhar no real, nada fica gravado.
 - Risco: um plano aceito para o mês seguinte só chega a `couples.settings` quando alguém aceitar outro
   plano no mês dele; até lá o acerto antigo usa os valores anteriores.
 - **Banco real:** as migrações `20261227140000`, `20261227150000`, `20261227200000` e
   `20261227210000` **não** foram aplicadas por mim. Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações
   ao entrar na `main`.
-- PR #10 aberto, sem merge. Próximo: ajustes do Designer, terminar a Task 5 (lista acima),
+- PR #10 aberto, sem merge. Próximo: terminar a Task 5 (lista acima),
   Task 1b (cores), teste pela tela com duas contas de teste e Task 6 (publicação, com o fundador).
 
 ## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
