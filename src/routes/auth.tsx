@@ -598,7 +598,7 @@ function AuthPage() {
                         Acessar Meu Dashboard
                         <ArrowRight size={18} className="ml-2" />
                       </Button>
-                      <p className="text-[10px] text-center text-muted-foreground italic">
+                      <p className="text-xs md:text-[10px] text-center text-muted-foreground italic">
                         Seu parceiro aparecerá automaticamente assim que entrar com este código.
                       </p>
                     </div>

@@ -527,7 +527,7 @@ function RelatoriosPage() {
                 <div className="h-px w-full md:w-px md:h-20 bg-border/40" />
                 <div className="flex flex-col items-center md:items-end gap-3">
                   <div className="text-center md:text-right">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                    <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                       Total Gastos Conjuntos
                     </p>
                     <p className="text-2xl font-black text-foreground">
@@ -647,7 +647,7 @@ function RelatoriosPage() {
         <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="apple-card border-none bg-white/50 shadow-sm dark:bg-black/20">
             <CardContent className="p-5 space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Gastos vs mês anterior
               </p>
               <p className="text-2xl font-black text-rose-600">
@@ -666,7 +666,7 @@ function RelatoriosPage() {
 
           <Card className="apple-card border-none bg-white/50 shadow-sm dark:bg-black/20">
             <CardContent className="p-5 space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Economia do mês
               </p>
               <p className="text-2xl font-black text-emerald-600">
@@ -685,7 +685,7 @@ function RelatoriosPage() {
 
           <Card className="apple-card border-none bg-white/50 shadow-sm dark:bg-black/20">
             <CardContent className="p-5 space-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Investimentos registrados
               </p>
               <p className="text-2xl font-black text-primary">
@@ -934,7 +934,7 @@ function RelatoriosPage() {
                         </PieChart>
                       </ResponsiveContainer>
                       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        <span className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                           Total
                         </span>
                         <span className="text-2xl font-black text-foreground">
@@ -1095,7 +1095,7 @@ function RelatoriosPage() {
                           </div>
                           <div>
                             <p className="text-sm font-bold">{tx.description}</p>
-                            <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">
+                            <p className="text-xs md:text-[10px] text-muted-foreground uppercase font-black tracking-widest">
                               {tx.category} ·{" "}
                               {format(parseLocalDate(tx.date), "dd MMM", { locale: ptBR })}
                             </p>

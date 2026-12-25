@@ -589,7 +589,7 @@ function TransactionsPage() {
                             <p className="font-bold text-foreground">{tx.description}</p>
                           </TableCell>
                           <TableCell className="py-5 text-center">
-                            <Badge variant="secondary" className="gap-1.5 px-3 py-1 rounded-full bg-muted/50 border-none font-bold text-[10px] uppercase">
+                            <Badge variant="secondary" className="gap-1.5 px-3 py-1 rounded-full bg-muted/50 border-none font-bold text-xs md:text-[10px] uppercase">
                               <CategoryIcon size={12} className="text-primary" />
                               {tx.category}
                             </Badge>
@@ -611,7 +611,7 @@ function TransactionsPage() {
                           <TableCell className="py-5">
                             <div className="flex items-center justify-center">
                               <TooltipProvider>
-                                <Badge variant="outline" className="gap-1 rounded-full text-[10px] font-bold border-muted/50">
+                                <Badge variant="outline" className="gap-1 rounded-full text-xs md:text-[10px] font-bold border-muted/50">
                                   <DivisionIcon size={10} />
                                   {tx.division}
                                 </Badge>
@@ -679,7 +679,7 @@ function TransactionsPage() {
                             </div>
                             <div>
                               <p className="text-sm font-bold">{tx.description}</p>
-                              <p className="text-[10px] text-muted-foreground">{formatDateBR(tx.date)} • {tx.type}</p>
+                              <p className="text-xs md:text-[10px] text-muted-foreground">{formatDateBR(tx.date)} • {tx.type}</p>
                             </div>
                           </div>
                           <div className="flex flex-col items-end">
@@ -725,7 +725,7 @@ function TransactionsPage() {
                           
                           <div className="flex items-center gap-1.5 bg-muted/30 px-2 py-1 rounded-lg">
                             <DivisionIcon size={10} className="text-muted-foreground" />
-                            <span className="text-[10px] font-bold text-muted-foreground uppercase">{tx.division}</span>
+                            <span className="text-xs md:text-[10px] font-bold text-muted-foreground uppercase">{tx.division}</span>
                           </div>
                         </div>
                       </CardContent>

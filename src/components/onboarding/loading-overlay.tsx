@@ -65,7 +65,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ isVisible, messa
             </motion.div>
             <div className="space-y-2">
               <h2 className="text-xl font-bold tracking-tight">{message}</h2>
-              <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <div className="flex justify-between items-center text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 <span>Progresso</span>
                 <span>{progressValue}%</span>
               </div>

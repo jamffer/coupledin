@@ -147,7 +147,7 @@ export function AssetDetails({ asset, portfolioTotal, onEdit, onDelete }: AssetD
               </div>
             </div>
             <div className="rounded-xl border border-border/40 bg-muted/20 p-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 Funcionamento
               </p>
               <strong className="text-sm">{behavior.label}</strong>
@@ -210,19 +210,19 @@ export function AssetDetails({ asset, portfolioTotal, onEdit, onDelete }: AssetD
           </div>
           <div className="mb-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-border/40 bg-muted/20 p-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 Cotação hoje
               </p>
               <strong className="text-lg">{formatCurrency(asset.current_price)}</strong>
             </div>
             <div className="rounded-xl border border-border/40 bg-muted/20 p-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 Preço médio
               </p>
               <strong className="text-lg">{formatCurrency(asset.average_price)}</strong>
             </div>
             <div className="rounded-xl border border-border/40 bg-muted/20 p-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 Aportes
               </p>
               <strong className="text-lg">{asset.history.length}</strong>

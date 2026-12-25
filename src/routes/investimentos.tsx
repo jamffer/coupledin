@@ -123,7 +123,7 @@ function ConsolidatedAssetCards({
                   {/* Right Side: Balances & Accordion Icon */}
                   <div className="flex items-center justify-between sm:justify-end gap-6 sm:gap-8 w-full sm:w-auto mt-2 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-0 border-border/20">
                     <div className="text-left sm:text-right">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
+                      <p className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                         Saldo Atual
                       </p>
                       <p className="text-base sm:text-lg font-black">
@@ -132,7 +132,7 @@ function ConsolidatedAssetCards({
                     </div>
 
                     <div className="text-right">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
+                      <p className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                         P&L
                       </p>
                       <div
@@ -152,7 +152,7 @@ function ConsolidatedAssetCards({
                       </div>
                       <p
                         className={cn(
-                          "text-[10px] font-bold",
+                          "text-xs md:text-[10px] font-bold",
                           isPositive
                             ? "text-emerald-500/80"
                             : isNegative
@@ -380,7 +380,7 @@ export function InvestimentosPage() {
                       <div className="p-2 bg-white/20 rounded-lg text-white">
                         <Wallet size={24} />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-white/90 bg-black/20 px-3 py-1 rounded-full backdrop-blur-md">
+                      <span className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-white/90 bg-black/20 px-3 py-1 rounded-full backdrop-blur-md">
                         Consolidado
                       </span>
                     </div>
@@ -402,7 +402,7 @@ export function InvestimentosPage() {
                       <div className="p-2 bg-white/20 rounded-lg text-white">
                         <TrendingUp size={24} />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-white/90 bg-black/20 px-3 py-1 rounded-full backdrop-blur-md">
+                      <span className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-white/90 bg-black/20 px-3 py-1 rounded-full backdrop-blur-md">
                         P&L Geral
                       </span>
                     </div>
@@ -440,7 +440,7 @@ export function InvestimentosPage() {
                       <div className="p-2 bg-primary/10 text-primary rounded-lg">
                         <Building2 size={24} />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground bg-muted px-3 py-1 rounded-full">
+                      <span className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-muted-foreground bg-muted px-3 py-1 rounded-full">
                         Maior Posição
                       </span>
                     </div>

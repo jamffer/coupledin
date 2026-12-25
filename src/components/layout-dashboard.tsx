@@ -8,7 +8,6 @@ import {
   TrendingUp, 
   Target,
   Settings,
-  PlusCircle,
   Moon,
   Sun,
   Plus,
@@ -19,7 +18,9 @@ import {
   Loader2,
   Copy,
   LogOut,
-  Inbox
+  Inbox,
+  BarChart3,
+  MoreHorizontal
 } from "lucide-react";
 import { ProfileAvatar } from "./profile-avatar";
 import { 
@@ -32,8 +33,8 @@ import {
   SidebarMenuButton, 
   SidebarMenuItem,
   SidebarProvider,
-  SidebarTrigger,
-  SidebarHeader
+  SidebarHeader,
+  useSidebar
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -63,6 +64,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { NOTHING_CHANGED, requireRows } from "@/lib/db-result";
 import { usePendingImports } from "@/hooks/use-import-inbox";
 import { initialsOf } from "@/lib/initials";
+import { TransactionModal } from "@/components/transaction-modal";
+import { cn } from "@/lib/utils";
 
 const menuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -71,12 +74,13 @@ const menuItems = [
   { title: "Cartões", url: "/cartoes", icon: CreditCard },
   { title: "Investimentos", url: "/investimentos", icon: TrendingUp },
   { title: "Metas", url: "/metas", icon: Target },
-  { title: "Relatórios", url: "/relatorios", icon: ReceiptText },
+  { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
   { title: "Configurações", url: "/configuracoes", icon: Settings },
 ];
 
 export function AppSidebar() {
   const { data: pending = [] } = usePendingImports();
+  const { setOpenMobile } = useSidebar();
   const currentPath = useRouterState({
     select: (router) => router.location.pathname,
   });
@@ -100,7 +104,7 @@ export function AppSidebar() {
                     isActive={currentPath === item.url}
                     className="rounded-xl transition-all duration-200"
                   >
-                    <Link to={item.url} className="flex items-center gap-3 py-6">
+                    <Link to={item.url} className="flex items-center gap-3 py-6" onClick={() => setOpenMobile(false)}>
                       <item.icon className="h-5 w-5" />
                       <span className="font-medium">{item.title}</span>
                       {item.url === "/revisar" && pending.length > 0 && (
@@ -120,10 +124,66 @@ export function AppSidebar() {
   );
 }
 
+// Celular: barra inferior com os 4 atalhos mais usados; "Mais" abre o menu lateral de sempre.
+const bottomNavItems = [
+  { title: "Início", url: "/", icon: LayoutDashboard },
+  { title: "Gastos", url: "/transacoes", icon: ReceiptText },
+  { title: "Cartões", url: "/cartoes", icon: CreditCard },
+  { title: "Metas", url: "/metas", icon: Target },
+];
+
+function MobileBottomNav() {
+  const { data: pending = [] } = usePendingImports();
+  const { setOpenMobile } = useSidebar();
+  const currentPath = useRouterState({
+    select: (router) => router.location.pathname,
+  });
+  const itemClass =
+    "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors";
+
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+    >
+      <div className="flex">
+        {bottomNavItems.map((item) => {
+          const active = currentPath === item.url;
+          return (
+            <Link
+              key={item.url}
+              to={item.url}
+              aria-current={active ? "page" : undefined}
+              className={cn(itemClass, active ? "text-primary" : "text-muted-foreground")}
+            >
+              <item.icon className="h-6 w-6" aria-hidden />
+              <span>{item.title}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setOpenMobile(true)}
+          className={cn(itemClass, "relative text-muted-foreground")}
+        >
+          <MoreHorizontal className="h-6 w-6" aria-hidden />
+          <span>Mais</span>
+          {pending.length > 0 && (
+            <span className="absolute right-[calc(50%-1.5rem)] top-1.5 min-w-5 rounded-full bg-primary px-1.5 text-xs font-semibold leading-5 text-primary-foreground">
+              {pending.length}
+            </span>
+          )}
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNewTxOpen, setIsNewTxOpen] = useState(false);
   const [isNameModalOpen, setIsNameModalOpen] = useState(false);
   const { user, signOut } = useAuth();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();
@@ -284,7 +344,6 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="flex-1 flex flex-col min-w-0 relative z-10 transition-all duration-300">
             <header className="h-16 flex items-center justify-between px-4 md:px-8 border-b border-border/40 bg-background/80 backdrop-blur-xl sticky top-0 z-40 transition-colors">
               <div className="flex items-center gap-4">
-                <SidebarTrigger className="md:hidden" />
                 <Link to="/" className="md:hidden flex items-center hover:opacity-70 transition-opacity duration-200 shrink-0">
                   <Logo className="h-7 w-auto" />
                 </Link>
@@ -330,19 +389,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
                 <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
                   <div className="flex items-center gap-3">
-                    <DialogTrigger asChild className="md:hidden">
-                      <Button size="icon" variant="ghost" className="rounded-full apple-interactive border-white/40 active:scale-95 transition-all">
-                        <PlusCircle size={22} />
-                      </Button>
-                    </DialogTrigger>
-                    
                     <div className="flex -space-x-2">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <DialogTrigger asChild onClick={() => {
                             setTempName(profile?.display_name || "");
                           }}>
-                            <Avatar className="border-2 border-white/50 dark:border-black/50 w-8 h-8 md:w-10 md:h-10 shadow-sm cursor-pointer hover:scale-110 transition-transform z-10">
+                            <Avatar className="border-2 border-white/50 dark:border-black/50 w-11 h-11 md:w-10 md:h-10 shadow-sm cursor-pointer hover:scale-110 transition-transform z-10">
                               <AvatarImage src={profile?.avatar_url || undefined} />
                               <AvatarFallback>{initialsOf(profile?.display_name, "EU")}</AvatarFallback>
                             </Avatar>
@@ -354,7 +407,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                       {partnerProfile ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Avatar className="border-2 border-white/50 dark:border-black/50 w-8 h-8 md:w-10 md:h-10 shadow-sm transition-transform">
+                            <Avatar className="border-2 border-white/50 dark:border-black/50 w-11 h-11 md:w-10 md:h-10 shadow-sm transition-transform">
                               <AvatarImage src={partnerProfile.avatar_url || undefined} />
                               <AvatarFallback>{initialsOf(partnerProfile.display_name, "PA")}</AvatarFallback>
                             </Avatar>
@@ -366,7 +419,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                           <TooltipTrigger asChild>
                             <div 
                               onClick={() => navigate({ to: '/invite' })}
-                              className="border-2 border-dashed border-primary/40 bg-primary/5 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center cursor-pointer hover:bg-primary/10 transition-all active:scale-95"
+                              className="border-2 border-dashed border-primary/40 bg-primary/5 w-11 h-11 md:w-10 md:h-10 rounded-full flex items-center justify-center cursor-pointer hover:bg-primary/10 transition-all active:scale-95"
                             >
                               <Plus size={16} className="text-primary" />
                             </div>
@@ -374,7 +427,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                           <TooltipContent>
                             <div className="text-center space-y-1">
                               <p className="font-bold">Aguardando convite</p>
-                              <p className="text-[10px] text-muted-foreground italic">Clique para gerenciar o convite</p>
+                              <p className="text-xs md:text-[10px] text-muted-foreground italic">Clique para gerenciar o convite</p>
                             </div>
                           </TooltipContent>
                         </Tooltip>
@@ -438,11 +491,22 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                 </Dialog>
               </div>
             </header>
-            <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
+            <main className="flex-1 p-4 pb-28 md:p-8 max-w-7xl mx-auto w-full">
               {children}
             </main>
           </div>
         </div>
+
+        {/* Celular: lançar gasto em um toque, acima da barra inferior. */}
+        <Button
+          aria-label="Lançar gasto"
+          onClick={() => setIsNewTxOpen(true)}
+          className="md:hidden fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 h-14 w-14 rounded-full shadow-lg [&_svg]:size-7"
+        >
+          <Plus aria-hidden />
+        </Button>
+        <MobileBottomNav />
+        <TransactionModal isOpen={isNewTxOpen} onClose={() => setIsNewTxOpen(false)} editingTx={null} />
 
         {/* Modal obrigatório para definir o nome */}
         <Dialog open={isNameModalOpen} onOpenChange={(open) => {

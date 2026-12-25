@@ -117,7 +117,7 @@ export function PortfolioAllocationChart({
             </PieChart>
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            <span className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               Total
             </span>
             <strong className="text-lg font-black">{formatCurrency(totalPatrimony)}</strong>

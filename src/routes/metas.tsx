@@ -216,7 +216,7 @@ function GoalSummary({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Planejado
               </p>
               <p className="mt-2 text-xl font-black text-foreground">
@@ -224,13 +224,13 @@ function GoalSummary({
               </p>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Acumulado
               </p>
               <p className="mt-2 text-xl font-black text-lime-300">{formatCurrency(totalSaved)}</p>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Ativas
               </p>
               <p className="mt-2 text-xl font-black text-foreground">{activeGoals}</p>
@@ -314,13 +314,13 @@ function GoalCard({
 
         <div className="grid grid-cols-2 gap-3 rounded-3xl bg-black/20 p-4">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
               Atual
             </p>
             <p className="mt-1 text-lg font-black text-foreground">{formatCurrency(savedAmount)}</p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+            <p className="text-xs md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
               Alvo
             </p>
             <p className="mt-1 text-lg font-black text-foreground">
@@ -348,7 +348,7 @@ function GoalCard({
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xs font-black">{investment.ticker}</p>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                    <p className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                       {investment.asset_type}
                     </p>
                   </div>

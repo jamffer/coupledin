@@ -30,6 +30,21 @@ Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 - Se a configuração do casal não carrega, o botão "Salvar" fica desabilitado sem explicar o motivo.
 - Uma renda salva como zero é aceita: na divisão proporcional, a outra pessoa assume 100%.
 
+## Em andamento: mobile, 1ª entrega (itens 1 a 5 de `mobile-diagnostico.md`)
+Branch `claude/mobile-entrega-1`, criado a partir de `claude/combinado-reembolso` (PR #12). Ordem de
+merge: PR #12 primeiro, depois este. Sem mudança de regra, banco ou campos gravados; chave do Combinado
+continua desligada.
+- Botão redondo "+" (só no celular) abre "Novo Lançamento"; antes o "+" abria Editar Perfil.
+- Modal vira painel de baixo no celular, com rolagem, valor no topo (teclado numérico, aceita "12,50")
+  e botão de salvar fixo no rodapé.
+- Botões e campos com pelo menos 44px de altura no celular; textos de 9 e 10px passam a 12px no
+  celular; cinza do texto secundário ficou mais escuro (vale também no computador).
+- Início no celular: Saldo Total em destaque, cartões menores, últimos lançamentos antes do gráfico.
+- Barra inferior: Início, Gastos, Cartões, Metas e Mais (abre o menu lateral). Saiu o botão de menu
+  do topo.
+- Não visto: teclado real de iPhone/Android, tema escuro, Relatórios/Investimentos/Configurações no
+  celular, telas com o Combinado ligado. O interruptor "Repetir todo mês" ainda tem 36x20px.
+
 ## Em andamento: entrega "O Combinado"
 Objetivo: a tela inicial mostra o **livre de cada um**. Plano: `docs/superpowers/plans/2026-12-25-o-combinado.md`.
 Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Tasks 2 e 3 (commit
