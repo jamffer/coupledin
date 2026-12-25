@@ -42,8 +42,16 @@ em nome do dono da conexão. Nada conta antes de alguém do casal confirmar.
   (`link_pluggy_card`, só o próprio casal). Sem a ligação, a compra não confirma (tela e banco
   recusam), porque o mês da fatura vem do fechamento do cartão do app. Lançamento confirmado fica com
   origem `open_finance`.
+- **Entrada no cartão (R10, R11):** pagamento da fatura ou estorno no cartão, venha do banco ou de
+  extrato, **não confirma** (tela e `confirm_import_items` recusam): só ignorar. Como gasto contaria a
+  fatura duas vezes ou o estorno como compra. Até existir o estorno de verdade (abater a compra), o
+  estorno também fica de fora.
 - Uma falha ao ler lançamentos não desfaz contas, saldos nem a conexão: vai para o log como
-  `[pluggy] falha ao ler lançamentos: etapa=lancamentos ...` e a próxima atualização tenta de novo.
+  `[pluggy] falha ao ler lançamentos: etapa=lancamentos ...`, o "Atualizar" avisa qual banco ficou sem
+  lançamentos, e a próxima atualização tenta de novo.
+- **Repetidos entre fontes:** o primeiro "Atualizar" traz 45 dias. O que já foi lançado à mão ou
+  importado por arquivo aparece de novo na fila: ignore lá. Transferência entre os parceiros ainda não
+  vai para o acerto (R18): ignore as duas pontas.
 
 ## Uso pessoal grátis (Meu Pluggy)
 Fonte: https://docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use (lida em 25/12/2026).

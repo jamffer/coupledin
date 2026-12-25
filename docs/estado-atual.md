@@ -197,6 +197,11 @@ Detalhes, variáveis e passos para ligar: `docs/open-finance-pluggy.md`.
   `open_finance` e recusa de compra de cartão não ligado). Últimos 45 dias, só compensados, sem
   duplicata pelo id da Pluggy. Telas: selo "Open Finance" e aviso de cartão não ligado em Revisar,
   ligação em Cartões. **Não** aplicada no banco real. Falta: mês da fatura pelo vencimento (R9 [N]).
+- 25/12/2026, correções da QA (`revisao-qa-pr14-17-18-pluggy-dados.md`): entrada no cartão
+  (pagamento da fatura ou estorno) não confirma mais, só ignora (tela e `confirm_import_items`, migração
+  `20261229120000` alterada); "Atualizar" só diz "atualizado" quando leu e nomeia o banco que precisa de
+  novo login, ainda atualiza ou ficou sem lançamentos; investimento resgatado por inteiro some. PRs #17 e
+  #18 passam a ter base `main` (ordem: #14, #17, #18).
 
 ## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
 Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. A `main` foi juntada no
