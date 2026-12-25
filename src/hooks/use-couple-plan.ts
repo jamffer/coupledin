@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "./use-profile";
+import { COMBINADO_ENABLED } from "@/lib/features";
 import {
   describeProposal,
   monthInSaoPaulo,
@@ -43,7 +44,8 @@ export function useCouplePlan() {
 
   const query = useQuery({
     queryKey,
-    enabled: !!coupleId,
+    // Chave desligada: nada consulta couple_plans (a tabela pode não existir no banco real).
+    enabled: !!coupleId && COMBINADO_ENABLED,
     queryFn: async (): Promise<PlanData> => {
       const [current, upcoming, pending, couple] = await Promise.all([
         supabase.rpc("get_couple_plan_for_month", { p_month: firstDay }),

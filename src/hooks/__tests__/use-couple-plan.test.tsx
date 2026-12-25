@@ -14,10 +14,16 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   calls: [] as { table: string; chain: { method: string; args: unknown[] }[] }[],
   rows: {} as Record<string, unknown[]>,
+  enabled: true,
 }));
 
 vi.mock("@/hooks/use-profile", () => ({
   useProfile: () => ({ profile: { id: "b", couple_id: "couple-1" } }),
+}));
+vi.mock("@/lib/features", () => ({
+  get COMBINADO_ENABLED() {
+    return mocks.enabled;
+  },
 }));
 vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error } }));
 vi.mock("@/integrations/supabase/client", () => ({
@@ -70,6 +76,7 @@ describe("useCouplePlan", () => {
     vi.clearAllMocks();
     mocks.calls.length = 0;
     mocks.rows = {};
+    mocks.enabled = true;
     // 22h de 31/12 em Brasília: em UTC já é janeiro.
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-01T01:00:00Z") });
     mocks.from.mockImplementation(fakeFrom);
@@ -112,6 +119,15 @@ describe("useCouplePlan", () => {
     const couples = mocks.calls.find((c) => c.table === "couples");
     expect(couples?.chain).toContainEqual({ method: "select", args: ["created_by"] });
     expect(couples?.chain).toContainEqual({ method: "eq", args: ["id", "couple-1"] });
+  });
+
+  it("chave desligada: não consulta o banco", async () => {
+    mocks.enabled = false;
+    const { result } = setup();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(result.current.plan).toBeNull();
   });
 
   it("sem plano no mês: plan nulo", async () => {
