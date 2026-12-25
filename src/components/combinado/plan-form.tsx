@@ -33,6 +33,8 @@ type Props = {
     future: number;
   };
   isPending?: boolean;
+  /** "YYYY-MM" de um combinado já aceito que começa depois deste mês, se houver. */
+  upcomingMonth?: string | null;
   onPropose: (input: ProposeInput) => void;
 };
 
@@ -64,7 +66,7 @@ function monthLabel(month: string): string {
   );
 }
 
-export function PlanForm({ people, currentMonth, initial, isPending, onPropose }: Props) {
+export function PlanForm({ people, currentMonth, initial, isPending, upcomingMonth, onPropose }: Props) {
   const id = useId();
   const [creator, partner] = people;
   const [texts, setTexts] = useState<Record<string, string>>({
@@ -232,6 +234,13 @@ export function PlanForm({ people, currentMonth, initial, isPending, onPropose }
             {o.label}
           </label>
         ))}
+        {/* Aceitar substitui os combinados ativos que começam no mesmo mês ou depois. */}
+        {upcomingMonth && startsMonth <= upcomingMonth && (
+          <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+            Se for aceita, esta proposta substitui o combinado já aceito a partir de{" "}
+            {monthLabel(upcomingMonth)}.
+          </p>
+        )}
       </fieldset>
 
       <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={!canPropose}>

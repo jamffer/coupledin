@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "./use-profile";
+import { fetchFirstPerson } from "./couple-order";
 import { COMBINADO_ENABLED } from "@/lib/features";
 import {
   describeProposal,
@@ -47,7 +48,7 @@ export function useCouplePlan() {
     // Chave desligada: nada consulta couple_plans (a tabela pode não existir no banco real).
     enabled: !!coupleId && COMBINADO_ENABLED,
     queryFn: async (): Promise<PlanData> => {
-      const [current, upcoming, pending, couple] = await Promise.all([
+      const [current, upcoming, pending, creatorId] = await Promise.all([
         supabase.rpc("get_couple_plan_for_month", { p_month: firstDay }),
         supabase
           .from("couple_plans")
@@ -64,16 +65,16 @@ export function useCouplePlan() {
           .eq("status", "proposed")
           .limit(1),
         // Quem criou o espaço fica com o centavo do arredondamento (R22).
-        supabase.from("couples").select("created_by").eq("id", coupleId!).limit(1),
+        fetchFirstPerson(coupleId!),
       ]);
-      for (const result of [current, upcoming, pending, couple]) if (result.error) throw result.error;
+      for (const result of [current, upcoming, pending]) if (result.error) throw result.error;
       const first = (rows: unknown) =>
         ((rows as CouplePlanRow[] | null)?.[0] ?? null) as CouplePlanRow | null;
       return {
         plan: first(current.data),
         upcoming: first(upcoming.data),
         pending: first(pending.data),
-        creatorId: (couple.data as { created_by: string | null }[] | null)?.[0]?.created_by ?? null,
+        creatorId,
       };
     },
   });

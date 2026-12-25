@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { describeProposal, planFromRow, resendProposalArgs, type ProposalRow } from "../proposal";
+import {
+  describeProposal,
+  firstPerson,
+  planFromRow,
+  resendProposalArgs,
+  type ProposalRow,
+} from "../proposal";
 import { computePlan } from "../plan";
 
 const row = (over: Partial<ProposalRow> = {}): ProposalRow => ({
@@ -118,6 +124,21 @@ describe("planFromRow", () => {
   it("activeSince explícito ainda vence", () => {
     const plan = row({ accepted_at: "2026-12-15T15:00:00Z" });
     expect(planFromRow(plan, "a", "2026-12-01").activeSince).toBe("2026-12-01");
+  });
+
+  it("quem vem primeiro: o criador; senão o perfil mais antigo, depois o id, como no banco (R4)", () => {
+    const members = [
+      { id: "a", created_at: "2026-05-02T10:00:00Z" },
+      { id: "b", created_at: "2026-05-01T10:00:00Z" },
+    ];
+    expect(firstPerson("a", members)).toBe("a");
+    // Sem criador ou criador que saiu do casal: o perfil mais antigo (b), não o menor id (a).
+    expect(firstPerson(null, members)).toBe("b");
+    expect(firstPerson("ex", members)).toBe("b");
+    // Mesmo instante: o menor id.
+    const tie = members.map((m) => ({ ...m, created_at: "2026-05-01T10:00:00Z" }));
+    expect(firstPerson(null, tie)).toBe("a");
+    expect(firstPerson(null, [])).toBeNull();
   });
 
   it("recusa rendas que não são de exatamente duas pessoas", () => {

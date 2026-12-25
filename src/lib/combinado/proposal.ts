@@ -92,6 +92,22 @@ export function planFromRow(
   };
 }
 
+/**
+ * Quem fica com o centavo do arredondamento (R22): o criador do espaço, se ainda é membro;
+ * senão o perfil mais antigo e, no empate, o menor id. É o desempate de propose_couple_plan
+ * (ORDER BY p.created_at, p.id), para tela e banco darem o mesmo número.
+ */
+export function firstPerson(
+  creatorId: string | null | undefined,
+  members: readonly { id: string; created_at: string }[],
+): string | null {
+  if (creatorId && members.some((m) => m.id === creatorId)) return creatorId;
+  const sorted = [...members].sort(
+    (x, y) => Date.parse(x.created_at) - Date.parse(y.created_at) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0),
+  );
+  return sorted[0]?.id ?? null;
+}
+
 /** Argumentos de propose_couple_plan para reenviar a proposta valendo a partir do mês atual. */
 export function resendProposalArgs(plan: ProposalRow, currentMonth: string) {
   assertMonth(currentMonth, "mês atual");

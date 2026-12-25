@@ -43,7 +43,8 @@ export function CombinadoPage() {
     name: partnerProfile.display_name?.trim() || "Seu par",
   };
   // Quem criou o espaço primeiro: fica com o centavo do arredondamento (R22), como no banco.
-  // Sem essa informação, ordem pelo id, igual para os dois.
+  // creatorId já vem com o desempate do banco (perfil mais antigo, depois id); a ordem pelo
+  // id só vale se nem os perfis vierem.
   const ordered = [me, partner].sort((x, y) => (x.id < y.id ? -1 : 1));
   const people: [PlanFormPerson, PlanFormPerson] =
     couplePlan.creatorId === partner.id
@@ -90,6 +91,7 @@ export function CombinadoPage() {
         currentMonth={couplePlan.currentMonth}
         initial={initial}
         isPending={couplePlan.propose.isPending}
+        upcomingMonth={couplePlan.upcoming?.starts_month.slice(0, 7) ?? null}
         onPropose={(input) => couplePlan.propose.mutate(input)}
       />
     </div>

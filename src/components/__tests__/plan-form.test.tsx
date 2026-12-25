@@ -107,4 +107,19 @@ describe("PlanForm", () => {
     expect(screen.getByText(/Confira a renda de Beto/)).toBeInTheDocument();
     expect(propose()).toBeDisabled();
   });
+
+  it("avisa que 'Este mês' substitui o combinado já aceito para o mês seguinte (QA R4)", async () => {
+    render(
+      <PlanForm people={[...people]} currentMonth="2026-12" upcomingMonth="2027-01" onPropose={onPropose} />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("radio", { name: /Este mês/ }));
+    expect(screen.getByText(/substitui o combinado já aceito a partir de janeiro de 2027/i)).toBeInTheDocument();
+  });
+
+  it("sem combinado agendado, nada de aviso", async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole("radio", { name: /Este mês/ }));
+    expect(screen.queryByText(/substitui/)).not.toBeInTheDocument();
+  });
 });

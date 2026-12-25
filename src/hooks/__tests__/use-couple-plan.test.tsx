@@ -43,7 +43,7 @@ function fakeFrom(table: string) {
   }
   builder.then = (resolve: (value: unknown) => void) => {
     const status = chain.find((c) => c.method === "eq" && c.args[0] === "status")?.args[1];
-    const key = table === "couples" ? "couples" : String(status);
+    const key = table === "couples" || table === "profiles" ? table : String(status);
     resolve({ data: mocks.rows[key] ?? [], error: null });
   };
   return builder;
@@ -113,12 +113,29 @@ describe("useCouplePlan", () => {
 
   it("lê quem criou o espaço para o centavo do arredondamento", async () => {
     mocks.rows.couples = [{ created_by: "b" }];
+    mocks.rows.profiles = [
+      { id: "a", created_at: "2026-01-01T00:00:00Z" },
+      { id: "b", created_at: "2026-02-01T00:00:00Z" },
+    ];
     const { result } = setup();
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.creatorId).toBe("b");
     const couples = mocks.calls.find((c) => c.table === "couples");
     expect(couples?.chain).toContainEqual({ method: "select", args: ["created_by"] });
     expect(couples?.chain).toContainEqual({ method: "eq", args: ["id", "couple-1"] });
+  });
+
+  it("sem quem criou o espaço, usa quem entrou primeiro, como o banco (QA R4)", async () => {
+    mocks.rows.couples = [{ created_by: null }];
+    mocks.rows.profiles = [
+      { id: "b", created_at: "2026-02-01T00:00:00Z" },
+      { id: "a", created_at: "2026-01-01T00:00:00Z" },
+    ];
+    const { result } = setup();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.creatorId).toBe("a");
+    const profiles = mocks.calls.find((c) => c.table === "profiles");
+    expect(profiles?.chain).toContainEqual({ method: "eq", args: ["couple_id", "couple-1"] });
   });
 
   it("chave desligada: não consulta o banco", async () => {

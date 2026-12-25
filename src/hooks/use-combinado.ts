@@ -19,6 +19,7 @@ import {
   type TransactionRow,
 } from "@/lib/combinado";
 import { useProfile } from "./use-profile";
+import { fetchFirstPerson } from "./couple-order";
 
 export type CombinadoData = {
   plan: Plan;
@@ -53,9 +54,9 @@ export function useCombinado(month: string) {
     queryFn: async (): Promise<QueryData> => {
       const from = `${addMonths(month, -2)}-01`;
       const to = `${addMonths(month, 2)}-01`;
-      const [planRes, couple, txs, cards, contribs] = await Promise.all([
+      const [planRes, creatorId, txs, cards, contribs] = await Promise.all([
         supabase.rpc("get_couple_plan_for_month", { p_month: `${month}-01` }),
-        supabase.from("couples").select("created_by").eq("id", coupleId!).limit(1),
+        fetchFirstPerson(coupleId!),
         (supabase.from("transactions") as any)
           .select(TX_COLUMNS)
           .eq("couple_id", coupleId!)
@@ -70,11 +71,10 @@ export function useCombinado(month: string) {
           .gte("date", `${month}-01`)
           .lt("date", `${addMonths(month, 1)}-01`),
       ]);
-      for (const r of [planRes, couple, txs, cards, contribs]) if (r.error) throw r.error;
+      for (const r of [planRes, txs, cards, contribs]) if (r.error) throw r.error;
 
       const row = ((planRes.data as ProposalRow[] | null) ?? [])[0];
       if (!row) return { status: "no_plan", data: null };
-      const creatorId = (couple.data as { created_by: string | null }[] | null)?.[0]?.created_by;
       const plan = planFromRow(row, creatorId);
       if (computePlan(plan).status === "no_income") return { status: "no_income", data: null };
 
