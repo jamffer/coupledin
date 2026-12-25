@@ -1,0 +1,69 @@
+// Proposta pendente do combinado (R2): quem propôs espera, o parceiro aceita ou recusa.
+// Proposta de um mês que já passou não pode ser aceita (o banco recusa com
+// "invalid start month"); os dois podem reenviá-la para o mês atual ou dispensá-la.
+import { assertMonth } from "./invoice-month";
+
+export type ProposalRow = {
+  id: string;
+  /** "YYYY-MM-DD", sempre dia 1. */
+  starts_month: string;
+  status: "proposed" | "active" | "superseded" | "rejected";
+  proposed_by: string | null;
+  model: "proportional" | "equal" | "equal_leftover";
+  fixed_cents: number;
+  daily_cents: number;
+  future_cents: number;
+  incomes: Record<string, number>;
+};
+
+export type ProposalAction = "accept" | "reject" | "cancel" | "resend" | "dismiss";
+
+export type ProposalView =
+  | { kind: "none" }
+  | {
+      kind: "waiting_partner" | "needs_answer" | "expired";
+      plan: ProposalRow;
+      /** "YYYY-MM" */
+      startsMonth: string;
+      actions: ProposalAction[];
+    };
+
+function rowMonth(plan: ProposalRow): string {
+  const month = plan.starts_month.slice(0, 7);
+  assertMonth(month, "mês de início da proposta");
+  if (plan.starts_month !== `${month}-01`) {
+    throw new RangeError(`mês de início da proposta inválido: ${plan.starts_month}`);
+  }
+  return month;
+}
+
+/** O que a tela mostra para a proposta pendente, vista por `me` no mês atual de Brasília. */
+export function describeProposal(
+  proposal: ProposalRow | null,
+  me: string,
+  currentMonth: string,
+): ProposalView {
+  assertMonth(currentMonth, "mês atual");
+  if (!proposal || proposal.status !== "proposed") return { kind: "none" };
+  const startsMonth = rowMonth(proposal);
+  if (startsMonth < currentMonth) {
+    return { kind: "expired", plan: proposal, startsMonth, actions: ["resend", "dismiss"] };
+  }
+  if (proposal.proposed_by === me) {
+    return { kind: "waiting_partner", plan: proposal, startsMonth, actions: ["cancel"] };
+  }
+  return { kind: "needs_answer", plan: proposal, startsMonth, actions: ["accept", "reject"] };
+}
+
+/** Argumentos de propose_couple_plan para reenviar a proposta valendo a partir do mês atual. */
+export function resendProposalArgs(plan: ProposalRow, currentMonth: string) {
+  assertMonth(currentMonth, "mês atual");
+  return {
+    p_starts_month: `${currentMonth}-01`,
+    p_model: plan.model,
+    p_fixed_cents: plan.fixed_cents,
+    p_daily_cents: plan.daily_cents,
+    p_future_cents: plan.future_cents,
+    p_incomes: { ...plan.incomes },
+  };
+}
