@@ -69,6 +69,8 @@ import { LoadingOverlay } from "@/components/onboarding/loading-overlay";
 import { EmptyState } from "@/components/empty-state";
 import { useActiveMonths } from "@/hooks/use-active-months";
 import { parseLocalDate } from "@/lib/dates";
+import { COMBINADO_ENABLED } from "@/lib/features";
+import { PendingPlanBanner } from "@/components/combinado/pending-plan-banner";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -466,6 +468,9 @@ function Dashboard() {
         animate="visible"
         className="space-y-8"
       >
+        {/* O Combinado (chave desligada em produção): proposta pendente do parceiro. */}
+        {COMBINADO_ENABLED && <PendingPlanBanner />}
+
         {/* Grid de Cards de Resumo */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <motion.div
