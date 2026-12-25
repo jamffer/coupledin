@@ -74,6 +74,22 @@ Com só as variáveis pessoais (sem `PLUGGY_CLIENT_ID`), o botão Atualizar func
 pelo widget fica indisponível. Uma entrada incompleta é ignorada e o log diz só o nome da variável que
 falta.
 
+### Ordem para ligar (fundador)
+1. Rodar o SQL (`pluggy-dados.sql`, as migrations `20261229110000` e `20261229120000`) **antes** de
+   mergear. Sem ele, as telas novas não acham as tabelas e a Revisar quebra, inclusive para extratos.
+2. Apagar a conexão do banco de teste, se houver, **antes do primeiro "Atualizar"**. O botão relê todas
+   as conexões do casal, e o banco de teste traria saldos e lançamentos falsos. No SQL Editor:
+   `select id, connector_name, item_id, status from public.pluggy_items;` e depois, só na linha do banco
+   de teste (Pluggy Bank / sandbox), `delete from public.pluggy_items where id = '<id da linha>';`.
+   Apaga junto as contas e os investimentos dela.
+3. **Conta conjunta em um só Meu Pluggy.** Se as duas pessoas conectarem a mesma conta, o saldo e os
+   lançamentos aparecem em dobro.
+4. Variáveis na Vercel marcadas como **Sensitive**, nunca com prefixo `VITE_` (esse prefixo vai para o
+   navegador). Depois, redeploy.
+5. Mergear os PRs, todos com base `main`, na ordem #14, #17, #18.
+6. "Atualizar" só diz "atualizado" quando leu todas as conexões. Se um banco pedir novo login, o aviso
+   diz qual: renove a conexão no Meu Pluggy e toque em Atualizar de novo.
+
 ## Webhook
 - Caminho: `/api/pluggy/webhook` (só POST).
 - URL em produção: **`https://coupledin.site/api/pluggy/webhook`**. Use o domínio sem `www`:

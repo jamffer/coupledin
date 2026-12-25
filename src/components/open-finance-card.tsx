@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { usePluggyAccounts } from "@/hooks/use-pluggy-data";
 import { usePluggyItems } from "@/hooks/use-pluggy-items";
 import { isOpenFinanceEnabled } from "@/lib/features";
-import { pluggyErrorMessage } from "@/lib/pluggy/messages";
+import { pluggyErrorMessage, refreshMessage } from "@/lib/pluggy/messages";
 import {
   createPluggyConnectToken,
   refreshPluggyData,
@@ -86,10 +86,9 @@ export function OpenFinanceCard() {
     setRefreshing(true);
     try {
       const result = await refreshPluggyData();
-      if (result?.skipped) toast.success("Os dados já estão atualizados.");
-      else if (result && result.failed > 0 && result.updated === 0)
-        toast.error("O banco não respondeu agora. Tente de novo em instantes.");
-      else toast.success("Dados do banco atualizados.");
+      const message = refreshMessage(result ?? { updated: 0, skipped: false, notUpdated: [] });
+      if (message.ok) toast.success(message.text);
+      else toast.error(message.text);
       await Promise.all([items.refetch(), accounts.refetch()]);
     } catch (error) {
       toast.error(pluggyErrorMessage(error, "Não foi possível atualizar os dados do banco."));
