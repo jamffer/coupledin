@@ -92,6 +92,43 @@ SELECT expect_error(
                              (SELECT id FROM cards LIMIT 1))$q$,
   'Só um cartão de crédito do banco pode ser ligado a um cartão do app.');
 
+-- Entrada no cartão (pagamento da fatura ou estorno) não vira lançamento, venha do banco ou de
+-- extrato: confirmar contaria a fatura duas vezes (R10) ou o estorno como compra (R11).
+RESET ROLE;
+SET ROLE service_role;
+WITH b AS (
+  INSERT INTO public.import_batches (couple_id, created_by, file_name, target)
+  VALUES (current_setting('test.couple')::uuid, person('a'), 'Entradas no cartão', 'card')
+  RETURNING id
+)
+INSERT INTO public.import_items
+  (couple_id, batch_id, external_id, date, description, amount, target, responsible_id,
+   card_id, pluggy_account_id, hint)
+SELECT current_setting('test.couple')::uuid, b.id, x.ext, '2026-12-15', x.descr, x.amt, 'card',
+       person('a'), (SELECT card_id FROM public.pluggy_accounts WHERE account_id = 'card-ab'),
+       x.acc, x.hint
+FROM b, (VALUES
+  ('pluggy:tx-pagto', 'PAGTO RECEBIDO', 800.00, 'card-ab', 'bill_payment'),
+  ('pluggy:tx-estorno', 'Estorno loja', 50.00, 'card-ab', NULL),
+  ('arquivo:estorno', 'Estorno loja', 50.00, NULL, NULL)
+) AS x(ext, descr, amt, acc, hint);
+SELECT login('b');
+SET ROLE authenticated;
+SELECT expect_error(
+  format($q$SELECT confirm_import_items(jsonb_build_array(jsonb_build_object(
+      'id', (SELECT id FROM import_items WHERE external_id = %L), 'type', %L)))$q$, x.ext, x.t),
+  'Pagamento de fatura ou estorno no cartão não vira lançamento: ignore na fila.')
+FROM (VALUES
+  ('pluggy:tx-pagto', 'Crédito'), ('pluggy:tx-pagto', 'Débito'), ('pluggy:tx-pagto', 'Entrada'),
+  ('pluggy:tx-estorno', 'Crédito'), ('arquivo:estorno', 'Crédito'), ('arquivo:estorno', 'Entrada')
+) AS x(ext, t);
+DO $$
+BEGIN
+  ASSERT (SELECT count(*) FROM transactions) = 0, 'nenhuma entrada no cartão virou lançamento';
+  ASSERT (SELECT count(*) FROM import_items WHERE target = 'card' AND amount > 0
+          AND status = 'pending') = 3, 'as entradas continuam na fila para ignorar';
+END $$;
+
 -- Confirmar: origem open_finance, sinal certo e mês da fatura pelo fechamento.
 DO $$
 DECLARE v_n int;

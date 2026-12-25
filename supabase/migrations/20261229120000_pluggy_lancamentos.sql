@@ -5,7 +5,9 @@
 --   investimento) para a tela sugerir "não é gasto" (regra R10).
 -- - pluggy_accounts.card_id: cartão do app ligado ao cartão do banco (para o mês da fatura, R9).
 -- - link_pluggy_card: o casal liga o cartão do banco ao cartão do app (só o próprio casal).
--- - confirm_import_items: origem 'open_finance' e recusa compra de cartão do banco sem cartão ligado.
+-- - confirm_import_items: origem 'open_finance', recusa compra de cartão do banco sem cartão ligado
+--   e recusa entrada no cartão (pagamento da fatura ou estorno, de qualquer origem): só ignorar,
+--   até existir o estorno de verdade (R10, R11).
 
 ALTER TABLE public.import_items
   ADD COLUMN IF NOT EXISTS pluggy_account_id text,
@@ -99,6 +101,12 @@ BEGIN
     v_type := coalesce(v_entry->>'type', 'Débito');
     IF v_type NOT IN ('Entrada', 'Débito', 'Crédito') THEN
       RAISE EXCEPTION 'invalid type %', v_type;
+    END IF;
+
+    -- Entrada no cartão é pagamento da fatura ou estorno: como gasto, contaria a fatura duas
+    -- vezes (R10) ou o estorno como compra (R11). Fica na fila para ignorar.
+    IF v_item.target = 'card' AND v_item.amount > 0 THEN
+      RAISE EXCEPTION 'Pagamento de fatura ou estorno no cartão não vira lançamento: ignore na fila.';
     END IF;
 
     -- Open Finance: compra de cartão do banco precisa do cartão do app (fechamento e fatura).
