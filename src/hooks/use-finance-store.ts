@@ -35,6 +35,9 @@ export type Transaction = {
   recurrence_status?: string;
   recurrence_parent_id?: string | null;
   generated_for_month?: string | null;
+  /** O Combinado: "fixed" | "daily" | "personal" | "income" | "goal" (null = revisar). */
+  part?: string | null;
+  owner_id?: string | null;
   profiles?: {
     display_name: string;
     avatar_url: string;

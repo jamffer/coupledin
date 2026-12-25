@@ -38,8 +38,16 @@ import { useProfile } from "@/hooks/use-profile";
 import { calculateBillingMonth } from "@/lib/billing-engine";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
 import { parseLocalDate } from "@/lib/dates";
-import { translateCombinadoError } from "@/lib/combinado";
+import {
+  choiceFromRow,
+  choiceToColumns,
+  defaultCouplePart,
+  translateCombinadoError,
+  type CouplePart,
+} from "@/lib/combinado";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
+import { COMBINADO_ENABLED } from "@/lib/features";
+import { useCouplePlan } from "@/hooks/use-couple-plan";
 
 
 type CardOption = {
@@ -91,6 +99,11 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
   const { user } = useAuth();
   const { profile, partnerProfile } = useProfile();
   const queryClient = useQueryClient();
+  const { plan } = useCouplePlan();
+  // "Do casal ou seu?" (O Combinado). Fica fora do zod: só existe com a chave ligada.
+  const [scope, setScope] = useState<"couple" | "personal">("couple");
+  const [couplePart, setCouplePart] = useState<CouplePart | null>(null); // null = padrão R7
+  const [owner, setOwner] = useState<string>("");
 
   const { data: cards = [] } = useQuery({
     queryKey: ["cards"],
@@ -123,6 +136,12 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
   useEffect(() => {
     if (isOpen) {
+      const saved = editingTx
+        ? choiceFromRow({ part: editingTx.part ?? null, owner_id: editingTx.owner_id ?? null })
+        : null;
+      setScope(saved?.scope ?? "couple");
+      setCouplePart(saved?.scope === "couple" ? saved.part : null);
+      setOwner(saved?.scope === "personal" ? saved.owner : profile?.id || "");
       if (editingTx) {
         form.reset({
           description: editingTx.description,
@@ -158,6 +177,13 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
   }, [isOpen, editingTx, form, profile?.id]);
 
   const watchType = form.watch("type");
+  const askScope = COMBINADO_ENABLED && watchType !== "Entrada";
+  const effectivePart: CouplePart =
+    couplePart ??
+    defaultCouplePart({
+      isRecurring: !!form.watch("isRecurring"),
+      isInstallment: !!form.watch("isInstallment") && (form.watch("installmentsCount") ?? 1) > 1,
+    });
   const categoryOptions = watchType === "Entrada" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   useEffect(() => {
@@ -188,6 +214,19 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
         responsibleProfile?.display_name ||
         (values.responsible === profile.id ? "Você" : "Parceiro(a)");
 
+      // Com O Combinado ligado, a escolha "Do casal ou seu?" define part, owner_id e division.
+      // Entrada não manda nada: o banco deriva part = income.
+      const combinadoCols =
+        COMBINADO_ENABLED && values.type !== "Entrada"
+          ? choiceToColumns(
+              scope === "personal"
+                ? { scope: "personal", owner: owner || profile.id }
+                : { scope: "couple", part: effectivePart },
+              plan?.model,
+            )
+          : null;
+      const divisionCols = combinadoCols ?? { division: values.division };
+
       if (
         !editingTx &&
         values.type === "Crédito" &&
@@ -215,7 +254,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
             category: values.category,
             responsible: responsibleName,
             responsible_id: values.responsible,
-            division: values.division,
+            ...divisionCols,
             type: values.type,
             user_id: user.id,
             couple_id: profile.couple_id,
@@ -236,7 +275,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
           category: values.category,
           responsible: responsibleName,
           responsible_id: values.responsible,
-          division: values.division,
+          ...divisionCols,
           type: values.type,
           user_id: user.id,
           couple_id: profile.couple_id,
@@ -571,6 +610,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 )}
               />
 
+              {!askScope && (
               <FormField
                 control={form.control}
                 name="division"
@@ -601,7 +641,72 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                   </FormItem>
                 )}
               />
+              )}
             </div>
+
+            {askScope && (
+              <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={isSubmitting}>
+                <legend className="px-1 font-bold text-xs uppercase tracking-widest opacity-60">
+                  Do casal ou seu?
+                </legend>
+                <div className="flex gap-4 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="combinado-scope"
+                      checked={scope === "couple"}
+                      onChange={() => setScope("couple")}
+                    />
+                    Do casal
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="combinado-scope"
+                      checked={scope === "personal"}
+                      onChange={() => setScope("personal")}
+                    />
+                    Seu ou do par
+                  </label>
+                </div>
+                {scope === "couple" ? (
+                  <div className="flex gap-4 text-sm">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="combinado-part"
+                        checked={effectivePart === "fixed"}
+                        onChange={() => setCouplePart("fixed")}
+                      />
+                      Conta fixa
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="combinado-part"
+                        checked={effectivePart === "daily"}
+                        onChange={() => setCouplePart("daily")}
+                      />
+                      Dia a dia
+                    </label>
+                  </div>
+                ) : (
+                  <div className="flex gap-4 text-sm">
+                    {[profile, partnerProfile].filter(Boolean).map((person) => (
+                      <label key={person!.id} className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="combinado-owner"
+                          checked={(owner || profile?.id) === person!.id}
+                          onChange={() => setOwner(person!.id)}
+                        />
+                        {person!.display_name || (person!.id === profile?.id ? "Você" : "Parceiro(a)")}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+            )}
 
             {!editingTx && (
               <div className="rounded-2xl border border-primary/10 bg-primary/5 p-4">
