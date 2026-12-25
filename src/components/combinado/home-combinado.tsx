@@ -74,7 +74,8 @@ export function HomeCombinado({ onRegister }: Props) {
       {status === "error" && <ErrorState onRetry={() => refetch()} />}
       {status === "no_plan" && <EmptyState hasPartner={!!partnerProfile} />}
       {status === "no_income" && <IncompleteState />}
-      {status === "ready" && data && (
+      {status === "ready" && data && onlyReview(data, month) && <ReviewFirstState />}
+      {status === "ready" && data && !onlyReview(data, month) && (
         <ReadyState data={data} month={month} meId={profile?.id} nameOf={nameOf} onRegister={onRegister} />
       )}
     </div>
@@ -352,6 +353,29 @@ function EmptyState({ hasPartner }: { hasPartner: boolean }) {
         className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
       >
         Montar nosso combinado
+      </Link>
+    </div>
+  );
+}
+
+/** Tudo o que pesa no mês está sem parte: o livre sairia errado (plano, Task 5). */
+function onlyReview(data: CombinadoData, month: string) {
+  return data.review.length > 0 && !data.entries.some((e) => e.month === month);
+}
+
+// Texto provisório: a especificação não tem este caso.
+function ReviewFirstState() {
+  return (
+    <div className="space-y-3 rounded-2xl border p-6">
+      <h2 className="text-xl font-bold">Antes de mostrar o livre, revisem os lançamentos deste mês</h2>
+      <p className="text-sm text-muted-foreground">
+        Diga se cada gasto é do casal ou de um de vocês. Assim o livre de cada um sai certo.
+      </p>
+      <Link
+        to="/revisar"
+        className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+      >
+        Revisar lançamentos
       </Link>
     </div>
   );

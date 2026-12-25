@@ -141,6 +141,14 @@ describe("HomeCombinado", () => {
     expect(screen.queryByText(/para revisar/)).not.toBeInTheDocument();
   });
 
+  it("mês só com lançamentos sem parte pede revisão em vez de mostrar livre", () => {
+    ready([], ["x1", "x2"]);
+    render(<HomeCombinado />);
+    expect(screen.getByText("Antes de mostrar o livre, revisem os lançamentos deste mês")).toBeInTheDocument();
+    expect(screen.queryByText("Livre neste mês")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Revisar lançamentos" })).toHaveAttribute("href", "/revisar");
+  });
+
   it("faixa do mês seguinte aparece só com valor (R9)", () => {
     ready([entry({ id: "n1", month: "2027-01", amount: 42_000 })]);
     render(<HomeCombinado />);
