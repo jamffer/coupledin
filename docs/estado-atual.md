@@ -106,11 +106,20 @@ Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Task
   - D7 (fora, precisa do fundador): só quem criou o lançamento consegue editá-lo (RLS). Em `/revisar`
     o par vê "só quem lançou pode classificar". Deixar o par classificar exige mudar política RLS ou
     criar uma função no banco.
-- Testes: 612 do app e 16 roteiros de permissão do banco, todos passando no Postgres local.
+- [x] Ressalvas 1 e 2 do QA no PR #10 final (`revisao-qa-pr10-final-f8f56fb.md`), 25/12, branch
+  `claude/combinado-reembolso`:
+  - Reembolso (Entrada, categoria "Reembolso"): com a chave ligada, o modal pergunta "De onde era o
+    gasto devolvido?" (do casal fixa/dia a dia, pessoal de quem, não é gasto) e grava essa parte com o
+    valor positivo, que desconta do gasto (R11). Sem escolha, não salva. Assim sai de "itens para
+    revisar". O banco continua deixando Reembolso sem parte (só a pessoa sabe de onde era).
+  - Outra Entrada editada volta a `neutral` se estava em outra parte (ex.: deixou de ser reembolso).
+  - Bug antigo corrigido: editar uma Entrada trocava a categoria por "Outros ganhos".
+  - `/revisar`: erro de leitura mostra "Não deu para carregar..." com "Tentar de novo".
+- Testes: 617 do app e 16 roteiros de permissão do banco, todos passando no Postgres local.
   `npx tsc --noEmit` continua com os 41 erros antigos.
 - Riscos conhecidos: cartão sem fechamento/vencimento conta pelo mês da fatura; aportes de quem saiu
-  do casal são ignorados; "Reembolso" sem parte aparece em `/revisar` mas o modal não classifica
-  Entradas; "Não é gasto" aparece como "Individual" nas telas antigas.
+  do casal são ignorados; reembolso de mês já fechado entra no mês da data, sem o "ajuste" da R20
+  (ainda não implementada); "Não é gasto" aparece como "Individual" nas telas antigas.
 
 ### Ordem das migrations para o banco real
 A `main` (`7bf24ee`, PR #11 integrado) e o banco real já têm até `20261227136000` (o CEO informou em

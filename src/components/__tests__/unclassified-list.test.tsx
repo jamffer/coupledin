@@ -8,6 +8,7 @@ import { UnclassifiedList } from "@/components/combinado/unclassified-list";
 // Revisão do QA no PR #10, ressalva 3: "itens para revisar" levava a um /revisar vazio.
 const mocks = vi.hoisted(() => ({
   rows: [] as unknown[],
+  error: null as { message: string } | null,
   filters: [] as string[],
 }));
 
@@ -23,7 +24,7 @@ vi.mock("@/integrations/supabase/client", () => {
     eq: (col: string, v: string) => (mocks.filters.push(`${col}=${v}`), chain),
     is: (col: string, v: null) => (mocks.filters.push(`${col} is ${v}`), chain),
     order: () => chain,
-    limit: () => Promise.resolve({ data: mocks.rows, error: null }),
+    limit: () => Promise.resolve({ data: mocks.error ? null : mocks.rows, error: mocks.error }),
   };
   return { supabase: { from: () => chain } };
 });
@@ -57,6 +58,7 @@ describe("UnclassifiedList", () => {
   beforeEach(() => {
     mocks.rows = [];
     mocks.filters = [];
+    mocks.error = null;
   });
 
   it("lista os lançamentos do casal sem classificação e abre a edição", async () => {
@@ -82,5 +84,13 @@ describe("UnclassifiedList", () => {
     renderList();
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByText(/sem classifica/i)).not.toBeInTheDocument();
+  });
+  it("erro ao carregar: avisa em português em vez de sumir (ressalva 2 do QA)", async () => {
+    mocks.error = { message: "JWT expired" };
+    renderList();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/não deu para carregar/i);
+    expect(screen.queryByText(/jwt/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /tentar de novo/i })).toBeInTheDocument();
   });
 });

@@ -137,4 +137,61 @@ describe("classificação no lançamento com O Combinado ligado", () => {
       division: "Individual",
     });
   });
+  // Ressalva 1 do QA no PR #10 (f8f56fb): Reembolso sem parte nunca saía de "itens para revisar".
+  // R11: reduz o gasto original, no mesmo lugar. A tela pergunta onde estava o gasto devolvido.
+  const refund: Transaction = {
+    ...base,
+    description: "Reembolso do mercado",
+    category: "Reembolso",
+    amount: 50,
+    type: "Entrada",
+    part: null,
+  };
+
+  it("reembolso sem parte: pergunta onde estava o gasto e grava na mesma parte (R11)", async () => {
+    const user = userEvent.setup();
+    renderModal(refund);
+
+    expect(screen.getByText(/de onde era o gasto devolvido/i)).toBeInTheDocument();
+    expect(screen.getByText(/quem recebeu/i)).toBeInTheDocument();
+    await user.click(saveEdit());
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
+    expect(mocks.update).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("radio", { name: /do casal/i }));
+    expect(screen.getByRole("radio", { name: /dia a dia/i })).toBeChecked();
+    await user.click(saveEdit());
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    const changes = mocks.update.mock.calls[0][0];
+    expect(changes).toMatchObject({ part: "daily", owner_id: null, type: "Entrada", category: "Reembolso" });
+    expect(changes.amount).toBe(50); // positivo: desconta do gasto, não vira gasto
+  });
+
+  it("reembolso de gasto pessoal do par: parte pessoal com o mesmo dono (R11)", async () => {
+    const user = userEvent.setup();
+    renderModal(refund);
+
+    await user.click(screen.getByRole("radio", { name: /pessoal/i }));
+    await user.click(screen.getByRole("radio", { name: /beto/i }));
+    await user.click(saveEdit());
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({ part: "personal", owner_id: "user-beto" });
+  });
+
+  it("reembolso já classificado abre com a escolha gravada", () => {
+    renderModal({ ...refund, part: "fixed" });
+    expect(screen.getByRole("radio", { name: /conta fixa/i })).toBeChecked();
+  });
+
+  it("entrada que não é reembolso não pergunta a parte e volta a neutro se estava em outra", async () => {
+    const user = userEvent.setup();
+    renderModal({ ...refund, category: "Salário", part: "daily" });
+
+    expect(screen.queryByText(/de onde era o gasto devolvido/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/do casal ou seu/i)).not.toBeInTheDocument();
+    await user.click(saveEdit());
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    // Editar uma entrada não troca a categoria dela por "Outros ganhos".
+    expect(mocks.update.mock.calls[0][0]).toMatchObject({ part: "neutral", owner_id: null, category: "Salário" });
+  });
 });

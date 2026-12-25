@@ -183,7 +183,9 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
   }, [isOpen, editingTx, form, profile?.id]);
 
   const watchType = form.watch("type");
-  const askScope = COMBINADO_ENABLED && watchType !== "Entrada";
+  // Reembolso reduz o gasto original, no mesmo lugar (R11): pergunta onde estava o gasto.
+  const isRefund = watchType === "Entrada" && form.watch("category") === "Reembolso";
+  const askScope = COMBINADO_ENABLED && (watchType !== "Entrada" || isRefund);
   const effectivePart: CouplePart =
     couplePart ??
     defaultCouplePart({
@@ -195,11 +197,14 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
   const categoryOptions = watchType === "Entrada" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   useEffect(() => {
-    const currentCategory = form.getValues("category");
-    if (!categoryOptions.includes(currentCategory)) {
-      form.setValue("category", watchType === "Entrada" ? "Outros ganhos" : "Outros");
+    // Lê o tipo atual do formulário, não o da renderização: ao abrir a edição de uma Entrada,
+    // o reset acabou de trocar o tipo e a categoria (ex.: Reembolso) não pode ser apagada.
+    const type = form.getValues("type");
+    const options = type === "Entrada" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+    if (!options.includes(form.getValues("category"))) {
+      form.setValue("category", type === "Entrada" ? "Outros ganhos" : "Outros");
     }
-  }, [categoryOptions, form, watchType]);
+  }, [form, watchType]);
 
   async function onSubmit(values: TransactionFormValues) {
     if (!user || !profile?.couple_id) return;
@@ -237,10 +242,17 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
         (values.responsible === profile.id ? "Você" : "Parceiro(a)");
 
       // Com O Combinado ligado, a escolha "Do casal ou seu?" define part, owner_id e division.
-      // Entrada não manda nada: o banco deriva part = income. Aporte em meta não muda (D6).
-      const combinadoCols = !(COMBINADO_ENABLED && values.type !== "Entrada")
+      // Reembolso usa a mesma escolha (R11). Outra entrada é neutra: na criação o banco deriva;
+      // na edição, volta a neutra se estava em outra parte (ex.: deixou de ser reembolso).
+      // Aporte em meta não muda (D6).
+      const refundNow = values.type === "Entrada" && values.category === "Reembolso";
+      const combinadoCols = !COMBINADO_ENABLED
         ? null
-        : scope === "goal" && editingTx
+        : values.type === "Entrada" && !refundNow
+          ? editingTx && editingTx.part !== "neutral"
+            ? { part: "neutral" as const, owner_id: null, division: values.division }
+            : null
+          : scope === "goal" && editingTx
           ? { division: editingTx.division }
           : choiceToColumns(
               scope === "personal"
@@ -383,7 +395,14 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
   const scopeBlock = askScope ? (
     <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={isSubmitting}>
-      <legend className={`px-1 ${labelClass}`}>Do casal ou seu?</legend>
+      <legend className={`px-1 ${labelClass}`}>
+        {isRefund ? "De onde era o gasto devolvido?" : "Do casal ou seu?"}
+      </legend>
+      {isRefund && (
+        <p className="text-sm text-muted-foreground">
+          O reembolso desconta do gasto original, na mesma parte. Não é renda.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <label className={optionClass}>
           <input
@@ -718,7 +737,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className={labelClass}>
-                      {askScope ? "Quem pagou" : "Responsável"}
+                      {askScope ? (isRefund ? "Quem recebeu" : "Quem pagou") : "Responsável"}
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}

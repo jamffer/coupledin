@@ -15,7 +15,7 @@ export function UnclassifiedList() {
   const coupleId = profile?.couple_id;
   const [editing, setEditing] = useState<Transaction | null>(null);
 
-  const { data: rows = [] } = useQuery({
+  const { data: rows = [], isError, refetch, isFetching } = useQuery({
     queryKey: ["transactions", "unclassified", coupleId],
     enabled: !!coupleId,
     queryFn: async () => {
@@ -30,6 +30,25 @@ export function UnclassifiedList() {
       return (data ?? []) as Transaction[];
     },
   });
+
+  if (isError) {
+    // Ressalva 2 do QA no PR #10: antes a lista sumia sem aviso quando a leitura falhava.
+    return (
+      <section role="alert" className="space-y-3 rounded-2xl border p-4">
+        <p className="font-medium">Não deu para carregar os lançamentos sem classificação.</p>
+        <p className="text-sm text-muted-foreground">Confira a internet e tente de novo.</p>
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-h-11 rounded-xl"
+          disabled={isFetching}
+          onClick={() => void refetch()}
+        >
+          Tentar de novo
+        </Button>
+      </section>
+    );
+  }
 
   if (rows.length === 0) return null;
   const partnerName = partnerProfile?.display_name || "Seu par";
