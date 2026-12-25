@@ -13,7 +13,11 @@ export type Slice = { label: string; value: number };
 
 const EXPENSE_TYPES = new Set(["Débito", "Saída", "Crédito", "expense"]);
 
-/** Saldo acumulado no fim de cada um dos últimos `months` meses (o atual é o último). */
+/**
+ * Saldo acumulado no fim de cada um dos últimos `months` meses (o atual é o último).
+ * O último ponto soma tudo, inclusive lançamentos datados em meses futuros, para
+ * bater sempre com o "Saldo Total".
+ */
 export function balanceSeries(transactions: TxLike[], months: number, now: Date = new Date()): SeriesPoint[] {
   const valid = transactions
     .filter((tx) => tx && tx.date && Number.isFinite(tx.amount))
@@ -22,7 +26,7 @@ export function balanceSeries(transactions: TxLike[], months: number, now: Date 
 
   return Array.from({ length: months }, (_, i) => {
     const month = subMonths(startOfMonth(now), months - 1 - i);
-    const end = endOfMonth(month).getTime();
+    const end = i === months - 1 ? Infinity : endOfMonth(month).getTime();
     const value = valid.reduce((acc, tx) => (tx.time <= end ? acc + tx.amount : acc), 0);
     return {
       key: format(month, "yyyy-MM"),

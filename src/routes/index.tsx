@@ -51,6 +51,7 @@ import { SmoothLineChart } from "@/components/ui/smooth-line-chart";
 import { DonutChart } from "@/components/ui/donut-chart";
 import { StatTile } from "@/components/ui/stat-tile";
 import { FitNumber } from "@/components/ui/fit-number";
+import { FlowBarsChart } from "@/components/ui/flow-bars-chart";
 import { balanceSeries, expensesByCategory } from "@/lib/home-charts";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFinanceStore, CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
@@ -337,6 +338,16 @@ function Dashboard() {
   const balancePoints = useMemo(() => balanceSeries(transactions, balanceMonths), [transactions, balanceMonths]);
   const balanceDelta =
     hasChartData && balancePoints.length > 1 ? balancePoints[balancePoints.length - 1].value - balancePoints[0].value : null;
+  const flowPoints = useMemo(
+    () =>
+      dashboardChartData.map((d, i) => ({
+        key: String(i),
+        label: d.name.replace(".", ""),
+        income: d.entradas,
+        expense: d.saidas,
+      })),
+    [dashboardChartData],
+  );
   const categorySlices = useMemo(() => {
     const now = new Date();
     return expensesByCategory(transactions, subMonths(startOfMonth(now), categoryMonths - 1), now);
@@ -595,6 +606,25 @@ function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-5 [&>*]:min-w-0">
+          {/* Entradas x Débitos dos últimos 6 meses (mesmos números do antigo "Fluxo de Caixa"). */}
+          <motion.section
+            variants={itemVariants}
+            aria-labelledby="fluxo-titulo"
+            className="surface-card p-5 md:p-6 lg:col-span-3"
+          >
+            <h2 id="fluxo-titulo" className="text-title">
+              Entradas x Débitos
+            </h2>
+            <p className="text-sm text-muted-foreground">Últimos 6 meses · toque num mês</p>
+            <FlowBarsChart
+              className="mt-5"
+              label="Entradas e débitos por mês"
+              data={flowPoints}
+              formatValue={formatCurrency}
+              emptyText="Registrem entradas e gastos para comparar mês a mês."
+            />
+          </motion.section>
+
           {/* Gastos por categoria (mesmos tipos dos Débitos). */}
           <motion.section
             variants={itemVariants}
@@ -625,12 +655,12 @@ function Dashboard() {
             />
           </motion.section>
 
-          {/* Celular: últimos lançamentos antes do gráfico de categorias. */}
+          {/* Celular: últimos lançamentos antes dos gráficos; no computador, linha inteira abaixo deles. */}
           <motion.section
             variants={itemVariants}
             id="recent-transactions"
             aria-labelledby="recentes-titulo"
-            className="surface-card p-5 md:p-6 lg:col-span-3 max-lg:order-first"
+            className="surface-card p-5 md:p-6 lg:col-span-5 max-lg:order-first"
           >
             <div className="flex items-center justify-between gap-3">
               <div>

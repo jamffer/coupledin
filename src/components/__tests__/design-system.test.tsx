@@ -81,3 +81,18 @@ describe("DonutChart", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 });
+
+describe("DonutChart (legenda dentro do cartão)", () => {
+  it("empilha rosca e legenda e só põe lado a lado quando o cartão tem largura", () => {
+    const { container } = render(
+      <DonutChart label="Gastos" slices={[{ label: "Moradia", value: 3500 }, { label: "Lazer", value: 480 }]} formatValue={(v) => `R$ ${v}`} />,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toMatch(/@container/);
+    const row = root.firstElementChild as HTMLElement;
+    expect(row.className).toMatch(/flex-col/);
+    expect(row.className).toMatch(/@md:flex-row/);
+    expect(row.className).not.toMatch(/(^|\s)sm:flex-row/);
+    expect(screen.getByRole("list", { name: "Legenda" }).className).toMatch(/min-w-0/);
+  });
+});

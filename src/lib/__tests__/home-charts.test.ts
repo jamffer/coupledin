@@ -34,6 +34,14 @@ describe("balanceSeries (saldo no fim de cada mês, mesma soma do Saldo Total)",
     expect(series.at(-1)!.value).toBeCloseTo(total);
   });
 
+  it("o último ponto inclui lançamentos com data em mês futuro (igual ao Saldo Total)", () => {
+    const all = [tx("2026-11-01", 3000, "Entrada"), tx("2026-12-10", -400), tx("2027-02-05", -900)];
+    const total = all.reduce((acc, t) => acc + t.amount, 0);
+    const series = balanceSeries(all, 3, now);
+    expect(series.at(-1)!.value).toBeCloseTo(total);
+    expect(series.map((p) => p.value)).toEqual([0, 3000, 1700]);
+  });
+
   it("ignora lançamento sem data ou sem valor", () => {
     const series = balanceSeries([{ date: "", amount: 10, type: "Entrada", category: "x" }, tx("2026-12-01", NaN)], 1, now);
     expect(series.map((p) => p.value)).toEqual([0]);
