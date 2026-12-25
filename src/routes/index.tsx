@@ -450,12 +450,12 @@ function Dashboard() {
           <div className="min-w-0">
             <p className="text-sm font-bold truncate">{tx.description}</p>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-xs md:text-[10px] text-muted-foreground">
                 {tx.date ? format(parseLocalDate(tx.date), "dd MMM", { locale: ptBR }) : ""}
               </span>
               <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full">
                 <img src={avatar} alt={responsibleName} className="w-3 h-3 rounded-full" />
-                <span className="text-[10px] font-semibold text-muted-foreground">
+                <span className="text-xs md:text-[10px] font-semibold text-muted-foreground">
                   {responsibleName}
                 </span>
               </div>
@@ -471,7 +471,7 @@ function Dashboard() {
           >
             {tx.type === "Entrada" ? "+" : "-"} {formatCurrency(Math.abs(tx.amount || 0))}
           </p>
-          <p className="text-[10px] text-muted-foreground">{tx.category}</p>
+          <p className="text-xs md:text-[10px] text-muted-foreground">{tx.category}</p>
         </div>
       </div>
     );
@@ -489,29 +489,30 @@ function Dashboard() {
         {/* O Combinado (chave desligada em produção): proposta pendente do parceiro. */}
         {COMBINADO_ENABLED && <PendingPlanBanner />}
 
-        {/* Grid de Cards de Resumo */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Grid de Cards de Resumo. Celular: um número principal (Saldo Total) em destaque e os
+            outros compactos em 2 colunas; do md para cima, como antes (mobile-diagnostico, item 4). */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
           <motion.div
             variants={itemVariants}
             onClick={() => setActiveSheet("balance")}
-            className="cursor-pointer active:scale-95 transition-all"
+            className="col-span-2 md:col-span-1 cursor-pointer active:scale-95 transition-all"
           >
             <Card className="apple-card apple-card-hover group card-gradient-blue border-none overflow-hidden relative">
-              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+              <div className="hidden md:block absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                 <Wallet size={80} />
               </div>
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-center justify-between mb-4">
+              <CardContent className="p-5 md:p-6 relative z-10">
+                <div className="flex items-center justify-between mb-3 md:mb-4">
                   <div className="p-2 bg-white/20 rounded-lg text-white">
                     <Wallet size={20} />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
+                  <span className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
                     Geral
                   </span>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-white/80">Saldo Total</p>
-                  <h3 className="text-2xl font-bold tracking-tight text-white">
+                  <h3 className="text-3xl md:text-2xl font-bold tracking-tight text-white">
                     {formatCurrency(totals.balance)}
                   </h3>
                 </div>
@@ -525,21 +526,21 @@ function Dashboard() {
             className="cursor-pointer active:scale-95 transition-all"
           >
             <Card className="apple-card apple-card-hover group card-gradient-light-blue border-none overflow-hidden relative">
-              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+              <div className="hidden md:block absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                 <ArrowUpRight size={80} />
               </div>
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-center justify-between mb-4">
+              <CardContent className="p-4 md:p-6 relative z-10">
+                <div className="hidden md:flex items-center justify-between mb-4">
                   <div className="p-2 bg-white/20 rounded-lg text-white">
                     <ArrowUpRight size={20} />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
+                  <span className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
                     Mensal
                   </span>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-white/80">Entradas do Mês</p>
-                  <h3 className="text-2xl font-bold tracking-tight text-white">
+                  <h3 className="text-lg md:text-2xl font-bold tracking-tight text-white">
                     {formatCurrency(totals.income)}
                   </h3>
                 </div>
@@ -553,21 +554,21 @@ function Dashboard() {
             className="cursor-pointer active:scale-95 transition-all"
           >
             <Card className="apple-card apple-card-hover group card-gradient-magenta border-none overflow-hidden relative">
-              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+              <div className="hidden md:block absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                 <ArrowDownRight size={80} />
               </div>
-              <CardContent className="p-6 relative z-10">
-                <div className="flex items-center justify-between mb-4">
+              <CardContent className="p-4 md:p-6 relative z-10">
+                <div className="hidden md:flex items-center justify-between mb-4">
                   <div className="p-2 bg-white/20 rounded-lg text-white">
                     <ArrowDownRight size={20} />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
+                  <span className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
                     Débito
                   </span>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-white/80">Débitos</p>
-                  <h3 className="text-2xl font-bold tracking-tight text-white">
+                  <h3 className="text-lg md:text-2xl font-bold tracking-tight text-white">
                     {formatCurrency(totals.expenses)}
                   </h3>
                 </div>
@@ -578,32 +579,32 @@ function Dashboard() {
           <motion.div
             variants={itemVariants}
             onClick={() => setActiveSheet("credit")}
-            className="cursor-pointer active:scale-95 transition-all"
+            className="col-span-2 md:col-span-1 cursor-pointer active:scale-95 transition-all"
           >
             <Card className="apple-card apple-card-hover group border-2 border-primary/20 dark:border-primary/40 overflow-hidden relative">
-              <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+              <div className="hidden md:block absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                 <CreditCard size={80} />
               </div>
-              <CardContent className="p-6 relative z-10">
+              <CardContent className="p-4 md:p-6 relative z-10">
                 <div className="flex items-center justify-between mb-2">
                   <div className="p-2 bg-primary/10 rounded-lg text-primary dark:text-primary-foreground">
                     <CreditCard size={20} />
                   </div>
-                  <p className="text-[10px] uppercase tracking-wider font-bold text-destructive">
+                  <p className="text-xs md:text-[10px] uppercase tracking-wider font-bold text-destructive">
                     Faturas a pagar
                   </p>
                 </div>
                 <div className="space-y-3">
                   <div>
-                    <h3 className="text-2xl font-bold tracking-tight text-foreground">
+                    <h3 className="text-lg md:text-2xl font-bold tracking-tight text-foreground">
                       {formatCurrency(totals.credit)}
                     </h3>
                   </div>
-                  <div className="pt-2 border-t border-border flex justify-between items-center">
-                    <span className="text-[10px] font-medium text-muted-foreground uppercase">
+                  <div className="hidden md:flex pt-2 border-t border-border justify-between items-center">
+                    <span className="text-xs md:text-[10px] font-medium text-muted-foreground uppercase">
                       Tudo de crédito
                     </span>
-                    <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full uppercase tracking-tighter">
+                    <span className="text-xs md:text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full uppercase tracking-tighter">
                       Histórico Total
                     </span>
                   </div>
@@ -703,7 +704,8 @@ function Dashboard() {
           </motion.div>
 
           {/* Transações Recentes */}
-          <motion.div variants={itemVariants} id="recent-transactions">
+          {/* Celular: últimos lançamentos logo abaixo dos números, antes do gráfico. */}
+          <motion.div variants={itemVariants} id="recent-transactions" className="max-md:order-first">
             <Card className="apple-card apple-card-hover">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
@@ -718,10 +720,10 @@ function Dashboard() {
                       <div
                         key={tx.id}
                         onClick={() => setSelectedTx(tx)}
-                        className="flex items-center justify-between group cursor-pointer p-2 -mx-2 rounded-2xl hover:bg-white/10 active:scale-95 transition-all"
+                        className="flex items-center justify-between gap-3 group cursor-pointer p-2 -mx-2 rounded-2xl hover:bg-white/10 active:scale-95 transition-all"
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="p-3 bg-muted rounded-2xl text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                        <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
+                          <div className="shrink-0 p-3 bg-muted rounded-2xl text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                             {React.createElement(CATEGORY_ICONS[tx.category] || Coffee, {
                               size: 18,
                             })}
@@ -729,35 +731,35 @@ function Dashboard() {
                           <div className="min-w-0">
                             <p className="text-sm font-bold truncate">{tx.description}</p>
                             <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-[10px] text-muted-foreground">
+                              <span className="text-xs md:text-[10px] text-muted-foreground whitespace-nowrap">
                                 {tx.date
                                   ? format(parseLocalDate(tx.date), "dd MMM", { locale: ptBR })
                                   : ""}
                               </span>
-                              <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full">
+                              <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full min-w-0">
                                 <img
                                   src={payerOf(tx, [profile, partnerProfile]).avatarUrl}
                                   alt={payerOf(tx, [profile, partnerProfile]).name}
                                   className="w-3 h-3 rounded-full"
                                 />
-                                <span className="text-[10px] font-semibold text-muted-foreground">
+                                <span className="text-xs md:text-[10px] font-semibold text-muted-foreground truncate">
                                   {payerOf(tx, [profile, partnerProfile]).name}
                                 </span>
                               </div>
                             </div>
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-right shrink-0">
                           <p
                             className={cn(
-                              "text-sm font-bold",
+                              "text-sm font-bold whitespace-nowrap",
                               tx.type === "Entrada" ? "text-emerald-600" : "text-foreground",
                             )}
                           >
                             {tx.type === "Entrada" ? "+" : "-"}{" "}
                             {formatCurrency(Math.abs(tx.amount || 0))}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">{tx.category}</p>
+                          <p className="text-xs md:text-[10px] text-muted-foreground">{tx.category}</p>
                         </div>
                       </div>
                     ))
@@ -946,7 +948,7 @@ function Dashboard() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="apple-interactive p-4 dark:bg-black/20">
-                  <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">
+                  <p className="text-xs md:text-[10px] uppercase font-bold text-muted-foreground mb-1">
                     Responsável
                   </p>
                   <div className="flex items-center gap-2">
@@ -961,7 +963,7 @@ function Dashboard() {
                   </div>
                 </div>
                 <div className="apple-interactive p-4 dark:bg-black/20">
-                  <p className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Tipo</p>
+                  <p className="text-xs md:text-[10px] uppercase font-bold text-muted-foreground mb-1">Tipo</p>
                   <p className="font-bold">{selectedTx.type}</p>
                 </div>
               </div>
