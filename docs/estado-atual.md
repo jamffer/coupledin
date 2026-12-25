@@ -54,12 +54,14 @@ Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. Br
 - [x] Excluir e salvar só confirmam quando o banco mudou algo (cartão, lançamento, meta, investimento,
   orçamento, acerto, importação, nome e foto do perfil).
 - [x] Contas fixas do mês gravam em nome de quem abre o app e avisam quando falham.
-- Testes: 345 do app e 8 roteiros de permissão do banco, todos passando no Postgres local.
+- [x] Acertos (`settlements`) e pagamentos de fatura (`card_payments`) só aceitam pessoas e cartões do
+  próprio casal (item 12). Migração `20261227190000`.
+- Testes: 345 do app e 9 roteiros de permissão do banco, todos passando no Postgres local.
   `npx tsc --noEmit` continua com os 41 erros antigos.
-- **Banco real:** as migrações `20261227160000`, `20261227170000` e `20261227180000` **não** foram
-  aplicadas. Precisam da aprovação do fundador.
+- **Banco real:** as migrações `20261227160000`, `20261227170000`, `20261227180000` e `20261227190000`
+  **não** foram aplicadas. Precisam da aprovação do fundador.
 - Riscos: cartões antigos com `couple_id` vazio deixam de aparecer; contas fixas geradas passam a ter
   como autor quem abriu o app (quem paga não muda).
-- Faltou: itens 6 a 16 do relatório, o falso "salvo" do modal de lançamento (parte 2, item 1),
+- Faltou: itens 6 a 11 e 13 a 16 do relatório, o falso "salvo" do modal de lançamento (parte 2, item 1),
   checagem de tipo e tamanho da foto na tela da meta, `cards.couple_id` obrigatório e a saída de um
   espaço criado por engano.
