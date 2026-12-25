@@ -47,20 +47,24 @@ Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. Br
 (a partir da `main`, separado do Combinado). Não integrado.
 - [x] Editar cartão não divide mais o limite por 100 (commit isolado `918d909`, pode ser publicado sozinho).
 - [x] Fotos de metas (`goal_covers`): só o próprio casal grava, troca ou apaga na sua pasta; o bucket
-  aceita só JPG, PNG e WebP até 5 MB. Migração `20261227160000`.
-- [x] `cards`: saíram as policies antigas que aceitavam `couple_id` de outro casal. Migração `20261227170000`.
+  aceita só JPG, PNG e WebP até 5 MB. Migração `20261227131000`.
+- [x] `cards`: saíram as policies antigas que aceitavam `couple_id` de outro casal. Antes disso, cada
+  cartão antigo sem `couple_id` é ligado ao casal do dono. Migração `20261227132000`.
 - [x] Convite: `join_couple_with_invite` trava o casal durante a entrada, recusa quem já tem espaço e
-  explica o erro em português. Migração `20261227180000`.
+  explica o erro em português. Migração `20261227133000`.
 - [x] Excluir e salvar só confirmam quando o banco mudou algo (cartão, lançamento, meta, investimento,
   orçamento, acerto, importação, nome e foto do perfil).
-- [x] Contas fixas do mês gravam em nome de quem abre o app e avisam quando falham.
+- [x] Contas fixas do mês gravam em nome de quem abre o app e avisam quando falham. O índice único
+  parcial fazia o Postgres recusar o `upsert` (erro 42P10): na `main`, nenhuma conta fixa é gerada
+  automaticamente. Virou índice único comum. Migração `20261227135000`.
 - [x] Acertos (`settlements`) e pagamentos de fatura (`card_payments`) só aceitam pessoas e cartões do
-  próprio casal (item 12). Migração `20261227190000`.
-- Testes: 345 do app e 9 roteiros de permissão do banco, todos passando no Postgres local.
+  próprio casal (item 12). Migração `20261227134000`.
+- Testes: 345 do app e 11 roteiros de permissão do banco, todos passando no Postgres local.
   `npx tsc --noEmit` continua com os 41 erros antigos.
-- **Banco real:** as migrações `20261227160000`, `20261227170000`, `20261227180000` e `20261227190000`
-  **não** foram aplicadas. Precisam da aprovação do fundador.
-- Riscos: cartões antigos com `couple_id` vazio deixam de aparecer; contas fixas geradas passam a ter
+- **Banco real:** as migrações `20261227131000` a `20261227135000` **não** foram aplicadas. Precisam da
+  aprovação do fundador. Foram renumeradas para ficar antes das do PR #10 (`20261227140000`): ordem de
+  merge e de aplicação proposta PR #9, depois PR #10, depois PR #7 (`20261228110000`, sempre por último).
+- Riscos: cartões antigos de quem não tem casal continuam sem aparecer; contas fixas geradas passam a ter
   como autor quem abriu o app (quem paga não muda).
 - Faltou: itens 6 a 11 e 13 a 16 do relatório, o falso "salvo" do modal de lançamento (parte 2, item 1),
   checagem de tipo e tamanho da foto na tela da meta, `cards.couple_id` obrigatório e a saída de um
