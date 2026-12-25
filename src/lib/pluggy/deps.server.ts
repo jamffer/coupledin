@@ -109,15 +109,28 @@ const pluggyItemStore: PluggyItemStore = {
   async listCoupleItems(coupleId) {
     const { data, error, status } = await db()
       .from("pluggy_items")
-      .select("item_id, data_synced_at")
+      .select("item_id, data_synced_at, connector_name")
       .eq("couple_id", coupleId);
     if (error) throw supabaseFailure(error, status);
-    return (data ?? []) as { item_id: string; data_synced_at: string | null }[];
+    return (data ?? []) as {
+      item_id: string;
+      data_synced_at: string | null;
+      connector_name: string | null;
+    }[];
   },
   async replaceAccounts(ref, rows) {
     await replaceRows("pluggy_accounts", "account_id", ref.itemId, rows, (r) => r.account_id);
   },
   async replaceInvestments(ref, rows) {
+    if (rows.length === 0) {
+      // Leitura feita e nenhum investimento: tudo foi resgatado.
+      const { error, status } = await db()
+        .from("pluggy_investments")
+        .delete()
+        .eq("item_id", ref.itemId);
+      if (error) throw supabaseFailure(error, status);
+      return;
+    }
     await replaceRows("pluggy_investments", "investment_id", ref.itemId, rows, (r) => r.investment_id);
   },
   async markDataSynced(itemId, at) {

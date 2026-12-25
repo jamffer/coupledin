@@ -124,9 +124,18 @@ describe("pluggyDeps (ligações reais)", () => {
     expect(supa.calls).toContainEqual(["not", "account_id", "in", '("acc-1")']);
   });
 
-  it("lista vazia não apaga nada", async () => {
+  it("lista de contas vazia não apaga nada", async () => {
+    const ref = { itemId: "item-1", coupleId: "c1", ownerId: USER };
+    await pluggyDeps().store.replaceAccounts(ref, []);
+    expect(supa.calls.some(([name]) => name === "delete")).toBe(false);
+  });
+
+  it("lista de investimentos vazia (tudo resgatado) apaga os investimentos do item", async () => {
     const ref = { itemId: "item-1", coupleId: "c1", ownerId: USER };
     await pluggyDeps().store.replaceInvestments(ref, []);
-    expect(supa.calls.some(([name]) => name === "delete")).toBe(false);
+    expect(supa.from).toHaveBeenCalledWith("pluggy_investments");
+    expect(supa.calls).toContainEqual(["delete"]);
+    expect(supa.calls).toContainEqual(["eq", "item_id", "item-1"]);
+    expect(supa.calls.some(([name]) => name === "upsert" || name === "not")).toBe(false);
   });
 });

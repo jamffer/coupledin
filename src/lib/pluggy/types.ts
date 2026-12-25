@@ -131,10 +131,15 @@ export interface PluggyItemStore {
   upsertItem(row: PluggyItemRow): Promise<void>;
   deleteItem(itemId: string): Promise<void>;
   /** Conexões já guardadas do casal e quando os dados foram lidos pela última vez. */
-  listCoupleItems(coupleId: string): Promise<{ item_id: string; data_synced_at: string | null }[]>;
-  /** Grava as contas do item e apaga as que o banco não devolve mais. */
+  listCoupleItems(
+    coupleId: string,
+  ): Promise<{ item_id: string; data_synced_at: string | null; connector_name: string | null }[]>;
+  /** Grava as contas do item e apaga as que o banco não devolve mais. Lista vazia: não mexe. */
   replaceAccounts(ref: ItemRef, rows: PluggyAccountRow[]): Promise<void>;
-  /** Grava os investimentos do item e apaga os que o banco não devolve mais. */
+  /**
+   * Grava os investimentos do item e apaga os que o banco não devolve mais. Só é chamado depois
+   * de uma leitura bem-sucedida: lista vazia quer dizer tudo resgatado, e apaga os do item.
+   */
   replaceInvestments(ref: ItemRef, rows: PluggyInvestmentRow[]): Promise<void>;
   markDataSynced(itemId: string, at: string): Promise<void>;
 }
