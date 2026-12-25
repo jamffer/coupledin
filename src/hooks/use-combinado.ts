@@ -94,7 +94,14 @@ export function useCombinado(month: string) {
           plan,
           result,
           entries: clean.entries,
-          review: [...converted.review, ...clean.review],
+          // Só o que pesa neste mês (a busca traz meses vizinhos); mês ilegível entra, para não sumir.
+          review: [
+            ...converted.review.filter((id) => {
+              const m = converted.reviewMonths[id];
+              return m === null || m === month;
+            }),
+            ...clean.review.filter((id) => converted.entries.find((e) => e.id === id)?.month === month),
+          ],
           descriptions,
         },
       };

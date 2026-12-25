@@ -34,16 +34,22 @@ const DATE = /^\d{4}-\d{2}-\d{2}/;
 export function transactionsToEntries(
   rows: readonly TransactionRow[],
   cards: readonly CardRow[],
-): { entries: Entry[]; review: string[] } {
+): { entries: Entry[]; review: string[]; reviewMonths: Record<string, string | null> } {
   const cardById = new Map(cards.map((c) => [c.id, c]));
   const entries: Entry[] = [];
   const review: string[] = [];
+  const reviewMonths: Record<string, string | null> = {};
   for (const row of rows) {
     const entry = toEntry(row, cardById);
-    if (entry) entries.push(entry);
-    else review.push(row.id);
+    if (entry) {
+      entries.push(entry);
+      continue;
+    }
+    review.push(row.id);
+    // Mês em que pesaria, para o aviso "Revisar" contar só o mês mostrado. Nulo se ilegível.
+    reviewMonths[row.id] = DATE.test(row.date ?? "") ? entryMonth(row, cardById, row.date.slice(0, 10)) : null;
   }
-  return { entries, review };
+  return { entries, review, reviewMonths };
 }
 
 function toEntry(row: TransactionRow, cards: Map<string, CardRow>): Entry | null {

@@ -130,6 +130,19 @@ describe("useCombinado", () => {
     expect(result.current.data?.descriptions.t1).toBe("Mercado");
   });
 
+  it("Revisar conta só o que pesa no mês mostrado", async () => {
+    mocks.tables.transactions = [
+      tx({ id: "t1", part: null }),
+      tx({ id: "nov", part: null, date: "2026-11-10", billing_date: "2026-11-01" }),
+      tx({ id: "jan", part: "personal", owner_id: "ex", date: "2027-01-03", billing_date: "2027-01-01" }),
+      tx({ id: "ruim", part: null, date: "" }),
+    ];
+    const { result } = setup();
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    // Sem data legível não dá para saber o mês: entra, para não sumir.
+    expect(result.current.data?.review).toEqual(["t1", "ruim"]);
+  });
+
   it("sem plano no mês: estado no_plan, sem número", async () => {
     mocks.rpc.mockResolvedValue({ data: [], error: null });
     const { result } = setup();

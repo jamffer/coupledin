@@ -69,6 +69,19 @@ describe("transactionsToEntries", () => {
     expect(review).toEqual(["t1"]);
   });
 
+  it("diz o mês de cada item de Revisar quando dá para saber", () => {
+    const card = { id: "k1", closing_day: 25, due_day: 5 };
+    const { reviewMonths } = transactionsToEntries(
+      [
+        { ...base, part: null },
+        { ...base, id: "t2", part: null, card_id: "k1", type: "Crédito" },
+        { ...base, id: "t3", date: "" },
+      ],
+      [card],
+    );
+    expect(reviewMonths).toEqual({ t1: "2026-12", t2: "2027-01", t3: null });
+  });
+
   it("valor inválido vai para Revisar e não derruba a tela", () => {
     const { entries, review } = transactionsToEntries(
       [{ ...base, amount: Number.NaN }, { ...base, id: "t2", date: "" }],
