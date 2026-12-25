@@ -5,6 +5,7 @@ import { requireRows } from "@/lib/db-result";
 import { toast } from "sonner";
 import { z } from "zod";
 import { format } from "date-fns";
+import { toISODate } from "@/lib/dates";
 import { useEffect } from "react";
 import { Database } from "@/integrations/supabase/types";
 
@@ -188,7 +189,7 @@ export function useCreateGoal() {
           title: goalValues.title,
           target_amount: goalValues.target_amount,
           saved_amount: goalValues.saved_amount || 0,
-          deadline: goalValues.deadline ? goalValues.deadline.toISOString().split("T")[0] : null,
+          deadline: goalValues.deadline ? toISODate(goalValues.deadline) : null,
           image_url: goalValues.image_url || null,
         })
         .select()
@@ -261,7 +262,7 @@ export function useUpdateGoal() {
           target_amount: goalValues.target_amount,
           // Só quando editado: reenviar o valor antigo apagaria aportes do parceiro.
           ...(goalValues.saved_amount !== undefined && { saved_amount: goalValues.saved_amount }),
-          deadline: goalValues.deadline ? goalValues.deadline.toISOString().split("T")[0] : null,
+          deadline: goalValues.deadline ? toISODate(goalValues.deadline) : null,
           image_url: goalValues.image_url || null,
         })
         .eq("id", id)

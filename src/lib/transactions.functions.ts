@@ -3,6 +3,7 @@ import { generateText } from "ai";
 import { z } from "zod";
 import { createGeminiProvider } from "./ai-gateway.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { addDaysISO, todayISO } from "@/lib/dates";
 
 const InputSchema = z.object({
   text: z.string().min(3).max(500),
@@ -34,7 +35,7 @@ export const parseTransactionFromText = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => InputSchema.parse(input))
   .handler(async ({ data }): Promise<ParsedTransaction> => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
 
     // Cria o provider Gemini — lança erro claro se a chave estiver ausente
     const gemini = createGeminiProvider();
@@ -60,7 +61,7 @@ Regras:
 - "recebi" / "salário" / "freela" / "rendimento" → "Entrada"
 - Use "user" para a pessoa logada e "partner" para o parceiro. Se não disser quem pagou, use "user"
 - Padrão de divisão: "Conjunta 50/50"; "Individual" se claramente pessoal; "Proporcional" se mencionado
-- "hoje" → ${today}; "ontem" → ${new Date(Date.now() - 86400000).toISOString().slice(0, 10)}; senão → ${today}
+- "hoje" → ${today}; "ontem" → ${addDaysISO(today, -1)}; senão → ${today}
 - Retorne SOMENTE o JSON, sem nenhum texto antes ou depois.`,
         prompt: data.text,
       });

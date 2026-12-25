@@ -85,7 +85,7 @@ import { TransactionModal } from "@/components/transaction-modal";
 import { useActiveMonths } from "@/hooks/use-active-months";
 import { format, isSameMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { parseLocalDate } from "@/lib/dates";
+import { formatDateBR, parseLocalDate } from "@/lib/dates";
 
 export const Route = createFileRoute("/transacoes")({
   head: () => ({
@@ -583,7 +583,7 @@ function TransactionsPage() {
                           transition={{ duration: 0.2 }}
                           className="group border-b border-muted/20 hover:bg-accent/30 transition-colors"
                         >
-                          <TableCell className="py-5 pl-8 text-sm font-medium text-muted-foreground">{tx.date}</TableCell>
+                          <TableCell className="py-5 pl-8 text-sm font-medium text-muted-foreground">{formatDateBR(tx.date)}</TableCell>
                           <TableCell className="py-5">
                             <p className="font-bold text-foreground">{tx.description}</p>
                           </TableCell>
@@ -678,7 +678,7 @@ function TransactionsPage() {
                             </div>
                             <div>
                               <p className="text-sm font-bold">{tx.description}</p>
-                              <p className="text-[10px] text-muted-foreground">{tx.date} ⬢ {tx.type}</p>
+                              <p className="text-[10px] text-muted-foreground">{formatDateBR(tx.date)} • {tx.type}</p>
                             </div>
                           </div>
                           <div className="flex flex-col items-end">
@@ -834,7 +834,7 @@ function TransactionsPage() {
                     <SelectContent className="apple-card">
                       {cards.map((card: any) => (
                         <SelectItem key={card.id} value={card.id}>
-                          {card.name} (⬢⬢⬢⬢ {card.last_four})
+                          {card.name} (•••• {card.last_four})
                         </SelectItem>
                       ))}
                     </SelectContent>

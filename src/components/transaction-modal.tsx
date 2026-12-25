@@ -37,7 +37,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { calculateBillingMonth } from "@/lib/billing-engine";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
-import { parseLocalDate } from "@/lib/dates";
+import { parseLocalDate, todayISO } from "@/lib/dates";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 
 
@@ -107,7 +107,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       description: "",
       notes: "",
       amount: 0,
-      date: new Date().toISOString().split("T")[0],
+      date: todayISO(),
       category: "Outros",
       responsible: profile?.id || "",
       division: "Conjunta 50/50",
@@ -141,7 +141,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
           description: "",
           notes: "",
           amount: 0,
-          date: new Date().toISOString().split("T")[0],
+          date: todayISO(),
           category: "Outros",
           responsible: profile?.id || "",
           division: "Conjunta 50/50",

@@ -22,6 +22,7 @@ import { ConsolidatedAsset } from "@/hooks/use-investment-portfolio";
 import { Database } from "@/integrations/supabase/types";
 import { getInvestmentBehaviorOption } from "@/lib/investment-behavior";
 import { cn, formatCurrency } from "@/lib/utils";
+import { parseLocalDate } from "@/lib/dates";
 
 type RawInvestment = Database["public"]["Tables"]["investments"]["Row"];
 
@@ -34,14 +35,14 @@ interface AssetDetailsProps {
 
 function buildPriceEvolution(asset: ConsolidatedAsset) {
   const sortedHistory = [...asset.history].sort((a, b) => {
-    const first = new Date(a.purchase_date || a.created_at).getTime();
-    const second = new Date(b.purchase_date || b.created_at).getTime();
+    const first = parseLocalDate(a.purchase_date || a.created_at).getTime();
+    const second = parseLocalDate(b.purchase_date || b.created_at).getTime();
     return first - second;
   });
 
   return [
     ...sortedHistory.map((investment, index) => {
-      const date = new Date(investment.purchase_date || investment.created_at);
+      const date = parseLocalDate(investment.purchase_date || investment.created_at);
 
       return {
         date: date.toLocaleDateString("pt-BR", {
@@ -68,7 +69,7 @@ export function AssetDetails({ asset, portfolioTotal, onEdit, onDelete }: AssetD
   const evolution = buildPriceEvolution(asset);
   const behavior = getInvestmentBehaviorOption(asset.investment_behavior);
   const firstInvestmentDate = asset.history.reduce<Date | null>((oldestDate, investment) => {
-    const investmentDate = new Date(investment.purchase_date || investment.created_at);
+    const investmentDate = parseLocalDate(investment.purchase_date || investment.created_at);
     return !oldestDate || investmentDate < oldestDate ? investmentDate : oldestDate;
   }, null);
   const periodLabel = firstInvestmentDate
@@ -298,7 +299,7 @@ export function AssetDetails({ asset, portfolioTotal, onEdit, onDelete }: AssetD
           >
             <div>
               <p className="text-sm font-bold">
-                {new Date(investment.purchase_date || investment.created_at).toLocaleDateString(
+                {parseLocalDate(investment.purchase_date || investment.created_at).toLocaleDateString(
                   "pt-BR",
                 )}
               </p>

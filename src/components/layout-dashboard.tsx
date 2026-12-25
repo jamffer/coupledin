@@ -504,7 +504,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             <div className="flex flex-col items-center gap-6 py-8 px-4">
               <div className="w-full flex items-center gap-3 bg-white dark:bg-black/40 p-2 pl-6 rounded-2xl border border-primary/20 shadow-inner group">
                 <span className="flex-1 text-2xl font-black font-mono tracking-widest text-primary uppercase text-center">
-                  {inviteCode || "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"}
+                  {inviteCode || "••••••••"}
                 </span>
                 <Button 
                   variant="ghost" 

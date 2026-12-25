@@ -39,6 +39,7 @@ import {
   INVESTMENT_BEHAVIOR_OPTIONS,
 } from "@/lib/investment-behavior";
 import { addLotToPortfolio, type InvestmentLot } from "@/lib/portfolio";
+import { todayISO } from "@/lib/dates";
 
 const investmentBehaviorSchema = z.enum([
   "DISTRIBUTES_INCOME",
@@ -80,7 +81,7 @@ export function NewAssetModal({ isOpen, onClose }: NewAssetModalProps) {
       ticker: "",
       quantity: 1,
       average_price: 0,
-      purchase_date: new Date().toISOString().split("T")[0],
+      purchase_date: todayISO(),
       custom_rate: 0,
     },
   });

@@ -30,8 +30,9 @@ import { goalSavedAmount } from "@/lib/goal-saved";
 import { ConsolidatedAsset, useInvestmentPortfolio } from "@/hooks/use-investment-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
 import confetti from "canvas-confetti";
-import { differenceInDays, format, isValid } from "date-fns";
+import { differenceInCalendarDays, format, isValid } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { parseLocalDate } from "@/lib/dates";
 
 export const Route = createFileRoute("/metas")({
   head: () => ({
@@ -109,10 +110,10 @@ function getGoalAccent(goal: Goal, index = 0) {
 function getDeadlineText(goal: Goal) {
   if (!goal.deadline) return "Sem prazo";
 
-  const deadlineDate = new Date(goal.deadline);
+  const deadlineDate = parseLocalDate(goal.deadline);
   if (!isValid(deadlineDate)) return "Data inválida";
 
-  const daysLeft = differenceInDays(deadlineDate, new Date());
+  const daysLeft = differenceInCalendarDays(deadlineDate, new Date());
   if (daysLeft < 0) return `Atrasada há ${Math.abs(daysLeft)} dias`;
   if (daysLeft === 0) return "Termina hoje";
 

@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { parseLocalDate } from "@/lib/dates";
 import { GoalInvestmentSelector } from "@/components/investments/goal-investment-selector";
 
 interface EditGoalModalProps {
@@ -71,8 +72,8 @@ export function EditGoalModal({ goal, isOpen, onClose }: EditGoalModalProps) {
         saved_amount: goal.saved_amount || 0,
         image_url: goal.image_url,
         deadline:
-          goal.deadline && !isNaN(new Date(goal.deadline).getTime())
-            ? new Date(goal.deadline)
+          goal.deadline && !isNaN(parseLocalDate(goal.deadline).getTime())
+            ? parseLocalDate(goal.deadline)
             : null,
         investment_ids: goal.linked_investments?.map((investment) => investment.id) || [],
       });
