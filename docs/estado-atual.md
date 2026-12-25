@@ -65,16 +65,47 @@ Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Task
 - [x] Aceitar um plano que começa no mês atual copia rendas (em reais) e divisão para `couples.settings`;
   "Meio a meio" e "Mesma sobra" viram `fixed`. Plano de mês futuro não mexe no acerto de agora
   (decisão do CEO, 25/12). Migração `20261227200000`.
-- Testes: 447 do app e 8 roteiros de permissão do banco, todos passando no Postgres local.
-  `npx tsc --noEmit` continua com os 41 erros antigos. `npx vite build` funciona.
-- Riscos conhecidos: o gatilho que deriva a parte numa edição pode sobrescrever uma parte escolhida à
-  mão; `activeSince` usa o mês de início do plano, não a data do aceite; sem `created_by`, a ordem das
-  pessoas (e o centavo do arredondamento) segue o id; cartão sem fechamento/vencimento conta pelo mês
-  da fatura; aportes de quem saiu do casal são ignorados.
+- [x] Ressalvas do QA no PR #10 (`revisao-qa-pr10-combinado.md`) e auditoria do Financeiro
+  (`auditoria-financeiro-o-combinado.md`), 25/12:
+  - R1: o gatilho mantém a parte e o dono escolhidos à mão numa edição, se ainda forem válidos
+    (`20261227210000`).
+  - R2 / D3: `activeSince` usa a data do aceite (`accepted_at`) no fuso de Brasília.
+  - R3: a edição de lançamento avisa quando nada foi salvo (sem falso "salvo") e não zera
+    `is_recurring`; o chip "itens para revisar" leva a `/revisar`, que lista os lançamentos sem parte
+    com o botão "Classificar".
+  - R4: sem `created_by`, a primeira pessoa é quem entrou primeiro no casal (desempate pelo id), como
+    no banco. Proposta para "Este mês" avisa que substitui o plano já aceito para o mês seguinte.
+  - D1: opção "Não é gasto" (fatura, Pix ao par, aplicação) com parte `neutral`. D2: editar uma
+    parcela não muda o mês dela. D5: parcelas em centavos (R22). D6: a edição abre com a parte salva
+    (meta, não é gasto, parcelado) e, sem parte, obriga a escolher.
+  - D4: o acerto antigo de Relatórios aparece como "Valor provisório" com a chave ligada.
+  - D7 (fora, precisa do fundador): só quem criou o lançamento consegue editá-lo (RLS). Em `/revisar`
+    o par vê "só quem lançou pode classificar". Deixar o par classificar exige mudar política RLS ou
+    criar uma função no banco.
+- Testes: 483 do app e 9 roteiros de permissão do banco, todos passando no Postgres local.
+  `npx tsc --noEmit` continua com os 41 erros antigos.
+- Riscos conhecidos: cartão sem fechamento/vencimento conta pelo mês da fatura; aportes de quem saiu
+  do casal são ignorados; "Reembolso" sem parte aparece em `/revisar` mas o modal não classifica
+  Entradas; "Não é gasto" aparece como "Individual" nas telas antigas.
+
+### Ordem das migrations para o banco real
+A `main` já tem até `20261227135000` (PR #9 integrado). As demais, nesta ordem, sem renumerar:
+
+| Ordem | Migration | PR |
+|---|---|---|
+| 1 | `20261227136000_import_fechamento_mes_curto` | #11 |
+| 2 | `20261227140000_transaction_owner_rules` | #10 |
+| 3 | `20261227150000_transaction_derive_part` | #10 |
+| 4 | `20261227200000_accept_plan_copia_settings` | #10 |
+| 5 | `20261227210000_derive_part_respeita_edicao` | #10 |
+| 6 | `20261228110000_pluggy_items` | #7 |
+
+Banco antes de ligar as chaves (`VITE_ENABLE_COMBINADO`, `VITE_ENABLE_OPEN_FINANCE`). Rodar
+`backfill_transaction_parts()` depois da 3.
 - Risco: um plano aceito para o mês seguinte só chega a `couples.settings` quando alguém aceitar outro
   plano no mês dele; até lá o acerto antigo usa os valores anteriores.
-- **Banco real:** as migrações `20261227110000` a `20261227150000` e `20261227200000` **não** foram
-  aplicadas por mim. Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações
+- **Banco real:** as migrações `20261227140000`, `20261227150000`, `20261227200000` e
+  `20261227210000` **não** foram aplicadas por mim. Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações
   ao entrar na `main`.
-- Nenhum PR novo foi aberto e nada foi para a `main`. Próximo: terminar a Task 5 (lista acima),
+- PR #10 aberto, sem merge. Próximo: ajustes do Designer, terminar a Task 5 (lista acima),
   Task 1b (cores), teste pela tela com duas contas de teste e Task 6 (publicação, com o fundador).
