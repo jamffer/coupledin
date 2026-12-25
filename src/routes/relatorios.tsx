@@ -59,6 +59,11 @@ import { useSettlements } from "@/hooks/use-settlements";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { parseLocalDate } from "@/lib/dates";
+import {
+  isExpenseTransaction,
+  isIncomeTransaction,
+  monthlyReportMetrics,
+} from "@/lib/report-metrics";
 import { computeSettlement, resolveIncomes, resolveSettlementShare } from "@/lib/settlement";
 
 export const Route = createFileRoute("/relatorios")({
@@ -102,23 +107,6 @@ const CATEGORY_CHART_COLORS = [
   "#14b8a6",
   "#64748b",
 ];
-
-function isIncomeTransaction(transaction: Transaction) {
-  return (
-    transaction.type === "Entrada" || transaction.type === "INCOME" || (transaction.amount || 0) > 0
-  );
-}
-
-function isExpenseTransaction(transaction: Transaction) {
-  return (
-    transaction.type === "Saída" ||
-    transaction.type === "Débito" ||
-    transaction.type === "Crédito" ||
-    transaction.type === "EXPENSE" ||
-    transaction.type === "expense" ||
-    (transaction.amount || 0) < 0
-  );
-}
 
 function isInCategoryPeriod(dateValue: string, period: CategoryChartPeriod) {
   const date = parseLocalDate(dateValue);
@@ -384,39 +372,17 @@ function RelatoriosPage() {
     [categoryChartData],
   );
 
-  const categoryTotals = useMemo(() => {
-    const totals: Record<string, number> = {};
-    const expensesOnly = transactions.filter((t) => (t.amount || 0) < 0);
-    expensesOnly.forEach((t) => {
-      totals[t.category] = (totals[t.category] || 0) + Math.abs(t.amount || 0);
-    });
-    return Object.entries(totals)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 4);
-  }, [transactions]);
-
-  const totalExpensesAmount = useMemo(() => {
-    return transactions
-      .filter((t) => (t.amount || 0) < 0 || t.type === "EXPENSE")
-      .reduce((acc, t) => acc + Math.abs(t.amount || 0), 0);
-  }, [transactions]);
-
-  const savingsRate = useMemo(() => {
-    const actualIncome = transactions
-      .filter((t) => t.type === "INCOME" || (t.amount || 0) > 0)
-      .reduce((acc, t) => acc + (t.amount || 0), 0);
-    const baseIncome = (incomeUser || 0) + (incomePartner || 0);
-    const incomeToUse = actualIncome > 0 ? actualIncome : baseIncome;
-
-    if (incomeToUse <= 0) return 0;
-    const saved = incomeToUse - totalExpensesAmount;
-    return Math.max(0, (saved / incomeToUse) * 100);
-  }, [totalExpensesAmount, transactions, incomeUser, incomePartner]);
-
-  const mostExpensiveCategory = useMemo(() => {
-    if (categoryTotals.length === 0) return { name: "N/A", amount: 0 };
-    return { name: categoryTotals[0][0], amount: categoryTotals[0][1] };
-  }, [categoryTotals]);
+  // Métricas do mês atual: gastos e renda do mesmo mês (item 11 da varredura).
+  const {
+    categoryTotals,
+    totalExpenses: totalExpensesAmount,
+    savingsRate,
+    mostExpensive: mostExpensiveCategory,
+  } = useMemo(
+    () =>
+      monthlyReportMetrics(transactions, new Date(), (incomeUser || 0) + (incomePartner || 0)),
+    [transactions, incomeUser, incomePartner],
+  );
 
   return (
     <DashboardLayout>
