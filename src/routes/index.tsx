@@ -50,6 +50,7 @@ import { PeriodPills } from "@/components/ui/period-pills";
 import { SmoothLineChart } from "@/components/ui/smooth-line-chart";
 import { DonutChart } from "@/components/ui/donut-chart";
 import { StatTile } from "@/components/ui/stat-tile";
+import { FitNumber } from "@/components/ui/fit-number";
 import { balanceSeries, expensesByCategory } from "@/lib/home-charts";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFinanceStore, CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
@@ -506,41 +507,41 @@ function Dashboard() {
         </motion.div>
 
         {/* Saldo em destaque com a linha do saldo no fim de cada mês; ao lado, os números do mês. */}
-        <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3 [&>*]:min-w-0">
           <motion.section
             variants={itemVariants}
             aria-labelledby="saldo-titulo"
-            className="surface-raised p-5 md:p-7 lg:col-span-2"
+            className="surface-raised min-w-0 p-5 md:p-7 lg:col-span-2"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 id="saldo-titulo" className="text-eyebrow uppercase text-muted-foreground">
-                  Saldo total
-                </h2>
-                <p className="mt-2 text-display tabular-nums">{formatCurrency(totals.balance)}</p>
-                {balanceDelta !== null && (
-                  <p
-                    className={cn(
-                      "mt-2 inline-flex items-center gap-1 text-sm font-medium tabular-nums",
-                      balanceDelta >= 0 ? "text-success" : "text-destructive",
-                    )}
-                  >
-                    {balanceDelta >= 0 ? <ArrowUpRight size={16} aria-hidden /> : <ArrowDownRight size={16} aria-hidden />}
-                    {balanceDelta >= 0 ? "+" : "−"}
-                    {formatCurrency(Math.abs(balanceDelta))}
-                    <span className="font-normal text-muted-foreground">desde o fim de {balancePoints[0].label}</span>
-                  </p>
-                )}
-              </div>
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="saldo-titulo" className="text-eyebrow uppercase text-muted-foreground">
+                Saldo total
+              </h2>
               <Button
                 variant="ghost"
                 size="sm"
-                className="shrink-0 text-muted-foreground"
+                className="-mr-2 shrink-0 text-muted-foreground"
                 onClick={() => setActiveSheet("balance")}
               >
                 Detalhes
               </Button>
             </div>
+            <FitNumber value={formatCurrency(totals.balance)} maxRem={2.75} className="mt-1 font-bold leading-[1.05] tracking-[-0.035em]" />
+            {balanceDelta !== null && (
+              <p
+                className={cn(
+                  "mt-2 flex flex-wrap items-center gap-x-1 text-sm font-medium tabular-nums",
+                  balanceDelta >= 0 ? "text-success" : "text-destructive",
+                )}
+              >
+                {balanceDelta >= 0 ? <ArrowUpRight size={16} aria-hidden /> : <ArrowDownRight size={16} aria-hidden />}
+                <span className="whitespace-nowrap">
+                  {balanceDelta >= 0 ? "+" : "−"}
+                  {formatCurrency(Math.abs(balanceDelta))}
+                </span>
+                <span className="font-normal text-muted-foreground">desde o fim de {balancePoints[0].label}</span>
+              </p>
+            )}
             <div className="mt-6">
               {hasChartData ? (
                 <SmoothLineChart
@@ -593,7 +594,7 @@ function Dashboard() {
           </motion.div>
         </div>
 
-        <div className="grid gap-4 md:gap-6 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-5 [&>*]:min-w-0">
           {/* Gastos por categoria (mesmos tipos dos Débitos). */}
           <motion.section
             variants={itemVariants}

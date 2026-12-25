@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
+import { FitNumber } from "@/components/ui/fit-number";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -27,11 +28,11 @@ export function StatTile({ icon: Icon, label, value, hint, tone = "neutral", onC
         <Icon size={18} />
       </span>
       <span className="mt-4 block text-sm text-muted-foreground">{label}</span>
-      <span className="mt-1 block truncate text-xl font-bold tracking-tight tabular-nums md:text-2xl">{value}</span>
+      <FitNumber value={value} maxRem={1.5} className="mt-1 font-bold tracking-tight" />
       {hint && <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>}
     </>
   );
-  const base = cn("surface-card block min-h-11 w-full p-4 text-left md:p-5", className);
+  const base = cn("surface-card block min-h-11 w-full min-w-0 p-4 text-left md:p-5", className);
   if (!onClick) return <div className={base}>{content}</div>;
   return (
     <button

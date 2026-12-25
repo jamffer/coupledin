@@ -13,6 +13,7 @@ import { PartExplainDrawer, type ExplainPart } from "@/components/combinado/part
 import { useCombinado, type CombinadoData } from "@/hooks/use-combinado";
 import { useProfile } from "@/hooks/use-profile";
 import { addMonths, monthInSaoPaulo, type Cents } from "@/lib/combinado";
+import { FitNumber } from "@/components/ui/fit-number";
 import { formatCurrency } from "@/lib/utils";
 
 const MONTHS = [
@@ -128,7 +129,7 @@ function ReadyState({
         <h2 id="livre-titulo" className="text-eyebrow uppercase text-muted-foreground">
           Livre neste mês
         </h2>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
           {plan.people.map((id) => (
             <FreeCard
               key={id}
@@ -208,12 +209,12 @@ function ReadyState({
         >
           <span className="font-medium">Futuro</span>
           {result.parts.future.contributed >= result.parts.future.planned && result.parts.future.planned > 0 ? (
-            <span className="block text-right tabular-nums">
+            <span className="ml-auto block text-right tabular-nums">
               <span className="block font-bold">{money(result.parts.future.contributed)} aportados</span>
               <span className="block text-xs text-muted-foreground">Combinado do mês concluído</span>
             </span>
           ) : (
-            <span className="block text-right tabular-nums">
+            <span className="ml-auto block text-right tabular-nums">
               <span className="block font-bold">{money(result.parts.future.planned)} combinados</span>
               <span className="block text-xs text-muted-foreground">
                 {money(result.parts.future.contributed)} já aportados neste mês
@@ -329,15 +330,11 @@ function FreeCard({
         <span>Livre de {name}</span>
         {isMe && <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-foreground">Você</span>}
       </p>
-      <p
-        className={
-          negative
-            ? "text-4xl font-bold tracking-tight tabular-nums text-destructive md:text-display"
-            : "text-4xl font-bold tracking-tight tabular-nums md:text-display"
-        }
-      >
-        {money(free.freeNow)}
-      </p>
+      <FitNumber
+        value={money(free.freeNow)}
+        maxRem={2.75}
+        className={negative ? "font-bold tracking-tight text-destructive" : "font-bold tracking-tight"}
+      />
       {!negative && free.planFree > 0 && (
         <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
           <div className="h-full rounded-full bg-brand" style={{ width: `${remaining * 100}%` }} />
@@ -399,7 +396,7 @@ function PartRow({
       }
     >
       <span className="font-medium">{title}</span>
-      <span className="block text-right tabular-nums">
+      <span className="ml-auto block text-right tabular-nums">
         {overrun > 0 ? (
           <span className="inline-flex items-center gap-1 font-bold">
             <AlertTriangle size={14} aria-hidden /> Passou {money(overrun)}
@@ -420,7 +417,7 @@ function LoadingState() {
   return (
     <div aria-busy="true" className="space-y-4">
       <span className="sr-only">Carregando o combinado do mês...</span>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <div className="h-44 animate-pulse rounded-3xl bg-surface-2" />
         <div className="h-44 animate-pulse rounded-3xl bg-surface-2" />
       </div>
