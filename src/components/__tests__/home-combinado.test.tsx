@@ -1,0 +1,186 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { HomeCombinado } from "@/components/combinado/home-combinado";
+import { computeFreeNow, type Entry, type Plan } from "@/lib/combinado";
+
+const mocks = vi.hoisted(() => ({
+  me: "a",
+  partner: true,
+  state: { status: "ready", data: null, refetch: vi.fn() } as {
+    status: string;
+    data: unknown;
+    refetch: () => void;
+  },
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@/hooks/use-profile", () => ({
+  useProfile: () => {
+    const ana = { id: "a", display_name: "Ana", couple_id: "c1" };
+    const beto = { id: "b", display_name: "Beto", couple_id: "c1" };
+    const profile = mocks.me === "a" ? ana : beto;
+    const other = mocks.me === "a" ? beto : ana;
+    return { profile, partnerProfile: mocks.partner ? other : null };
+  },
+}));
+vi.mock("@/hooks/use-combinado", () => ({ useCombinado: () => mocks.state }));
+
+// Exemplo da especificação: Ana 6.000, Beto 4.000, proporcional; livre 2.400 / 1.600.
+const plan: Plan = {
+  people: ["a", "b"],
+  incomes: { a: 600_000, b: 400_000 },
+  fixed: 350_000,
+  daily: 150_000,
+  future: 100_000,
+  model: "proportional",
+  activeSince: "2026-12-01",
+};
+const entry = (over: Partial<Entry>): Entry => ({
+  id: "e",
+  amount: 0,
+  part: "daily",
+  month: "2026-12",
+  purchaseDate: "2026-12-05",
+  ...over,
+});
+
+function ready(entries: Entry[], review: string[] = []) {
+  const result = computeFreeNow({ plan, entries, month: "2026-12" });
+  mocks.state = { status: "ready", data: { plan, result, entries, review }, refetch: vi.fn() };
+}
+
+describe("HomeCombinado", () => {
+  beforeEach(() => {
+    // 10/12/2026 em Brasília.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T15:00:00Z") });
+    mocks.me = "a";
+    mocks.partner = true;
+    ready([entry({ id: "d1", amount: 108_000 })]);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("mostra o livre de cada um e o Dia a dia normal", () => {
+    render(<HomeCombinado />);
+    expect(screen.getByText("Livre neste mês")).toBeInTheDocument();
+    expect(screen.getByText("Livre de Ana")).toBeInTheDocument();
+    expect(screen.getByText("Você")).toBeInTheDocument();
+    expect(screen.getByText("Livre de Beto")).toBeInTheDocument();
+    expect(screen.getByText("R$ 2.400,00")).toBeInTheDocument();
+    expect(screen.getByText("de R$ 2.400,00 combinados")).toBeInTheDocument();
+    expect(screen.getByText("Restam R$ 420,00")).toBeInTheDocument();
+    expect(screen.getByText("R$ 1.080,00 usados de R$ 1.500,00")).toBeInTheDocument();
+    expect(screen.getByText("R$ 3.500,00 previstos")).toBeInTheDocument();
+    expect(screen.getByText("R$ 1.000,00 combinados")).toBeInTheDocument();
+    expect(screen.getByText("Dezembro 2026")).toBeInTheDocument();
+  });
+
+  it("Estado 6: estouro do Dia a dia já descontado nos dois cartões", () => {
+    ready([entry({ id: "d1", amount: 170_000 })]);
+    render(<HomeCombinado />);
+    expect(screen.getByText("Passou R$ 200,00")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "R$ 1.700,00 usados de R$ 1.500,00 · Já descontado do livre (−R$ 120,00 de Ana · −R$ 80,00 de Beto)",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Inclui −R$ 120,00 do estouro do Dia a dia")).toBeInTheDocument();
+    expect(screen.getByText("Inclui −R$ 80,00 do estouro do Dia a dia")).toBeInTheDocument();
+    expect(screen.getByText("R$ 2.280,00")).toBeInTheDocument();
+    expect(screen.getByText("R$ 1.520,00")).toBeInTheDocument();
+    // R14: Contas fixas abaixo do previsto não compensam nada.
+    expect(screen.queryByText(/compensado/i)).not.toBeInTheDocument();
+  });
+
+  it("Estado 5: livre negativo com sinal, selo e sem julgamento", () => {
+    ready([entry({ id: "p1", part: "personal", owner: "b", amount: 180_000 })]);
+    render(<HomeCombinado />);
+    expect(screen.getByText("−R$ 200,00")).toBeInTheDocument();
+    expect(screen.getByText("Acima do livre")).toBeInTheDocument();
+    expect(screen.getByText("Passou R$ 200,00 do livre de dezembro")).toBeInTheDocument();
+    // Pergunta aberta 1: sem a nota de janeiro nesta entrega.
+    expect(screen.queryByText(/sai do seu livre em janeiro/)).not.toBeInTheDocument();
+  });
+
+  it("os dois parceiros veem os mesmos números (R3)", () => {
+    ready([entry({ id: "d1", amount: 170_000 }), entry({ id: "p1", part: "personal", owner: "b", amount: 5_000 })]);
+    const { container, unmount } = render(<HomeCombinado />);
+    const asAna = container.textContent!.replace("Você", "");
+    unmount();
+    mocks.me = "b";
+    const { container: c2 } = render(<HomeCombinado />);
+    expect(c2.textContent!.replace("Você", "")).toBe(asAna);
+  });
+
+  it("chip de itens para revisar só aparece com itens", () => {
+    ready([], ["x", "y"]);
+    const { unmount } = render(<HomeCombinado />);
+    expect(screen.getByRole("link", { name: "2 itens para revisar" })).toHaveAttribute("href", "/revisar");
+    unmount();
+    ready([], ["x"]);
+    const { unmount: u2 } = render(<HomeCombinado />);
+    expect(screen.getByRole("link", { name: "1 item para revisar" })).toBeInTheDocument();
+    u2();
+    ready([]);
+    render(<HomeCombinado />);
+    expect(screen.queryByText(/para revisar/)).not.toBeInTheDocument();
+  });
+
+  it("faixa do mês seguinte aparece só com valor (R9)", () => {
+    ready([entry({ id: "n1", month: "2027-01", amount: 42_000 })]);
+    render(<HomeCombinado />);
+    expect(screen.getByText("R$ 420,00 já usados de janeiro")).toBeInTheDocument();
+    expect(
+      screen.getByText("Compras no cartão com vencimento em janeiro. Não entram no livre de hoje."),
+    ).toBeInTheDocument();
+  });
+
+  it("Estado 1: sem plano ensina e leva para /combinado", () => {
+    mocks.state = { status: "no_plan", data: null, refetch: vi.fn() };
+    render(<HomeCombinado />);
+    expect(screen.getByText("Combinem o mês para ver o livre de cada um")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Montar nosso combinado" })).toHaveAttribute("href", "/combinado");
+    expect(screen.queryByText("Aguardando seu parceiro entrar no espaço")).not.toBeInTheDocument();
+  });
+
+  it("Estado 1, variante: parceiro ainda não entrou", () => {
+    mocks.state = { status: "no_plan", data: null, refetch: vi.fn() };
+    mocks.partner = false;
+    render(<HomeCombinado />);
+    expect(screen.getByText("Aguardando seu parceiro entrar no espaço")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Compartilhar convite" })).toHaveAttribute("href", "/invite");
+  });
+
+  it("Estado 2: plano sem renda não mostra livre falso", () => {
+    mocks.state = { status: "no_income", data: null, refetch: vi.fn() };
+    render(<HomeCombinado />);
+    expect(screen.getByText("Falta pouco para liberar o livre de vocês")).toBeInTheDocument();
+    expect(screen.queryByText(/R\$/)).not.toBeInTheDocument();
+  });
+
+  it("Estado 3: carregando com aria-busy", () => {
+    mocks.state = { status: "loading", data: null, refetch: vi.fn() };
+    const { container } = render(<HomeCombinado />);
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.getByText("Carregando o combinado do mês...")).toBeInTheDocument();
+  });
+
+  it("Estado 4: erro com Tentar de novo", async () => {
+    const refetch = vi.fn();
+    mocks.state = { status: "error", data: null, refetch };
+    render(<HomeCombinado />);
+    expect(screen.getByText("Não conseguimos carregar o combinado deste mês")).toBeInTheDocument();
+    expect(screen.getByText("Confira sua conexão e tente de novo. Nenhum dado foi perdido.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(refetch).toHaveBeenCalled();
+  });
+});

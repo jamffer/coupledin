@@ -71,11 +71,12 @@ import { useActiveMonths } from "@/hooks/use-active-months";
 import { parseLocalDate } from "@/lib/dates";
 import { COMBINADO_ENABLED } from "@/lib/features";
 import { PendingPlanBanner } from "@/components/combinado/pending-plan-banner";
+import { HomeCombinado } from "@/components/combinado/home-combinado";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dashboard | CoupleDin" },
+      { title: COMBINADO_ENABLED ? "Início | CoupleDin" : "Dashboard | CoupleDin" },
       { name: "description", content: "Finanças do casal em um só lugar." },
     ],
   }),
@@ -458,6 +459,20 @@ function Dashboard() {
       </div>
     );
   };
+
+  // O Combinado (chave desligada em produção): a tela nova substitui os cartões contábeis e o
+  // gráfico. Com a chave desligada, nada abaixo muda.
+  if (COMBINADO_ENABLED) {
+    return (
+      <DashboardLayout>
+        <LoadingOverlay isVisible={isProcessing} message={message} progressValue={progressValue} />
+        <div className="space-y-8">
+          <PendingPlanBanner />
+          <HomeCombinado />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
