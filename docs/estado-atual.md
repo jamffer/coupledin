@@ -190,7 +190,13 @@ Detalhes, variáveis e passos para ligar: `docs/open-finance-pluggy.md`.
   e `pluggy_investments`, casal só lê, teste com outro casal), leitura no servidor quando o item está
   `UPDATED` (cadastro, webhook e botão **Atualizar**), uso pessoal grátis pelo Meu Pluggy com uma
   credencial por pessoa (`PLUGGY_PERSONAL_N_*`). Telas: contas no cartão de Configurações e seção "Do
-  banco" em Investimentos. **Não** aplicada no banco real. Próximo: transações na fila Revisar.
+  banco" em Investimentos. **Não** aplicada no banco real (PR #17).
+- 25/12/2026, lançamentos na fila Revisar (branch `claude/pluggy-lancamentos`, em cima do PR #17, sem
+  merge): migração `20261229120000_pluggy_lancamentos` (dica do banco e conta de origem na fila,
+  ligação cartão do banco ↔ cartão do app por `link_pluggy_card`, `confirm_import_items` com origem
+  `open_finance` e recusa de compra de cartão não ligado). Últimos 45 dias, só compensados, sem
+  duplicata pelo id da Pluggy. Telas: selo "Open Finance" e aviso de cartão não ligado em Revisar,
+  ligação em Cartões. **Não** aplicada no banco real. Falta: mês da fatura pelo vencimento (R9 [N]).
 
 ## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
 Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. A `main` foi juntada no
