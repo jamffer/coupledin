@@ -572,6 +572,11 @@ function MetasPage() {
 
         <ContributeToGoalModal
           goal={contributeGoal}
+          savedAmount={
+            contributeGoal
+              ? getGoalEffectiveSavedAmount(contributeGoal, portfolioInvestments)
+              : undefined
+          }
           isOpen={!!contributeGoal}
           onClose={() => setContributeGoal(null)}
         />
