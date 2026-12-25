@@ -127,6 +127,7 @@ describe("useCombinado", () => {
     expect(result.current.data?.result).toEqual(expected);
     expect(result.current.data?.review).toEqual(["t3", "t4"]);
     expect(result.current.data?.plan.people).toEqual(["a", "b"]);
+    expect(result.current.data?.descriptions.t1).toBe("Mercado");
   });
 
   it("sem plano no mês: estado no_plan, sem número", async () => {

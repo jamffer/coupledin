@@ -27,6 +27,8 @@ export type CombinadoData = {
   entries: Entry[];
   /** Ids que vão para "Revisar": sem parte, ilegíveis ou pessoais de quem saiu do casal. */
   review: string[];
+  /** Descrição de cada lançamento, por id (lista do "De onde veio"). */
+  descriptions: Record<string, string>;
 };
 
 export type CombinadoStatus = "disabled" | "loading" | "error" | "no_plan" | "no_income" | "ready";
@@ -76,7 +78,9 @@ export function useCombinado(month: string) {
       const plan = planFromRow(row, creatorId);
       if (computePlan(plan).status === "no_income") return { status: "no_income", data: null };
 
-      const converted = transactionsToEntries((txs.data ?? []) as TransactionRow[], (cards.data ?? []) as CardRow[]);
+      const rows = (txs.data ?? []) as TransactionRow[];
+      const descriptions = Object.fromEntries(rows.map((r) => [r.id, r.description]));
+      const converted = transactionsToEntries(rows, (cards.data ?? []) as CardRow[]);
       const clean = sanitizeEntries(converted.entries, plan.people);
       const result = computeFreeNow({
         plan,
@@ -86,7 +90,13 @@ export function useCombinado(month: string) {
       });
       return {
         status: "ready",
-        data: { plan, result, entries: clean.entries, review: [...converted.review, ...clean.review] },
+        data: {
+          plan,
+          result,
+          entries: clean.entries,
+          review: [...converted.review, ...clean.review],
+          descriptions,
+        },
       };
     },
   });

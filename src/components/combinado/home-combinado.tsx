@@ -7,6 +7,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ExplainNumberDrawer } from "@/components/combinado/explain-number-drawer";
 import { useCombinado, type CombinadoData } from "@/hooks/use-combinado";
 import { useProfile } from "@/hooks/use-profile";
 import { addMonths, monthInSaoPaulo, type Cents } from "@/lib/combinado";
@@ -96,15 +97,32 @@ function ReadyState({
   const { plan, result } = data;
   const [p0, p1] = plan.people;
   const next = result.nextInvoiceUsed;
+  const [explain, setExplain] = useState<string | null>(null);
   return (
     <>
+      <ExplainNumberDrawer
+        person={explain}
+        onClose={() => setExplain(null)}
+        data={data}
+        month={month}
+        monthLabel={monthLabel}
+        monthName={monthName}
+        nameOf={nameOf}
+      />
       <section aria-labelledby="livre-titulo" className="space-y-3">
         <h2 id="livre-titulo" className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
           Livre neste mês
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {plan.people.map((id) => (
-            <FreeCard key={id} name={nameOf(id)} isMe={id === meId} free={result.perPerson[id]} month={month} />
+            <FreeCard
+              key={id}
+              name={nameOf(id)}
+              isMe={id === meId}
+              free={result.perPerson[id]}
+              month={month}
+              onExplain={() => setExplain(id)}
+            />
           ))}
         </div>
       </section>
@@ -183,11 +201,13 @@ function FreeCard({
   isMe,
   free,
   month,
+  onExplain,
 }: {
   name: string;
   isMe: boolean;
   free: CombinadoData["result"]["perPerson"][string];
   month: string;
+  onExplain: () => void;
 }) {
   const negative = free.freeNow < 0;
   return (
@@ -227,6 +247,9 @@ function FreeCard({
           Inclui {minus(free.overrunShare.fixed)} do estouro das Contas fixas
         </p>
       )}
+      <Button variant="link" className="min-h-11 px-0" onClick={onExplain}>
+        Ver de onde veio
+      </Button>
     </article>
   );
 }

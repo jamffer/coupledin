@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -52,10 +52,16 @@ const entry = (over: Partial<Entry>): Entry => ({
   ...over,
 });
 
-function ready(entries: Entry[], review: string[] = []) {
+function ready(entries: Entry[], review: string[] = [], descriptions: Record<string, string> = {}) {
   const result = computeFreeNow({ plan, entries, month: "2026-12" });
-  mocks.state = { status: "ready", data: { plan, result, entries, review }, refetch: vi.fn() };
+  mocks.state = { status: "ready", data: { plan, result, entries, review, descriptions }, refetch: vi.fn() };
 }
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
 
 describe("HomeCombinado", () => {
   beforeEach(() => {
@@ -142,6 +148,46 @@ describe("HomeCombinado", () => {
     expect(
       screen.getByText("Compras no cartão com vencimento em janeiro. Não entram no livre de hoje."),
     ).toBeInTheDocument();
+  });
+
+  it("De onde veio: as linhas somam o livre do cartão (E3) e listam os gastos pessoais", async () => {
+    ready(
+      [
+        entry({ id: "d1", amount: 170_000 }),
+        entry({ id: "p1", part: "personal", owner: "a", payer: "b", amount: 104_000, purchaseDate: "2026-12-08" }),
+      ],
+      [],
+      { p1: "Tênis" },
+    );
+    render(<HomeCombinado />);
+    expect(screen.getByText("R$ 1.240,00")).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: "Ver de onde veio" })[0]);
+    const panel = await screen.findByRole("dialog");
+    const scoped = (text: string) => expect(within(panel).getByText(text)).toBeInTheDocument();
+    scoped("De onde veio o livre de Ana");
+    scoped("Dezembro 2026 · Os dois veem os mesmos valores");
+    scoped("Livre combinado no plano");
+    scoped("R$ 2.400,00");
+    scoped("Parte de Ana no estouro do Dia a dia");
+    scoped("− R$ 120,00");
+    scoped("Gastos pessoais de Ana em dezembro");
+    scoped("− R$ 1.040,00");
+    scoped("Livre agora");
+    scoped("R$ 1.240,00");
+    scoped("Gastos pessoais neste mês");
+    scoped("Tênis");
+    scoped("Pago por Beto");
+    // Linhas com zero não aparecem.
+    expect(within(panel).queryByText(/Contas fixas/)).not.toBeInTheDocument();
+    expect(within(panel).queryByText(/Excesso trazido/)).not.toBeInTheDocument();
+  });
+
+  it("De onde veio sem gasto pessoal mostra o estado vazio", async () => {
+    render(<HomeCombinado />);
+    await userEvent.click(screen.getAllByRole("button", { name: "Ver de onde veio" })[1]);
+    const panel = await screen.findByRole("dialog");
+    expect(within(panel).getByText("De onde veio o livre de Beto")).toBeInTheDocument();
+    expect(within(panel).getByText("Nenhum gasto pessoal registrado neste mês.")).toBeInTheDocument();
   });
 
   it("Estado 1: sem plano ensina e leva para /combinado", () => {
