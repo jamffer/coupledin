@@ -127,10 +127,16 @@ export function EditGoalModal({ goal, isOpen, onClose }: EditGoalModalProps) {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const { dirtyFields } = form.formState;
+
   const onSubmit = (values: GoalFormValues) => {
     if (!goal) return;
     mutation.mutate(
-      { id: goal.id, ...values },
+      {
+        id: goal.id,
+        ...values,
+        saved_amount: dirtyFields.saved_amount ? values.saved_amount : undefined,
+      },
       {
         onSuccess: () => {
           form.reset();

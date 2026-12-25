@@ -57,6 +57,34 @@ describe("goal modals", () => {
     });
   });
 
+  it("only sends the saved amount when it was edited, so contributions are not erased", async () => {
+    const user = userEvent.setup();
+    const goal = {
+      id: "goal-123",
+      couple_id: "couple-1",
+      title: "Meta de teste",
+      target_amount: 1000,
+      saved_amount: 100,
+      deadline: null,
+      image_url: null,
+      created_at: "2026-06-14T00:00:00.000Z",
+    };
+    render(<EditGoalModal goal={goal} isOpen onClose={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/t.tulo da meta/i), " nova");
+    await user.click(screen.getByRole("button", { name: /salvar/i }));
+
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+    expect(mocks.update.mock.calls[0][0].title).toBe("Meta de teste nova");
+    expect(mocks.update.mock.calls[0][0].saved_amount).toBeUndefined();
+
+    await user.clear(screen.getByLabelText(/j. guardado/i));
+    await user.type(screen.getByLabelText(/j. guardado/i), "250");
+    await user.click(screen.getByRole("button", { name: /salvar/i }));
+
+    expect(mocks.update.mock.calls[1][0].saved_amount).toBe(250);
+  });
+
   it("sends the selected goal id when deletion is confirmed", async () => {
     const user = userEvent.setup();
     const goal = {

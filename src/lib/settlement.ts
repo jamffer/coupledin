@@ -95,3 +95,21 @@ export function resolveUserShare(
   const total = incomes.user + incomes.partner;
   return total > 0 ? incomes.user / total : 0.5;
 }
+
+/**
+ * Fração que cabe ao usuário, ou null enquanto as configurações não carregam:
+ * sem elas não dá para confirmar um acerto. Se a renda de alguém nunca foi
+ * informada, divide meio a meio em vez de cobrar tudo de quem informou.
+ */
+export function resolveSettlementShare(
+  settings: CoupleSettings,
+  userId: string | undefined,
+  partnerId: string | undefined,
+): number | null {
+  if (settings === undefined) return null;
+  const known = settings?.incomes
+    ? [userId, partnerId].every((id) => !!id && settings.incomes?.[id] != null)
+    : settings?.incomeA != null && settings?.incomeB != null;
+  if (!known) return 0.5;
+  return resolveUserShare(settings?.divisionModel, resolveIncomes(settings, userId, partnerId));
+}

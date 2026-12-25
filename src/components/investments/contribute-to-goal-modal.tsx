@@ -36,11 +36,7 @@ export function ContributeToGoalModal({ goal, isOpen, onClose }: ContributeToGoa
     if (!goal) return;
     
     mutation.mutate(
-      { 
-        goalId: goal.id, 
-        amount: values.amount, 
-        currentSavedAmount: goal.saved_amount || 0 
-      },
+      { goalId: goal.id, amount: values.amount },
       {
         onSuccess: () => {
           form.reset();

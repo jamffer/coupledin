@@ -3,6 +3,7 @@ import { parseLocalDate, monthKey } from "@/lib/dates";
 import {
   computeSettlement,
   resolveIncomes,
+  resolveSettlementShare,
   resolveUserShare,
   type SettlementTx,
 } from "@/lib/settlement";
@@ -144,5 +145,27 @@ describe("resolveUserShare", () => {
 
   it("is 50% when no income was informed", () => {
     expect(resolveUserShare("proportional", { user: 0, partner: 0 })).toBe(0.5);
+  });
+});
+
+describe("resolveSettlementShare", () => {
+  it("is unknown until the couple settings are loaded", () => {
+    expect(resolveSettlementShare(undefined, ME, PARTNER)).toBeNull();
+  });
+
+  it("is 50% while one of the incomes was never informed", () => {
+    const settings = { divisionModel: "proportional", incomes: { [ME]: 6000 } };
+    expect(resolveSettlementShare(settings, ME, PARTNER)).toBe(0.5);
+  });
+
+  it("respects an income informed as zero", () => {
+    const settings = { divisionModel: "proportional", incomes: { [ME]: 6000, [PARTNER]: 0 } };
+    expect(resolveSettlementShare(settings, ME, PARTNER)).toBe(1);
+  });
+
+  it("is proportional when both incomes are known, including the legacy format", () => {
+    const incomes = { [ME]: 6000, [PARTNER]: 4000 };
+    expect(resolveSettlementShare({ incomes }, ME, PARTNER)).toBeCloseTo(0.6);
+    expect(resolveSettlementShare({ incomeA: 6000, incomeB: 4000 }, ME, PARTNER)).toBeCloseTo(0.6);
   });
 });

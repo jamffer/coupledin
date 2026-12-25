@@ -27,10 +27,15 @@ export function useCoupleSettings() {
   const updateSettingsMutation = useMutation({
     mutationFn: async (newSettings: NonNullable<CoupleSettings>) => {
       if (!profile?.couple_id) throw new Error("No couple ID");
+      // Gravar antes da leitura apagaria o que o casal já configurou.
+      if (!settings) throw new Error("Couple settings not loaded");
+      // .single() transforma "nenhuma linha alterada" em erro.
       const { error } = await supabase
         .from("couples")
         .update({ settings: newSettings } as any)
-        .eq("id", profile.couple_id);
+        .eq("id", profile.couple_id)
+        .select("id")
+        .single();
       
       if (error) throw error;
     },
@@ -39,7 +44,7 @@ export function useCoupleSettings() {
       toast.success("Configurações atualizadas com sucesso!");
     },
     onError: (error: any) => {
-      toast.error("Erro ao atualizar configurações");
+      toast.error("Não foi possível salvar. Tente novamente.");
       console.error(error);
     }
   });
