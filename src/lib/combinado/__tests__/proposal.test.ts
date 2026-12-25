@@ -103,6 +103,23 @@ describe("planFromRow", () => {
     expect(planFromRow(row(), "z").people).toEqual(["a", "b"]);
   });
 
+  it("activeSince é o dia do aceite em Brasília (ressalva 2 do QA, D3)", () => {
+    const at = (accepted_at: string) =>
+      planFromRow(row({ status: "active", accepted_at }), "a").activeSince;
+    expect(at("2026-12-15T15:00:00Z")).toBe("2026-12-15");
+    // 15/12 às 22:30 em Brasília já é 16/12 no UTC.
+    expect(at("2026-12-16T01:30:00Z")).toBe("2026-12-15");
+  });
+
+  it("sem aceite registrado: o dia 1 do mês de início", () => {
+    expect(planFromRow(row({ accepted_at: null }), "a").activeSince).toBe("2027-01-01");
+  });
+
+  it("activeSince explícito ainda vence", () => {
+    const plan = row({ accepted_at: "2026-12-15T15:00:00Z" });
+    expect(planFromRow(plan, "a", "2026-12-01").activeSince).toBe("2026-12-01");
+  });
+
   it("recusa rendas que não são de exatamente duas pessoas", () => {
     expect(() => planFromRow(row({ incomes: { a: 1 } }), "a")).toThrow(RangeError);
     expect(() => planFromRow(row({ incomes: { a: 1, b: 2, c: 3 } }), "a")).toThrow(RangeError);

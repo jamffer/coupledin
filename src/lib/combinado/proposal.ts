@@ -1,6 +1,7 @@
 // Proposta pendente do combinado (R2): quem propôs espera, o parceiro aceita ou recusa.
 // Proposta de um mês que já passou não pode ser aceita (o banco recusa com
 // "invalid start month"); os dois podem reenviá-la para o mês atual ou dispensá-la.
+import { dateInSaoPaulo } from "./clock";
 import { assertMonth } from "./invoice-month";
 import type { PersonId } from "./money";
 import type { Plan } from "./types";
@@ -16,6 +17,8 @@ export type ProposalRow = {
   daily_cents: number;
   future_cents: number;
   incomes: Record<string, number>;
+  /** Instante do aceite (timestamptz); nulo enquanto a proposta não foi aceita. */
+  accepted_at?: string | null;
 };
 
 export type ProposalAction = "accept" | "reject" | "cancel" | "resend" | "dismiss";
@@ -61,7 +64,8 @@ export function describeProposal(
  * Linha de couple_plans → Plan do módulo. `creatorId` é couples.created_by: quem criou recebe
  * o centavo do arredondamento (R22), como em couple_plan_free no banco. Sem ele (ou se não
  * estiver nas rendas), a ordem é pelo id, igual para os dois parceiros.
- * `activeSince` padrão: o dia 1 do mês de início (a Task 5 decide se usa a data do aceite).
+ * `activeSince` padrão: o dia do aceite em Brasília (R14: compras até o aceite já entraram no
+ * valor combinado); sem aceite registrado, o dia 1 do mês de início.
  */
 export function planFromRow(
   plan: ProposalRow,
@@ -82,7 +86,9 @@ export function planFromRow(
     daily: plan.daily_cents,
     future: plan.future_cents,
     model: plan.model,
-    activeSince: activeSince ?? `${month}-01`,
+    activeSince:
+      activeSince ??
+      (plan.accepted_at ? dateInSaoPaulo(new Date(plan.accepted_at)) : `${month}-01`),
   };
 }
 

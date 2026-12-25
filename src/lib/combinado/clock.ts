@@ -15,3 +15,18 @@ export function monthInSaoPaulo(now: Date): string {
   const month = parts.find((p) => p.type === "month")?.value;
   return `${year}-${month}`;
 }
+
+const DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** "YYYY-MM-DD" em Brasília para o instante `at`. */
+export function dateInSaoPaulo(at: Date): string {
+  if (Number.isNaN(at.getTime())) throw new RangeError("data inválida para calcular o dia");
+  const parts = DAY_FORMAT.formatToParts(at);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}

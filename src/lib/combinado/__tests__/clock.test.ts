@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthInSaoPaulo } from "../clock";
+import { dateInSaoPaulo, monthInSaoPaulo } from "../clock";
 
 describe("monthInSaoPaulo (revisão do QA, item 3)", () => {
   it("usa o mês de Brasília, não o do UTC nem o do navegador", () => {
@@ -13,5 +13,17 @@ describe("monthInSaoPaulo (revisão do QA, item 3)", () => {
 
   it("recusa data inválida", () => {
     expect(() => monthInSaoPaulo(new Date("x"))).toThrow(RangeError);
+  });
+});
+
+describe("dateInSaoPaulo (revisão do QA no PR #10, ressalva 2)", () => {
+  it("usa o dia de Brasília", () => {
+    expect(dateInSaoPaulo(new Date("2026-12-20T15:00:00Z"))).toBe("2026-12-20");
+    // 20/12 às 22:30 em Brasília já é 21/12 no UTC.
+    expect(dateInSaoPaulo(new Date("2026-12-21T01:30:00Z"))).toBe("2026-12-20");
+  });
+
+  it("recusa data inválida", () => {
+    expect(() => dateInSaoPaulo(new Date("x"))).toThrow(RangeError);
   });
 });
