@@ -334,6 +334,22 @@ function Dashboard() {
     return dashboardChartData.some((d) => d.entradas > 0 || d.saidas > 0);
   }, [dashboardChartData]);
 
+  // O Combinado (chave desligada em produção): a tela nova substitui os cartões contábeis e o
+  // gráfico, e cuida dos próprios estados de carregando e erro (sem piscar a tela antiga).
+  // Com a chave desligada, nada abaixo muda.
+  if (COMBINADO_ENABLED) {
+    return (
+      <DashboardLayout>
+        <LoadingOverlay isVisible={isProcessing} message={message} progressValue={progressValue} />
+        <div className="space-y-8">
+          <PendingPlanBanner />
+          <HomeCombinado onRegister={() => setRegisterOpen(true)} />
+        </div>
+        <TransactionModal isOpen={registerOpen} onClose={() => setRegisterOpen(false)} editingTx={null} />
+      </DashboardLayout>
+    );
+  }
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -461,21 +477,6 @@ function Dashboard() {
       </div>
     );
   };
-
-  // O Combinado (chave desligada em produção): a tela nova substitui os cartões contábeis e o
-  // gráfico. Com a chave desligada, nada abaixo muda.
-  if (COMBINADO_ENABLED) {
-    return (
-      <DashboardLayout>
-        <LoadingOverlay isVisible={isProcessing} message={message} progressValue={progressValue} />
-        <div className="space-y-8">
-          <PendingPlanBanner />
-          <HomeCombinado onRegister={() => setRegisterOpen(true)} />
-        </div>
-        <TransactionModal isOpen={registerOpen} onClose={() => setRegisterOpen(false)} editingTx={null} />
-      </DashboardLayout>
-    );
-  }
 
   return (
     <DashboardLayout>
