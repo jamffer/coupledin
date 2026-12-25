@@ -49,6 +49,7 @@ import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { downloadTransactionsCsv } from "@/lib/export-csv";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useRecurringTransactions } from "@/hooks/use-recurring-transactions";
+import { useCoupleTransactions } from "@/hooks/use-couple-transactions";
 
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
@@ -76,7 +77,9 @@ const itemVariants = {
 };
 
 function ConfiguracoesPage() {
-  const { incomeUser, incomePartner, setIncomes, transactions } = useFinanceStore();
+  const { incomeUser, incomePartner, setIncomes } = useFinanceStore();
+  // Exportar CSV usa os lançamentos do banco, não a memória local (que vem vazia com F5).
+  const { data: transactions = [] } = useCoupleTransactions();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();

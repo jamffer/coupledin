@@ -49,7 +49,8 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
-import { useFinanceStore, CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { useCoupleTransactions } from "@/hooks/use-couple-transactions";
 import { format, subMonths, startOfMonth, isSameMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -194,7 +195,9 @@ function ChartYAxisTick({
 }
 
 function RelatoriosPage() {
-  const { transactions } = useFinanceStore();
+  // Direto do banco: abrir Relatórios com F5 não zera mais os números.
+  const { data: dbTransactions } = useCoupleTransactions();
+  const transactions = useMemo(() => dbTransactions ?? [], [dbTransactions]);
   const { settings } = useCoupleSettings();
   const { user, loading: authLoading } = useAuth();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();

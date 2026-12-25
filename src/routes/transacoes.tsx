@@ -77,6 +77,7 @@ import { AI_ENABLED } from "@/lib/features";
 import { ImportStatementDialog } from "@/components/import/import-statement-dialog";
 import { useFinanceStore, CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
 import { payerOf } from "@/lib/payer";
+import { useCoupleTransactions } from "@/hooks/use-couple-transactions";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/empty-state";
 import { formatCurrency } from "@/lib/utils";
@@ -145,7 +146,7 @@ function TransactionsPage() {
   const { user, loading: authLoading } = useAuth();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();
   const queryClient = useQueryClient();
-  const { transactions, setTransactions } = useFinanceStore();
+  const { setTransactions } = useFinanceStore();
   const { data: activeMonths = [] } = useActiveMonths();
 
   const { data: cards = [] } = useQuery({
@@ -162,28 +163,15 @@ function TransactionsPage() {
   });
 
 
-  // Fetch transactions with React Query
-  const { data: dbTransactions = [], isLoading: isTxsLoading } = useQuery({
-    queryKey: ["transactions", profile?.couple_id],
-    queryFn: async () => {
-      if (!profile?.couple_id) return [];
-      const { data, error } = await supabase
-        .from("transactions")
-        .select("*, profiles!user_id(display_name, avatar_url)")
-        .eq("couple_id", profile.couple_id)
-        .order("date", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.couple_id,
-  });
+  // Lançamentos do casal direto do banco (mesma busca de Relatórios e Exportar CSV)
+  const { data: dbData } = useCoupleTransactions();
+  const transactions = useMemo(() => dbData ?? [], [dbData]);
 
-  // Keep store in sync with React Query data for other components that might still use the store
+  // Mantém a memória local igual ao banco para telas que ainda leem dela,
+  // inclusive quando a lista fica vazia (antes, o último lançamento excluído ficava na tela).
   useEffect(() => {
-    if (dbTransactions.length > 0) {
-      setTransactions(dbTransactions as any);
-    }
-  }, [dbTransactions, setTransactions]);
+    if (dbData) setTransactions(dbData);
+  }, [dbData, setTransactions]);
 
   // Real-time subscription to invalidate React Query cache
   useEffect(() => {
