@@ -22,8 +22,7 @@ Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
 ## Pendências da Base
 - [ ] Teste pela tela do app com duas contas de teste (rendas, aporte, bloqueios). Ainda não foi feito.
-- [ ] Integrar o branch `claude/focused-hawking-nviota` na `main`, com aprovação do fundador.
-      Até lá, o código mais recente está nesse branch.
+- [x] Integrado na `main` em 25/12/2026, com aprovação do fundador.
 - [ ] Verificar se a Vercel publica a `main` automaticamente.
 
 ## Decisões em aberto, a resolver antes do Fechamento do mês

@@ -24,7 +24,7 @@ no Claude Code, fora do OpenBot.
 ## Primeira mensagem ao CEO
 ```text
 Monte a equipe do CoupleDin.
-1. Clone https://github.com/jamffer/coupledin em C:\Users\Jorge\Projetos\coupledin (se já existir, rode git pull). Até o branch claude/focused-hawking-nviota ser integrado na main, use esse branch.
+1. Clone https://github.com/jamffer/coupledin em C:\Users\Jorge\Projetos\coupledin (se já existir, rode git pull na main).
 2. Leia AGENTS.md, docs/estado-atual.md e docs/equipe.md.
 3. Crie os 5 colegas da tabela de docs/equipe.md com create_agent, usando o nome, o provedor e as instruções de cada um, e a pasta do projeto em folders.
 4. Crie o canal "CoupleDin" com todos e você como responsável.
