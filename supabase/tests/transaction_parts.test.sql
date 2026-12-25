@@ -59,10 +59,10 @@ SELECT expect_error(
   format('SELECT tx(%L, %L, %L, %L, %L)', 'dono_c', 'a', current_setting('test.couple'), 'personal', person('c')),
   'owner must belong to the couple');
 SELECT expect_error(
-  format('UPDATE transactions SET owner_id = %L WHERE id = %L', person('c'), id_of('comum')),
+  format('UPDATE transactions SET part = %L, owner_id = %L WHERE id = %L', 'personal', person('c'), id_of('comum')),
   'owner must belong to the couple');
 SELECT expect_error(
-  format('UPDATE transactions SET owner_id = %L WHERE id = %L', '00000000-0000-0000-0000-0000000000ff', id_of('comum')),
+  format('UPDATE transactions SET part = %L, owner_id = %L WHERE id = %L', 'personal', '00000000-0000-0000-0000-0000000000ff', id_of('comum')),
   'owner must belong to the couple');
 -- Valores fora da lista e parcelas inválidas.
 SELECT expect_error(
@@ -108,7 +108,7 @@ BEGIN
 END $$;
 SELECT tx('do_c', 'c', get_my_couple_id(), 'daily', NULL);
 SELECT expect_error(
-  format('UPDATE transactions SET owner_id = %L WHERE id = %L', person('a'), id_of('do_c')),
+  format('UPDATE transactions SET part = %L, owner_id = %L WHERE id = %L', 'personal', person('a'), id_of('do_c')),
   'owner must belong to the couple');
 SELECT expect_error(
   format('SELECT tx(%L, %L, %L, %L, %L)', 'c_dono_a', 'c', get_my_couple_id(), 'personal', person('a')),
