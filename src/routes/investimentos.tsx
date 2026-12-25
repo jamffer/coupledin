@@ -27,6 +27,7 @@ import { NewAssetModal } from "@/components/investments/new-asset-modal";
 import { EditAssetModal } from "@/components/investments/edit-asset-modal";
 import { AssetDetails } from "@/components/investments/asset-details";
 import { PortfolioAllocationChart } from "@/components/investments/portfolio-allocation-chart";
+import { OpenFinanceInvestments } from "@/components/investments/open-finance-investments";
 import { useDeleteInvestment } from "@/hooks/use-investment-mutations";
 import { Database } from "@/integrations/supabase/types";
 import {
@@ -554,6 +555,7 @@ export function InvestimentosPage() {
             onAction={() => setIsModalOpen(true)}
           />
         )}
+        <OpenFinanceInvestments />
       </motion.div>
     </DashboardLayout>
   );

@@ -14,18 +14,40 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   itemsError: false,
+  refresh: vi.fn(),
+  refetchAccounts: vi.fn(),
+  accounts: [] as Array<Record<string, any>>,
 }));
 
 vi.mock("@/lib/pluggy/pluggy.functions", () => ({
   createPluggyConnectToken: mocks.createToken,
   registerPluggyItem: mocks.register,
+  refreshPluggyData: mocks.refresh,
+}));
+
+vi.mock("@/hooks/use-pluggy-data", () => ({
+  usePluggyAccounts: () => ({
+    data: mocks.accounts,
+    isLoading: false,
+    isError: false,
+    refetch: mocks.refetchAccounts,
+  }),
 }));
 
 vi.mock("@/hooks/use-pluggy-items", () => ({
   usePluggyItems: () => ({
     data: mocks.itemsError
       ? undefined
-      : [{ id: "row-1", connector_name: "Pluggy Bank", status: "UPDATED", error_code: null }],
+      : [
+          {
+            id: "row-1",
+            item_id: ITEM_ID,
+            connector_name: "Pluggy Bank",
+            status: "UPDATED",
+            error_code: null,
+            data_synced_at: "2026-12-25T13:05:00Z",
+          },
+        ],
     isLoading: false,
     isError: mocks.itemsError,
     refetch: mocks.refetch,
@@ -48,6 +70,7 @@ describe("OpenFinanceCard", () => {
     vi.clearAllMocks();
     mocks.widgetProps = undefined;
     mocks.itemsError = false;
+    mocks.accounts = [];
   });
 
   afterEach(() => {
@@ -193,5 +216,109 @@ describe("OpenFinanceCard", () => {
       screen.getByText("Não foi possível carregar os bancos conectados agora."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /conectar banco/i })).toBeInTheDocument();
+  });
+
+  it("mostra as contas com saldo e o cartão com limite e vencimento", () => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.accounts = [
+      {
+        id: "acc-1",
+        item_id: ITEM_ID,
+        type: "BANK",
+        subtype: "CHECKING_ACCOUNT",
+        name: "Conta Corrente",
+        number_last4: "1234",
+        balance: 1500.25,
+        currency_code: "BRL",
+        credit_limit: null,
+        available_credit_limit: null,
+        bill_due_date: null,
+        owner_id: null,
+      },
+      {
+        id: "acc-2",
+        item_id: ITEM_ID,
+        type: "CREDIT",
+        subtype: "CREDIT_CARD",
+        name: "Cartão Gold",
+        number_last4: "9876",
+        balance: 320.5,
+        currency_code: "BRL",
+        credit_limit: 5000,
+        available_credit_limit: 4679.5,
+        bill_due_date: "2027-01-10",
+        owner_id: null,
+      },
+    ];
+
+    render(<OpenFinanceCard />);
+
+    expect(screen.getByText("Conta Corrente")).toBeInTheDocument();
+    expect(screen.getByText(/1\.500,25/)).toBeInTheDocument();
+    expect(screen.getByText("Cartão Gold")).toBeInTheDocument();
+    expect(screen.getByText(/4\.679,50/)).toBeInTheDocument();
+    expect(screen.getByText(/10\/01/)).toBeInTheDocument();
+    expect(screen.queryByText(/nenhum dado é importado/i)).not.toBeInTheDocument();
+  });
+
+  it("Atualizar pede ao servidor os dados novos e recarrega a lista", async () => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.refresh.mockResolvedValue({ items: 1, updated: 1, failed: 0, skipped: false });
+    const user = userEvent.setup();
+
+    render(<OpenFinanceCard />);
+    await user.click(screen.getByRole("button", { name: /atualizar/i }));
+
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith());
+    await waitFor(() => expect(mocks.refetchAccounts).toHaveBeenCalled());
+    expect(mocks.refetch).toHaveBeenCalled();
+    expect(mocks.toastSuccess).toHaveBeenCalled();
+  });
+
+  it("Atualizar não diz que atualizou quando um banco precisa de novo login", async () => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.refresh.mockResolvedValue({
+      items: 2,
+      updated: 1,
+      failed: 1,
+      skipped: false,
+      notUpdated: [{ bank: "Banco X", reason: "login" }],
+    });
+    const user = userEvent.setup();
+
+    render(<OpenFinanceCard />);
+    await user.click(screen.getByRole("button", { name: /atualizar/i }));
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
+    const text = mocks.toastError.mock.calls[0][0] as string;
+    expect(text).toContain("Banco X");
+    expect(text).toMatch(/novo login/i);
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("Atualizar avisa quando acabou de atualizar", async () => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.refresh.mockResolvedValue({ items: 1, updated: 0, failed: 0, skipped: true });
+    const user = userEvent.setup();
+
+    render(<OpenFinanceCard />);
+    await user.click(screen.getByRole("button", { name: /atualizar/i }));
+
+    await waitFor(() =>
+      expect(mocks.toastSuccess).toHaveBeenCalledWith("Os dados já estão atualizados."),
+    );
+  });
+
+  it("Atualizar mostra o erro em português", async () => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.refresh.mockRejectedValue(new Error("Failed to fetch"));
+    const user = userEvent.setup();
+
+    render(<OpenFinanceCard />);
+    await user.click(screen.getByRole("button", { name: /atualizar/i }));
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith("Sem conexão no momento. Tente de novo."),
+    );
   });
 });

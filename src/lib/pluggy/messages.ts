@@ -50,3 +50,30 @@ export function pluggyErrorMessage(error: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+/** Resultado do botão "Atualizar" como a tela recebe (ver refreshCoupleData). */
+export type RefreshSummary = {
+  updated: number;
+  skipped: boolean;
+  notUpdated?: { bank: string; reason: string }[];
+};
+
+const NOT_UPDATED_TEXT: Record<string, (bank: string) => string> = {
+  login: (bank) => `${bank} precisa de um novo login: renove a conexão e toque em Atualizar.`,
+  atualizando: (bank) => `${bank} ainda está buscando os dados. Tente de novo em alguns minutos.`,
+  falha: (bank) => `${bank} não respondeu agora. Tente de novo em instantes.`,
+};
+
+/**
+ * Texto do aviso depois do "Atualizar". Só diz "atualizado" quando todas as conexões foram
+ * lidas; senão, diz qual banco ficou de fora e o que fazer.
+ */
+export function refreshMessage(result: RefreshSummary): { ok: boolean; text: string } {
+  if (result.skipped) return { ok: true, text: "Os dados já estão atualizados." };
+  const missing = result.notUpdated ?? [];
+  if (missing.length === 0) return { ok: true, text: "Dados do banco atualizados." };
+  const details = missing
+    .map(({ bank, reason }) => (NOT_UPDATED_TEXT[reason] ?? NOT_UPDATED_TEXT.falha)(bank))
+    .join(" ");
+  return { ok: false, text: result.updated > 0 ? `Atualizado só em parte. ${details}` : details };
+}

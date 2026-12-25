@@ -12,7 +12,7 @@ export function usePluggyItems(enabled = true) {
       if (!profile?.couple_id) return [];
       const { data, error } = await supabase
         .from("pluggy_items")
-        .select("id, connector_name, status, error_code, updated_at")
+        .select("id, item_id, connector_name, status, error_code, updated_at, data_synced_at")
         .eq("couple_id", profile.couple_id)
         .order("created_at");
       if (error) throw error;
