@@ -21,6 +21,7 @@ import {
 import { suggestFor, type Suggestion } from "@/lib/import/suggest";
 import { DIVISIONS, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 import { cn, formatCurrency } from "@/lib/utils";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 
 export const Route = createFileRoute("/revisar")({
   head: () => ({
@@ -96,7 +97,7 @@ function RevisarPage() {
       toast.success(`${count} lançamento(s) confirmados.`);
       setSelected(new Set());
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível confirmar.");
+      toast.error(toPtBrErrorMessage(err, "Não foi possível confirmar."));
     }
   };
 

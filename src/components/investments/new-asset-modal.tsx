@@ -40,6 +40,7 @@ import {
 } from "@/lib/investment-behavior";
 import { addLotToPortfolio, type InvestmentLot } from "@/lib/portfolio";
 import { todayISO } from "@/lib/dates";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 
 const investmentBehaviorSchema = z.enum([
   "DISTRIBUTES_INCOME",
@@ -99,7 +100,7 @@ export function NewAssetModal({ isOpen, onClose }: NewAssetModalProps) {
 
   const mutation = useMutation({
     mutationFn: async (values: AssetFormValues) => {
-      if (!profile?.couple_id) throw new Error("Couple ID nao encontrado");
+      if (!profile?.couple_id) throw new Error("Espaço do casal não encontrado.");
 
       const finalCustomRate =
         values.asset_type === "FIXED_INCOME" && values.fixed_income_type === "PUBLIC"
@@ -156,7 +157,7 @@ export function NewAssetModal({ isOpen, onClose }: NewAssetModalProps) {
       if (context?.previousInvestments) {
         queryClient.setQueryData(["investments", profile?.couple_id], context.previousInvestments);
       }
-      toast.error("Erro ao salvar ativo", { description: err.message });
+      toast.error("Erro ao salvar ativo", { description: toPtBrErrorMessage(err, "Tente de novo em instantes.") });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["investments", profile?.couple_id] });

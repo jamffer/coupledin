@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { format } from "date-fns";
 import { toISODate } from "@/lib/dates";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 import { useEffect } from "react";
 import { Database } from "@/integrations/supabase/types";
 
@@ -179,7 +180,7 @@ export function useCreateGoal() {
 
   return useMutation({
     mutationFn: async (values: GoalFormValues) => {
-      if (!profile?.couple_id) throw new Error("Couple ID não encontrado");
+      if (!profile?.couple_id) throw new Error("Espaço do casal não encontrado.");
       const { investment_ids, ...goalValues } = values;
 
       const { data, error } = await supabase
@@ -234,7 +235,7 @@ export function useCreateGoal() {
       if (context?.previousGoals) {
         queryClient.setQueryData(["goals", profile?.couple_id], context.previousGoals);
       }
-      toast.error("Erro ao criar meta", { description: err.message });
+      toast.error("Erro ao criar meta", { description: toPtBrErrorMessage(err, "Tente de novo em instantes.") });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["goals", profile?.couple_id] });
@@ -252,7 +253,7 @@ export function useUpdateGoal() {
 
   return useMutation({
     mutationFn: async ({ id, ...values }: GoalFormValues & { id: string }) => {
-      if (!profile?.couple_id) throw new Error("Couple ID não encontrado");
+      if (!profile?.couple_id) throw new Error("Espaço do casal não encontrado.");
       const { investment_ids, ...goalValues } = values;
 
       const { data, error } = await supabase
@@ -311,7 +312,7 @@ export function useUpdateGoal() {
       if (context?.previousGoals) {
         queryClient.setQueryData(["goals", profile?.couple_id], context.previousGoals);
       }
-      toast.error("Erro ao atualizar meta", { description: err.message });
+      toast.error("Erro ao atualizar meta", { description: toPtBrErrorMessage(err, "Tente de novo em instantes.") });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["goals", profile?.couple_id] });
@@ -329,7 +330,7 @@ export function useDeleteGoal() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.couple_id) throw new Error("Couple ID não encontrado");
+      if (!profile?.couple_id) throw new Error("Espaço do casal não encontrado.");
 
       const { data, error } = await supabase
         .from("goals")
@@ -360,7 +361,7 @@ export function useDeleteGoal() {
       if (context?.previousGoals) {
         queryClient.setQueryData(["goals", profile?.couple_id], context.previousGoals);
       }
-      toast.error("Erro ao excluir meta", { description: err.message });
+      toast.error("Erro ao excluir meta", { description: toPtBrErrorMessage(err, "Tente de novo em instantes.") });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["goals", profile?.couple_id] });

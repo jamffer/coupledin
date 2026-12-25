@@ -86,6 +86,7 @@ import { useActiveMonths } from "@/hooks/use-active-months";
 import { format, isSameMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { formatDateBR, parseLocalDate } from "@/lib/dates";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 
 export const Route = createFileRoute("/transacoes")({
   head: () => ({
@@ -244,7 +245,7 @@ function TransactionsPage() {
       }, 1500);
     },
     onError: (err: Error) => {
-      toast.error("Não foi possível processar", { description: err.message });
+      toast.error("Não foi possível processar", { description: toPtBrErrorMessage(err, "Tente de novo em instantes.") });
     },
   });
 
@@ -292,7 +293,7 @@ function TransactionsPage() {
     const { error } = await supabase.from("transactions").insert(txData);
     
     if (error) {
-      toast.error("Erro ao salvar transação", { description: error.message });
+      toast.error("Erro ao salvar transação", { description: toPtBrErrorMessage(error, "Tente de novo em instantes.") });
       return;
     }
 

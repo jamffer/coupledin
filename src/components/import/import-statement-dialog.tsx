@@ -19,6 +19,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { useImportInbox } from "@/hooks/use-import-inbox";
 import { parseStatement, type ImportTarget, type ParsedRow } from "@/lib/import";
 import { parseLocalDate } from "@/lib/dates";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -108,7 +109,7 @@ export function ImportStatementDialog({ trigger }: { trigger?: React.ReactNode }
       setOpen(false);
       reset();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível importar o arquivo.");
+      toast.error(toPtBrErrorMessage(err, "Não foi possível importar o arquivo."));
     }
   };
 

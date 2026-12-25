@@ -108,6 +108,7 @@ Regras:
         );
       }
 
-      throw new Error(`Falha ao processar com IA: ${msg}`);
+      console.error("parseTransactionFromText falhou:", msg);
+      throw new Error("Não consegui processar com a IA agora. Tente de novo em instantes.");
     }
   });

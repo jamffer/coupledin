@@ -4,6 +4,7 @@ import { useProfile } from "./use-profile";
 import { requireRows } from "@/lib/db-result";
 import { ConsolidatedAsset } from "./use-investment-portfolio";
 import { reconsolidate } from "@/lib/portfolio";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 import { toast } from "sonner";
 import { InvestmentBehavior } from "@/lib/investment-behavior";
 
@@ -22,7 +23,7 @@ export function useUpdateInvestment() {
 
   return useMutation({
     mutationFn: async (payload: UpdatePayload) => {
-      if (!profile?.couple_id) throw new Error("Couple ID não encontrado");
+      if (!profile?.couple_id) throw new Error("Espaço do casal não encontrado.");
 
       const { data, error } = await supabase
         .from("investments")
@@ -81,7 +82,7 @@ export function useUpdateInvestment() {
       if (context?.previousInvestments) {
         queryClient.setQueryData(["investments", profile?.couple_id], context.previousInvestments);
       }
-      toast.error("Erro ao atualizar ativo", { description: err.message });
+      toast.error("Erro ao atualizar ativo", { description: toPtBrErrorMessage(err, "Tente de novo em instantes.") });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["investments", profile?.couple_id] });
@@ -98,7 +99,7 @@ export function useDeleteInvestment() {
 
   return useMutation({
     mutationFn: async ({ id, ticker }: { id: string; ticker: string }) => {
-      if (!profile?.couple_id) throw new Error("Couple ID não encontrado");
+      if (!profile?.couple_id) throw new Error("Espaço do casal não encontrado.");
 
       const { data, error } = await supabase
         .from("investments")
@@ -142,7 +143,7 @@ export function useDeleteInvestment() {
       if (context?.previousInvestments) {
         queryClient.setQueryData(["investments", profile?.couple_id], context.previousInvestments);
       }
-      toast.error("Erro ao excluir ativo", { description: err.message });
+      toast.error("Erro ao excluir ativo", { description: toPtBrErrorMessage(err, "Tente de novo em instantes.") });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["investments", profile?.couple_id] });
