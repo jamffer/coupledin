@@ -169,6 +169,16 @@ function ReadyState({
               : `${money(result.parts.fixed.used)} pagos até agora`
           }
           shares={`(${minus(result.perPerson[p0].overrunShare.fixed)} de ${nameOf(p0)} · ${minus(result.perPerson[p1].overrunShare.fixed)} de ${nameOf(p1)})`}
+          note={
+            result.plannedFixed.autoInstallments.length > 0
+              ? [
+                  money(result.plannedFixed.base),
+                  ...result.plannedFixed.autoInstallments.map(
+                    (item) => `${money(item.amount)} do ${item.label} (parcela ${item.index} de ${item.count})`,
+                  ),
+                ].join(" + ")
+              : undefined
+          }
         />
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
           <span className="font-medium">Futuro</span>
@@ -332,12 +342,14 @@ function PartRow({
   main,
   sub,
   shares,
+  note,
 }: {
   title: string;
   overrun: Cents;
   main: string;
   sub: string;
   shares: string;
+  note?: string;
 }) {
   return (
     <div
@@ -359,6 +371,7 @@ function PartRow({
         <p className="text-xs text-muted-foreground">
           {overrun > 0 ? `${sub} · Já descontado do livre ${shares}` : sub}
         </p>
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
     </div>
   );

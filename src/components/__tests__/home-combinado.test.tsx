@@ -91,6 +91,22 @@ describe("HomeCombinado", () => {
     expect(screen.getByText("Dezembro 2026")).toBeInTheDocument();
   });
 
+  it("decisão 2: Contas fixas mostram a parcela automática do Sofá", () => {
+    ready([
+      entry({
+        id: "s2",
+        part: "fixed",
+        amount: 30_000,
+        payer: "a",
+        purchaseDate: "2026-12-02",
+        installment: { index: 2, count: 10, label: "Sofá" },
+      }),
+    ]);
+    render(<HomeCombinado />);
+    expect(screen.getByText("R$ 3.800,00 previstos")).toBeInTheDocument();
+    expect(screen.getByText("R$ 3.500,00 + R$ 300,00 do Sofá (parcela 2 de 10)")).toBeInTheDocument();
+  });
+
   it("Estado 6: estouro do Dia a dia já descontado nos dois cartões", () => {
     ready([entry({ id: "d1", amount: 170_000 })]);
     render(<HomeCombinado />);
