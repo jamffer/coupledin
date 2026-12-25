@@ -352,9 +352,126 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
     }
   }
 
+  // Rótulos: com a chave ligada, cor de texto secundário no lugar da opacidade (Designer 11, AA).
+  const labelClass = COMBINADO_ENABLED
+    ? "font-bold text-xs uppercase tracking-widest text-muted-foreground"
+    : "font-bold text-xs uppercase tracking-widest opacity-60";
+  // Opções grandes (alvo de 44px) só no bloco do Combinado (Designer 5).
+  const optionClass =
+    "flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm";
+
+  const notesField = (
+    <FormField
+      control={form.control}
+      name="notes"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className={labelClass}>Observações</FormLabel>
+          <FormControl>
+            <Textarea
+              className="min-h-20 rounded-xl"
+              placeholder="Detalhes opcionais sobre este gasto ou ganho."
+              {...field}
+              disabled={isSubmitting}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  const scopeBlock = askScope ? (
+    <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={isSubmitting}>
+      <legend className={`px-1 ${labelClass}`}>Do casal ou seu?</legend>
+      <div className="flex flex-wrap gap-2">
+        <label className={optionClass}>
+          <input
+            type="radio"
+            className="size-5"
+            name="combinado-scope"
+            checked={scope === "couple"}
+            onChange={() => setScope("couple")}
+          />
+          Do casal
+        </label>
+        <label className={optionClass}>
+          <input
+            type="radio"
+            className="size-5"
+            name="combinado-scope"
+            checked={scope === "personal"}
+            onChange={() => setScope("personal")}
+          />
+          Pessoal (sai do livre)
+        </label>
+        <label className={optionClass}>
+          <input
+            type="radio"
+            className="size-5"
+            name="combinado-scope"
+            checked={scope === "neutral"}
+            onChange={() => setScope("neutral")}
+          />
+          Não é gasto
+        </label>
+      </div>
+      {scope === null ? (
+        <p className="text-sm text-muted-foreground">Escolha uma opção para salvar.</p>
+      ) : scope === "goal" ? (
+        <p className="text-sm text-muted-foreground">Aporte em meta: continua guardado na meta.</p>
+      ) : scope === "neutral" ? (
+        <p className="text-sm text-muted-foreground">
+          Pagamento de fatura, Pix para o par ou investimento: não entra no livre nem no acerto.
+        </p>
+      ) : scope === "couple" ? (
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { part: "fixed", label: "Conta fixa", hint: "Aluguel, luz, parcelas" },
+              { part: "daily", label: "Dia a dia", hint: "Mercado, farmácia, saídas" },
+            ] as const
+          ).map((o) => (
+            <label key={o.part} className={optionClass}>
+              <input
+                type="radio"
+                className="size-5"
+                name="combinado-part"
+                aria-label={o.label}
+                checked={effectivePart === o.part}
+                onChange={() => setCouplePart(o.part)}
+              />
+              <span>
+                <span className="block">{o.label}</span>
+                <span className="block text-xs text-muted-foreground">{o.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {[profile, partnerProfile].filter(Boolean).map((person) => (
+            <label key={person!.id} className={optionClass}>
+              <input
+                type="radio"
+                className="size-5"
+                name="combinado-owner"
+                checked={(owner || profile?.id) === person!.id}
+                onChange={() => setOwner(person!.id)}
+              />
+              {person!.display_name || (person!.id === profile?.id ? "Você" : "Parceiro(a)")}
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  ) : null;
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="apple-card sm:max-w-[500px]">
+      <DialogContent
+        className={`apple-card sm:max-w-[500px]${COMBINADO_ENABLED ? " max-h-[90dvh] overflow-y-auto" : ""}`}
+      >
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
             {editingTx ? "Editar Lançamento" : "Novo Lançamento"}
@@ -373,7 +490,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                  <FormLabel className={labelClass}>
                     Descrição
                   </FormLabel>
                   <FormControl>
@@ -389,26 +506,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
-                    Observações
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      className="min-h-20 rounded-xl"
-                      placeholder="Detalhes opcionais sobre este gasto ou ganho."
-                      {...field}
-                      disabled={isSubmitting}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {!COMBINADO_ENABLED && notesField}
 
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -416,7 +514,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 name="amount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Valor
                     </FormLabel>
                     <FormControl>
@@ -445,7 +543,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Tipo
                     </FormLabel>
                     <Select
@@ -470,13 +568,15 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               />
             </div>
 
+            {scopeBlock}
+
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Data
                     </FormLabel>
                     <FormControl>
@@ -497,7 +597,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 name="category"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Categoria
                     </FormLabel>
                     <Select
@@ -531,7 +631,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                   name="card_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                      <FormLabel className={labelClass}>
                         Cartão de Crédito
                       </FormLabel>
                       <Select
@@ -587,7 +687,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                         name="installmentsCount"
                         render={({ field }) => (
                           <FormItem className="animate-in fade-in zoom-in-95 duration-200">
-                            <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                            <FormLabel className={labelClass}>
                               Número de Parcelas
                             </FormLabel>
                             <FormControl>
@@ -611,14 +711,14 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className={askScope ? "grid grid-cols-1 gap-4" : "grid grid-cols-2 gap-4"}>
               <FormField
                 control={form.control}
                 name="responsible"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
-                      Responsável
+                    <FormLabel className={labelClass}>
+                      {askScope ? "Quem pagou" : "Responsável"}
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
@@ -643,6 +743,11 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                         )}
                       </SelectContent>
                     </Select>
+                    {askScope && (
+                      <p className="text-xs text-muted-foreground">
+                        Só entra no acerto. Não muda o livre.
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -654,7 +759,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 name="division"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Divisão
                     </FormLabel>
                     <Select
@@ -681,89 +786,6 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               />
               )}
             </div>
-
-            {askScope && (
-              <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={isSubmitting}>
-                <legend className="px-1 font-bold text-xs uppercase tracking-widest opacity-60">
-                  Do casal ou seu?
-                </legend>
-                <div className="flex gap-4 text-sm">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="combinado-scope"
-                      checked={scope === "couple"}
-                      onChange={() => setScope("couple")}
-                    />
-                    Do casal
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="combinado-scope"
-                      checked={scope === "personal"}
-                      onChange={() => setScope("personal")}
-                    />
-                    Seu ou do par
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name="combinado-scope"
-                      checked={scope === "neutral"}
-                      onChange={() => setScope("neutral")}
-                    />
-                    Não é gasto
-                  </label>
-                </div>
-                {scope === null ? (
-                  <p className="text-sm text-muted-foreground">Escolha uma opção para salvar.</p>
-                ) : scope === "goal" ? (
-                  <p className="text-sm text-muted-foreground">
-                    Aporte em meta: continua guardado na meta.
-                  </p>
-                ) : scope === "neutral" ? (
-                  <p className="text-sm text-muted-foreground">
-                    Pagamento de fatura, Pix para o par ou investimento: não entra no livre nem no acerto.
-                  </p>
-                ) : scope === "couple" ? (
-                  <div className="flex gap-4 text-sm">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="combinado-part"
-                        checked={effectivePart === "fixed"}
-                        onChange={() => setCouplePart("fixed")}
-                      />
-                      Conta fixa
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="combinado-part"
-                        checked={effectivePart === "daily"}
-                        onChange={() => setCouplePart("daily")}
-                      />
-                      Dia a dia
-                    </label>
-                  </div>
-                ) : (
-                  <div className="flex gap-4 text-sm">
-                    {[profile, partnerProfile].filter(Boolean).map((person) => (
-                      <label key={person!.id} className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="combinado-owner"
-                          checked={(owner || profile?.id) === person!.id}
-                          onChange={() => setOwner(person!.id)}
-                        />
-                        {person!.display_name || (person!.id === profile?.id ? "Você" : "Parceiro(a)")}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </fieldset>
-            )}
 
             {!editingTx && (
               <div className="rounded-2xl border border-primary/10 bg-primary/5 p-4">
@@ -807,6 +829,8 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 )}
               </div>
             )}
+
+            {COMBINADO_ENABLED && notesField}
 
             <Button
               type="submit"

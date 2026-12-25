@@ -94,7 +94,7 @@ describe("TransactionModal: Do casal ou seu?", () => {
   it("gasto pessoal grava o dono e a divisão Individual", async () => {
     renderModal();
     await fillBasics();
-    await userEvent.click(screen.getByLabelText("Seu ou do par"));
+    await userEvent.click(screen.getByLabelText("Pessoal (sai do livre)"));
     await userEvent.click(screen.getByLabelText("Ana"));
     await userEvent.click(screen.getByRole("button", { name: /adicionar lançamento/i }));
     expect(mocks.inserted[0]).toMatchObject({ part: "personal", owner_id: "a", division: "Individual" });
@@ -109,11 +109,41 @@ describe("TransactionModal: Do casal ou seu?", () => {
     expect(mocks.inserted[0]).toMatchObject({ part: "fixed", owner_id: null, division: "Conjunta 50/50" });
   });
 
+  it("Designer 5: rola no celular, pergunta logo depois do valor e observações no fim", () => {
+    renderModal();
+    expect(screen.getByRole("dialog")).toHaveClass("max-h-[90dvh]", "overflow-y-auto");
+    const scope = screen.getByText("Do casal ou seu?");
+    const date = screen.getByText("Data");
+    const notes = screen.getByText("Observações");
+    // DOCUMENT_POSITION_FOLLOWING = 4: o segundo vem depois do primeiro.
+    expect(scope.compareDocumentPosition(date) & 4).toBeTruthy();
+    expect(scope.compareDocumentPosition(notes) & 4).toBeTruthy();
+    expect(screen.getByText("Repetir todo mês").compareDocumentPosition(notes) & 4).toBeTruthy();
+  });
+
+  it("Designer 5: opções grandes, textos claros e Quem pagou separado do livre (R8)", async () => {
+    renderModal();
+    expect(screen.queryByText("Seu ou do par")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Pessoal (sai do livre)").closest("label")).toHaveClass("min-h-11");
+    expect(screen.getByLabelText("Dia a dia").closest("label")).toHaveClass("min-h-11");
+    expect(screen.getByText("Aluguel, luz, parcelas")).toBeInTheDocument();
+    expect(screen.getByText("Mercado, farmácia, saídas")).toBeInTheDocument();
+    expect(screen.getByText("Quem pagou")).toBeInTheDocument();
+    expect(screen.queryByText("Responsável")).not.toBeInTheDocument();
+    expect(screen.getByText("Só entra no acerto. Não muda o livre.")).toBeInTheDocument();
+    expect(screen.getByText("Do casal ou seu?")).not.toHaveClass("opacity-60");
+  });
+
   it("com a chave desligada, mantém o campo Divisão e não envia part", async () => {
     mocks.enabled = false;
     renderModal();
     expect(screen.queryByText("Do casal ou seu?")).not.toBeInTheDocument();
     expect(screen.getByText("Divisão")).toBeInTheDocument();
+    // Layout antigo intacto (Designer 5 só com a chave ligada).
+    expect(screen.getByText("Responsável")).toHaveClass("opacity-60");
+    expect(screen.queryByText("Quem pagou")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).not.toHaveClass("max-h-[90dvh]");
+    expect(screen.getByText("Observações").compareDocumentPosition(screen.getByText("Data")) & 4).toBeTruthy();
     await fillBasics();
     await userEvent.click(screen.getByRole("button", { name: /adicionar lançamento/i }));
     expect(mocks.inserted[0]).not.toHaveProperty("part");
