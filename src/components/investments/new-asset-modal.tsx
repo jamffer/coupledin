@@ -38,6 +38,7 @@ import {
   getDefaultInvestmentBehaviorByAssetType,
   INVESTMENT_BEHAVIOR_OPTIONS,
 } from "@/lib/investment-behavior";
+import { addLotToPortfolio, type InvestmentLot } from "@/lib/portfolio";
 
 const investmentBehaviorSchema = z.enum([
   "DISTRIBUTES_INCOME",
@@ -126,19 +127,26 @@ export function NewAssetModal({ isOpen, onClose }: NewAssetModalProps) {
       await queryClient.cancelQueries({ queryKey: ["investments", profile?.couple_id] });
       const previousInvestments = queryClient.getQueryData(["investments", profile?.couple_id]);
 
+      // O cache guarda ativos consolidados (ConsolidatedAsset[]), não linhas cruas.
       queryClient.setQueryData(["investments", profile?.couple_id], (old: unknown) => {
-        const optimisticAsset = {
-          ...newAsset,
+        const nowIso = new Date().toISOString();
+        const optimisticLot: InvestmentLot = {
           id: `temp-${Math.random().toString(36).substring(2, 15)}`,
-          couple_id: profile?.couple_id,
+          couple_id: profile?.couple_id ?? "",
+          asset_type: newAsset.asset_type,
+          investment_behavior: newAsset.investment_behavior,
+          ticker: newAsset.ticker,
+          quantity: newAsset.quantity,
+          average_price: newAsset.average_price,
+          purchase_date: newAsset.purchase_date,
           custom_rate:
             newAsset.asset_type === "FIXED_INCOME" && newAsset.fixed_income_type === "PUBLIC"
               ? 0
-              : newAsset.custom_rate,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
+              : (newAsset.custom_rate ?? 0),
+          created_at: nowIso,
+          updated_at: nowIso,
         };
-        return Array.isArray(old) ? [optimisticAsset, ...old] : [optimisticAsset];
+        return addLotToPortfolio(old, optimisticLot);
       });
 
       return { previousInvestments };

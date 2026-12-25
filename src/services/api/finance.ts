@@ -1,4 +1,4 @@
-import { parseLocalDate } from "@/lib/dates";
+import { fixedIncomeValue } from "@/lib/portfolio";
 
 export interface CacheEntry {
   value: number;
@@ -130,30 +130,18 @@ export async function fetchTreasuryQuote(ticker: string): Promise<number | null>
 }
 
 /**
- * Simula rendimento de Renda Fixa (juros compostos mensais)
+ * Simula rendimento de Renda Fixa (juros compostos mensais, proporcionais aos dias corridos)
  * @param averagePrice Preço médio de compra (ou valor unitário)
  * @param quantity Quantidade
- * @param purchaseDate Data da compra (ISO string)
+ * @param purchaseDate Data da compra ("YYYY-MM-DD")
  * @param customRatePercentage Taxa mensal em porcentagem (ex: 1 para 1% a.m.)
  */
 export function calculateFixedIncomeCurrentValue(
   averagePrice: number,
   quantity: number,
   purchaseDate: string,
-  customRatePercentage: number
+  customRatePercentage: number,
+  now: Date = new Date(),
 ): number {
-  const start = new Date(purchaseDate);
-  const now = new Date();
-  const principal = averagePrice * quantity;
-  
-  if (isNaN(start.getTime())) return principal;
-
-  // Calcula a diferença em meses
-  const monthsDiff = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
-  
-  if (monthsDiff <= 0) return principal;
-
-  // Juros compostos: M = P * (1 + i)^t
-  const rateDecimal = customRatePercentage / 100;
-  return principal * Math.pow(1 + rateDecimal, monthsDiff);
+  return fixedIncomeValue(averagePrice * quantity, purchaseDate, customRatePercentage, now);
 }
