@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "./use-profile";
 import { toast } from "sonner";
 import { z } from "zod";
+import { format } from "date-fns";
 import { useEffect } from "react";
 import { Database } from "@/integrations/supabase/types";
 
@@ -372,43 +373,15 @@ export function useContributeToGoal() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      goalId,
-      amount,
-      currentSavedAmount,
-    }: {
-      goalId: string;
-      amount: number;
-      currentSavedAmount: number;
-    }) => {
-      if (!profile?.couple_id) throw new Error("Couple ID não encontrado");
-
-      // 1. Inserir a transação de aporte
-      const { error: txError } = await supabase.from("transactions").insert({
-        couple_id: profile.couple_id,
-        goal_id: goalId,
-        type: "aporte_meta",
-        amount: amount,
-        description: "Aporte para meta",
-        date: new Date().toISOString().split("T")[0],
-        category: "Investimentos", // Categoria padrão ou de sistema
+    mutationFn: async ({ goalId, amount }: { goalId: string; amount: number }) => {
+      // Aporte não é gasto nem renda: não passa por transactions.
+      const { error } = await supabase.rpc("contribute_to_goal", {
+        p_goal_id: goalId,
+        p_amount: amount,
+        p_date: format(new Date(), "yyyy-MM-dd"),
       });
 
-      if (txError) throw txError;
-
-      // 2. Atualizar o valor na tabela goals
-      const newSavedAmount = currentSavedAmount + amount;
-      const { data: goalData, error: goalError } = await supabase
-        .from("goals")
-        .update({ saved_amount: newSavedAmount })
-        .eq("id", goalId)
-        .eq("couple_id", profile.couple_id)
-        .select()
-        .single();
-
-      if (goalError) throw goalError;
-
-      return goalData;
+      if (error) throw error;
     },
     onMutate: async ({ goalId, amount }) => {
       const queryKey = ["goals", profile?.couple_id];
@@ -441,8 +414,6 @@ export function useContributeToGoal() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["goals", profile?.couple_id] });
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
     },
     onSuccess: () => {
       toast.success("Aporte realizado com sucesso!");
