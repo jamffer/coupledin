@@ -32,7 +32,12 @@ export function entry(fields: Partial<Entry> & Pick<Entry, "amount" | "part">): 
   };
 }
 
-export function personal(owner: string, amount: number, payer: string = owner, extra: Partial<Entry> = {}): Entry {
+export function personal(
+  owner: string,
+  amount: number,
+  payer: string = owner,
+  extra: Partial<Entry> = {},
+): Entry {
   return entry({ part: "personal", owner, payer, amount, ...extra });
 }
 
@@ -52,7 +57,9 @@ export function jointEntries(
   ];
   const sumPaid = Object.values(paidBy).reduce((a, b) => a + b, 0);
   if (sumPaid !== totals.fixed + totals.daily) {
-    throw new Error(`pagos (${sumPaid}) diferente do total conjunto (${totals.fixed + totals.daily})`);
+    throw new Error(
+      `pagos (${sumPaid}) diferente do total conjunto (${totals.fixed + totals.daily})`,
+    );
   }
   const result: Entry[] = [];
   for (const [payer, paid] of Object.entries(paidBy)) {

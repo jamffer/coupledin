@@ -6,30 +6,69 @@ const PEOPLE = [ANA, BETO] as const;
 
 describe("R7 · do casal ou seu?", () => {
   it.each([
-    ["do casal, com valor esperado todo mês", { kind: "expense", scope: "couple", expectedMonthly: true }, "fixed"],
+    [
+      "do casal, com valor esperado todo mês",
+      { kind: "expense", scope: "couple", expectedMonthly: true },
+      "fixed",
+    ],
     ["do casal, parcelado", { kind: "expense", scope: "couple", installments: 10 }, "fixed"],
     ["do casal, qualquer outro", { kind: "expense", scope: "couple" }, "daily"],
     ["do casal, à vista (1x)", { kind: "expense", scope: "couple", installments: 1 }, "daily"],
     ["pessoal", { kind: "expense", scope: "personal" }, "personal"],
-    ["pessoal parcelado continua pessoal", { kind: "expense", scope: "personal", installments: 3 }, "personal"],
-    ["pago com dinheiro de uma meta (R12)", { kind: "expense", scope: "couple", paidWithGoal: true }, "goal"],
-    ["juros, multa e IOF são gasto de quem é a fatura", { kind: "expense", scope: "personal" }, "personal"],
+    [
+      "pessoal parcelado continua pessoal",
+      { kind: "expense", scope: "personal", installments: 3 },
+      "personal",
+    ],
+    [
+      "pago com dinheiro de uma meta (R12)",
+      { kind: "expense", scope: "couple", paidWithGoal: true },
+      "goal",
+    ],
+    [
+      "juros, multa e IOF são gasto de quem é a fatura",
+      { kind: "expense", scope: "personal" },
+      "personal",
+    ],
   ] as const)("%s → %s", (_label, movement, part) => {
     expect(classifyMovement(movement)).toEqual({ kind: "entry", part });
   });
 
   it("gasto sem resposta a 'do casal ou seu?' vai para Revisar", () => {
-    expect(classifyMovement({ kind: "expense" })).toEqual({ kind: "review", reason: "missing_scope" });
+    expect(classifyMovement({ kind: "expense" })).toEqual({
+      kind: "review",
+      reason: "missing_scope",
+    });
   });
 });
 
 describe("R10 e R12 · o que não é gasto", () => {
   it.each([
-    ["pagamento de fatura de cartão do app → neutro", { kind: "invoice_payment", invoiceInApp: true }, { kind: "entry", part: "neutral" }],
-    ["transferência entre contas próprias → neutra", { kind: "own_transfer" }, { kind: "entry", part: "neutral" }],
-    ["transferência entre os parceiros → acerto", { kind: "partner_transfer" }, { kind: "transfer" }],
-    ["aplicação em investimento → aporte no Futuro", { kind: "investment" }, { kind: "contribution" }],
-    ["rendimento de investimento → não altera nada (B-FUT-2)", { kind: "investment_yield" }, { kind: "ignore" }],
+    [
+      "pagamento de fatura de cartão do app → neutro",
+      { kind: "invoice_payment", invoiceInApp: true },
+      { kind: "entry", part: "neutral" },
+    ],
+    [
+      "transferência entre contas próprias → neutra",
+      { kind: "own_transfer" },
+      { kind: "entry", part: "neutral" },
+    ],
+    [
+      "transferência entre os parceiros → acerto",
+      { kind: "partner_transfer" },
+      { kind: "transfer" },
+    ],
+    [
+      "aplicação em investimento → aporte no Futuro",
+      { kind: "investment" },
+      { kind: "contribution" },
+    ],
+    [
+      "rendimento de investimento → não altera nada (B-FUT-2)",
+      { kind: "investment_yield" },
+      { kind: "ignore" },
+    ],
     [
       "fatura de cartão que não está no app → Revisar",
       { kind: "invoice_payment", invoiceInApp: false },
@@ -42,12 +81,21 @@ describe("R10 e R12 · o que não é gasto", () => {
 
 describe("R11 · estorno", () => {
   it("entra na mesma parte do gasto original (não é renda)", () => {
-    expect(classifyMovement({ kind: "refund", originalPart: "daily" })).toEqual({ kind: "entry", part: "daily" });
-    expect(classifyMovement({ kind: "refund", originalPart: "personal" })).toEqual({ kind: "entry", part: "personal" });
+    expect(classifyMovement({ kind: "refund", originalPart: "daily" })).toEqual({
+      kind: "entry",
+      part: "daily",
+    });
+    expect(classifyMovement({ kind: "refund", originalPart: "personal" })).toEqual({
+      kind: "entry",
+      part: "personal",
+    });
   });
 
   it("estorno sem o gasto original vai para Revisar", () => {
-    expect(classifyMovement({ kind: "refund" })).toEqual({ kind: "review", reason: "refund_without_original" });
+    expect(classifyMovement({ kind: "refund" })).toEqual({
+      kind: "review",
+      reason: "refund_without_original",
+    });
   });
 });
 
@@ -80,7 +128,10 @@ describe("summarizeMonth · cada gasto entra em um único lugar, uma única vez"
 
   it("R10/R12: pagamento de fatura e gasto com meta não entram em paidBy", () => {
     expect(summary.paidBy[ANA] + summary.paidBy[BETO]).toBe(
-      summary.fixed.used + summary.daily.used + summary.personal[ANA].used + summary.personal[BETO].used,
+      summary.fixed.used +
+        summary.daily.used +
+        summary.personal[ANA].used +
+        summary.personal[BETO].used,
     );
     expect(summary.neutral.entryIds).toHaveLength(1);
   });

@@ -15,12 +15,15 @@ describe("R1 e R4 · contribuições e livre do plano", () => {
     { model: "proportional", contribution: [360000, 240000], free: [240000, 160000] },
     { model: "equal", contribution: [300000, 300000], free: [300000, 100000] },
     { model: "equal_leftover", contribution: [400000, 200000], free: [200000, 200000] },
-  ] as const)("$model → contribuição $contribution, livre $free", ({ model, contribution, free }) => {
-    const result = okPlan(computePlan(basePlan({ ...r4, model })));
-    expect(result.contribution).toEqual({ [ANA]: contribution[0], [BETO]: contribution[1] });
-    expect(result.free).toEqual({ [ANA]: free[0], [BETO]: free[1] });
-    expect(result.suggestions).toEqual([]);
-  });
+  ] as const)(
+    "$model → contribuição $contribution, livre $free",
+    ({ model, contribution, free }) => {
+      const result = okPlan(computePlan(basePlan({ ...r4, model })));
+      expect(result.contribution).toEqual({ [ANA]: contribution[0], [BETO]: contribution[1] });
+      expect(result.free).toEqual({ [ANA]: free[0], [BETO]: free[1] });
+      expect(result.suggestions).toEqual([]);
+    },
+  );
 
   it("R1: livre do casal = rendas − Contas fixas − Dia a dia − Futuro", () => {
     const result = okPlan(computePlan(basePlan()));
@@ -65,11 +68,18 @@ describe("R6 · limites do plano", () => {
   });
 
   it("B-R6-6: meio a meio com livre zero para Beto → ativa (zero não é negativo)", () => {
-    const result = okPlan(computePlan(basePlan({ incomes: { [ANA]: 600000, [BETO]: 300000 }, model: "equal" })));
+    const result = okPlan(
+      computePlan(basePlan({ incomes: { [ANA]: 600000, [BETO]: 300000 }, model: "equal" })),
+    );
     expect(result.free).toEqual({ [ANA]: 300000, [BETO]: 0 });
   });
 
-  const zeroB = { incomes: { [ANA]: 600000, [BETO]: 0 }, fixed: 300000, daily: 100000, future: 100000 };
+  const zeroB = {
+    incomes: { [ANA]: 600000, [BETO]: 0 },
+    fixed: 300000,
+    daily: 100000,
+    future: 100000,
+  };
 
   it("B-R6-7: Beto sem renda, proporcional → ativa e sugere Mesma sobra", () => {
     const result = okPlan(computePlan(basePlan({ ...zeroB, model: "proportional" })));
@@ -98,7 +108,9 @@ describe("R6 · limites do plano", () => {
   it("B-R6-10: nenhuma renda → sem plano, sem dividir por zero", () => {
     const plan = basePlan({ incomes: { [ANA]: 0, [BETO]: 0 }, fixed: 0, daily: 0, future: 0 });
     expect(computePlan(plan)).toEqual({ status: "no_income" });
-    expect(computePlan(basePlan({ incomes: { [ANA]: 0, [BETO]: 0 } }))).toEqual({ status: "no_income" });
+    expect(computePlan(basePlan({ incomes: { [ANA]: 0, [BETO]: 0 } }))).toEqual({
+      status: "no_income",
+    });
   });
 
   it.each([
@@ -115,7 +127,12 @@ describe("R6 · limites do plano", () => {
 
 describe("R22 · arredondamento no plano", () => {
   it("B-R22-8: rendas 2/3, partes 400001 → contribuições somam 400001", () => {
-    const plan = basePlan({ incomes: { [ANA]: 500000, [BETO]: 250000 }, fixed: 200001, daily: 100000, future: 100000 });
+    const plan = basePlan({
+      incomes: { [ANA]: 500000, [BETO]: 250000 },
+      fixed: 200001,
+      daily: 100000,
+      future: 100000,
+    });
     const result = okPlan(computePlan(plan));
     expect(result.contribution).toEqual({ [ANA]: 266667, [BETO]: 133334 });
     expect(result.free).toEqual({ [ANA]: 233333, [BETO]: 116666 });
@@ -128,7 +145,9 @@ describe("R22 · arredondamento no plano", () => {
   });
 
   it("B-R22-16: o mesmo, criador Beto", () => {
-    const result = okPlan(computePlan(basePlan({ model: "equal_leftover", future: 99999, people: [BETO, ANA] })));
+    const result = okPlan(
+      computePlan(basePlan({ model: "equal_leftover", future: 99999, people: [BETO, ANA] })),
+    );
     expect(result.contribution).toEqual({ [ANA]: 399999, [BETO]: 200000 });
     expect(result.free).toEqual({ [ANA]: 200001, [BETO]: 200000 });
   });
@@ -140,21 +159,35 @@ describe("R5 · divisão do que foge do plano", () => {
   });
 
   it("meio a meio e mesma sobra: metade para cada um", () => {
-    expect(splitOverrun(basePlan({ model: "equal" }), 20000)).toEqual({ [ANA]: 10000, [BETO]: 10000 });
-    expect(splitOverrun(basePlan({ model: "equal_leftover" }), 20000)).toEqual({ [ANA]: 10000, [BETO]: 10000 });
+    expect(splitOverrun(basePlan({ model: "equal" }), 20000)).toEqual({
+      [ANA]: 10000,
+      [BETO]: 10000,
+    });
+    expect(splitOverrun(basePlan({ model: "equal_leftover" }), 20000)).toEqual({
+      [ANA]: 10000,
+      [BETO]: 10000,
+    });
   });
 
   it("B-MS-2/3: centavo ímpar fica com quem criou o espaço", () => {
     expect(splitOverrun(basePlan({ model: "equal_leftover" }), 1)).toEqual({ [ANA]: 1, [BETO]: 0 });
-    expect(splitOverrun(basePlan({ model: "equal_leftover", people: [BETO, ANA] }), 1)).toEqual({ [ANA]: 0, [BETO]: 1 });
+    expect(splitOverrun(basePlan({ model: "equal_leftover", people: [BETO, ANA] }), 1)).toEqual({
+      [ANA]: 0,
+      [BETO]: 1,
+    });
   });
 
   it("proporcional com uma renda zero: tudo para quem tem renda", () => {
-    expect(splitOverrun(basePlan({ incomes: { [ANA]: 600000, [BETO]: 0 } }), 10001)).toEqual({ [ANA]: 10001, [BETO]: 0 });
+    expect(splitOverrun(basePlan({ incomes: { [ANA]: 600000, [BETO]: 0 } }), 10001)).toEqual({
+      [ANA]: 10001,
+      [BETO]: 0,
+    });
   });
 
   it("sem renda nenhuma não há plano para dividir", () => {
-    expect(() => splitOverrun(basePlan({ incomes: { [ANA]: 0, [BETO]: 0 } }), 100)).toThrow(RangeError);
+    expect(() => splitOverrun(basePlan({ incomes: { [ANA]: 0, [BETO]: 0 } }), 100)).toThrow(
+      RangeError,
+    );
   });
 });
 
@@ -184,8 +217,12 @@ describe("R14 (decisão 2) · Contas fixas do plano no mês", () => {
   });
 
   it("parcelado comprado antes do aceite (ou no mesmo dia) não entra automaticamente", () => {
-    expect(plannedFixedForMonth(basePlan(), [sofa(2, "2027-01", "2026-10-15")], "2027-01").total).toBe(350000);
-    expect(plannedFixedForMonth(basePlan(), [sofa(2, "2027-01", "2026-11-01")], "2027-01").total).toBe(350000);
+    expect(
+      plannedFixedForMonth(basePlan(), [sofa(2, "2027-01", "2026-10-15")], "2027-01").total,
+    ).toBe(350000);
+    expect(
+      plannedFixedForMonth(basePlan(), [sofa(2, "2027-01", "2026-11-01")], "2027-01").total,
+    ).toBe(350000);
   });
 
   it("só conta parcelas do mês pedido e só da parte Contas fixas", () => {
@@ -196,7 +233,11 @@ describe("R14 (decisão 2) · Contas fixas do plano no mês", () => {
       purchaseDate: "2026-12-01",
       installment: { index: 2, count: 3, label: "Mercado" },
     });
-    const result = plannedFixedForMonth(basePlan(), [sofa(2, "2027-01"), sofa(3, "2027-02"), daily], "2027-01");
+    const result = plannedFixedForMonth(
+      basePlan(),
+      [sofa(2, "2027-01"), sofa(3, "2027-02"), daily],
+      "2027-01",
+    );
     expect(result.total).toBe(380000);
     expect(result.autoInstallments).toHaveLength(1);
   });

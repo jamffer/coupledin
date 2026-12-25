@@ -26,7 +26,10 @@ function generate(seed: number): Generated {
   const r = rng(seed);
   for (;;) {
     const people: [string, string] = r.next() < 0.5 ? [ANA, BETO] : [BETO, ANA];
-    const incomes = { [ANA]: r.int(0, 1_500_000), [BETO]: r.next() < 0.1 ? 0 : r.int(0, 1_500_000) };
+    const incomes = {
+      [ANA]: r.int(0, 1_500_000),
+      [BETO]: r.next() < 0.1 ? 0 : r.int(0, 1_500_000),
+    };
     const total = incomes[ANA] + incomes[BETO];
     const plan: Plan = {
       people,
@@ -60,7 +63,12 @@ function generate(seed: number): Generated {
       plan,
       entries,
       contributions: { [ANA]: r.int(0, plan.future), [BETO]: r.int(0, 20000) },
-      transfers: r.next() < 0.3 ? [{ from: r.pick(PEOPLE), to: ANA, amount: r.int(1, 50000) }].filter((t) => t.from !== t.to) : [],
+      transfers:
+        r.next() < 0.3
+          ? [{ from: r.pick(PEOPLE), to: ANA, amount: r.int(1, 50000) }].filter(
+              (t) => t.from !== t.to,
+            )
+          : [],
       carriedExcess: { [ANA]: 0, [BETO]: r.next() < 0.3 ? r.int(1, 100000) : 0 },
     };
   }
@@ -76,7 +84,9 @@ describe("Verificações gerais (para qualquer mês)", () => {
       const result = computePlan(plan);
       if (result.status !== "ok") throw new Error("gerador deveria dar plano ok");
       expect(sum(result.contribution)).toBe(plan.fixed + plan.daily + plan.future);
-      expect(sum(result.free)).toBe(plan.incomes[ANA] + plan.incomes[BETO] - plan.fixed - plan.daily - plan.future);
+      expect(sum(result.free)).toBe(
+        plan.incomes[ANA] + plan.incomes[BETO] - plan.fixed - plan.daily - plan.future,
+      );
     }
   });
 
@@ -86,7 +96,11 @@ describe("Verificações gerais (para qualquer mês)", () => {
       const result = closeMonth({ ...g, month: MONTH });
       expect(result.toFuture).toBe(sum(result.missing));
       expect(result.toFuture).toBe(
-        g.plan.future - sum(g.contributions) + result.partLeftover.fixed + result.partLeftover.daily + sum(result.leftover),
+        g.plan.future -
+          sum(g.contributions) +
+          result.partLeftover.fixed +
+          result.partLeftover.daily +
+          sum(result.leftover),
       );
     }
   });
@@ -113,7 +127,12 @@ describe("Verificações gerais (para qualquer mês)", () => {
       const shuffled = [...g.entries].reverse();
       const a = closeMonth({ ...g, month: MONTH });
       const b = closeMonth({ ...g, entries: shuffled, month: MONTH });
-      const norm = (x: typeof a) => JSON.parse(JSON.stringify(x, (_k, v) => (Array.isArray(v) && v.every((i) => typeof i === "string") ? [...v].sort() : v)));
+      const norm = (x: typeof a) =>
+        JSON.parse(
+          JSON.stringify(x, (_k, v) =>
+            Array.isArray(v) && v.every((i) => typeof i === "string") ? [...v].sort() : v,
+          ),
+        );
       expect(norm(b)).toEqual(norm(a));
       expect(closeMonth({ ...g, month: MONTH })).toEqual(a); // função pura: mesma entrada, mesma saída
     }
@@ -139,7 +158,14 @@ describe("Propriedades extras (Especialista financeiro)", () => {
   it("fatura neutra: acrescentar o pagamento da fatura não muda nenhuma saída", () => {
     for (const seed of SEEDS.slice(0, 100)) {
       const g = generate(seed);
-      const payment: Entry = { id: "fatura", amount: 123456, part: "neutral", payer: ANA, month: MONTH, purchaseDate: "2026-12-05" };
+      const payment: Entry = {
+        id: "fatura",
+        amount: 123456,
+        part: "neutral",
+        payer: ANA,
+        month: MONTH,
+        purchaseDate: "2026-12-05",
+      };
       const a = closeMonth({ ...g, month: MONTH });
       const b = closeMonth({ ...g, entries: [...g.entries, payment], month: MONTH });
       expect(b.finalFree).toEqual(a.finalFree);

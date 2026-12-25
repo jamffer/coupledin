@@ -45,9 +45,12 @@ describe("R9 · mês da fatura pelo vencimento", () => {
       // meses longos não mudam
       { purchase: "2027-03-30", closing: 31, due: 10, month: "2027-04" },
       { purchase: "2027-03-31", closing: 31, due: 10, month: "2027-05" },
-    ])("compra $purchase, fecha $closing, vence $due → $month", ({ purchase, closing, due, month }) => {
-      expect(invoiceMonth(purchase, closing, due)).toBe(month);
-    });
+    ])(
+      "compra $purchase, fecha $closing, vence $due → $month",
+      ({ purchase, closing, due, month }) => {
+        expect(invoiceMonth(purchase, closing, due)).toBe(month);
+      },
+    );
   });
 
   it("parcelado: a 1ª parcela no mês da fatura, as demais nos meses seguintes", () => {
@@ -62,7 +65,9 @@ describe("R9 · mês da fatura pelo vencimento", () => {
     ["data inválida", "2026-02-30", 25, 5],
     ["formato errado", "10/12/2026", 25, 5],
   ])("recusa %s", (_label, purchase, closing, due) => {
-    expect(() => invoiceMonth(purchase as string, closing as number, due as number)).toThrow(RangeError);
+    expect(() => invoiceMonth(purchase as string, closing as number, due as number)).toThrow(
+      RangeError,
+    );
   });
 });
 

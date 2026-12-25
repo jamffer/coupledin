@@ -16,7 +16,8 @@ describe("R22 · divisão em centavos", () => {
     { id: "B-R22-13 (parcela 33334)", amount: 33334, creator: ANA, a: 20000, b: 13334 },
   ])("$id: $amount em 60/40, criador $creator → A $a · B $b", ({ amount, creator, a, b }) => {
     const people = creator === ANA ? ([ANA, BETO] as const) : ([BETO, ANA] as const);
-    const weights = creator === ANA ? ([INCOME_A, INCOME_B] as const) : ([INCOME_B, INCOME_A] as const);
+    const weights =
+      creator === ANA ? ([INCOME_A, INCOME_B] as const) : ([INCOME_B, INCOME_A] as const);
     expect(splitByWeights(amount, people, weights)).toEqual({ [ANA]: a, [BETO]: b });
   });
 
@@ -29,7 +30,10 @@ describe("R22 · divisão em centavos", () => {
   });
 
   it("B-R22-7: usa a proporção exata das rendas (2/3), sem arredondar a porcentagem", () => {
-    expect(splitByWeights(10000, [ANA, BETO], [500000, 250000])).toEqual({ [ANA]: 6667, [BETO]: 3333 });
+    expect(splitByWeights(10000, [ANA, BETO], [500000, 250000])).toEqual({
+      [ANA]: 6667,
+      [BETO]: 3333,
+    });
   });
 
   it("não perde precisão com valores e rendas grandes (sem ponto flutuante)", () => {
@@ -68,14 +72,22 @@ describe("R22 · parcelas: as demais arredondam para baixo, a primeira leva o re
     { id: "B-R22-12", total: 300000, count: 10, parts: Array(10).fill(30000) },
     { id: "à vista", total: 12345, count: 1, parts: [12345] },
     { id: "menos centavos que parcelas", total: 2, count: 3, parts: [2, 0, 0] },
-    { id: "estorno parcelado (negativo, simétrico)", total: -100, count: 3, parts: [-34, -33, -33] },
+    {
+      id: "estorno parcelado (negativo, simétrico)",
+      total: -100,
+      count: 3,
+      parts: [-34, -33, -33],
+    },
   ])("$id: $total em $count x", ({ total, count, parts }) => {
     expect(splitInstallments(total, count)).toEqual(parts);
   });
 
   it("B-R22-12: cada parcela do sofá (30000) em 60/40 → A 18000 · B 12000", () => {
     for (const parcel of splitInstallments(300000, 10)) {
-      expect(splitByWeights(parcel, [ANA, BETO], [INCOME_A, INCOME_B])).toEqual({ [ANA]: 18000, [BETO]: 12000 });
+      expect(splitByWeights(parcel, [ANA, BETO], [INCOME_A, INCOME_B])).toEqual({
+        [ANA]: 18000,
+        [BETO]: 12000,
+      });
     }
   });
 
@@ -109,7 +121,10 @@ describe("toCents · conversão única na borda (reais → centavos)", () => {
     expect(toCents(value)).toBe(cents);
   });
 
-  it.each([Number.NaN, Number.POSITIVE_INFINITY, "", "abc", "1,5", 1e21, "1e3"])("recusa %s", (value) => {
-    expect(() => toCents(value as number | string)).toThrow(RangeError);
-  });
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, "", "abc", "1,5", 1e21, "1e3"])(
+    "recusa %s",
+    (value) => {
+      expect(() => toCents(value as number | string)).toThrow(RangeError);
+    },
+  );
 });
