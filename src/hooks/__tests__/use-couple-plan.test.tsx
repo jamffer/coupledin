@@ -68,7 +68,7 @@ function setup() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useCouplePlan(), { wrapper });
+  return { ...renderHook(() => useCouplePlan(), { wrapper }), client };
 }
 
 describe("useCouplePlan", () => {
@@ -182,6 +182,19 @@ describe("useCouplePlan", () => {
       ),
     );
     expect(mocks.rpc).toHaveBeenCalledWith("accept_couple_plan", { p_plan_id: "p4" });
+  });
+
+  it("aceitar recarrega as configurações antigas, que o banco atualiza no mês atual", async () => {
+    mocks.rows.proposed = [plan({ id: "p5", status: "proposed", starts_month: "2026-12-01" })];
+    mocks.rpc.mockImplementation(async () => ({ data: null, error: null }));
+    const { result, client } = setup();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    await waitFor(() => expect(result.current.proposal.kind).toBe("needs_answer"));
+
+    act(() => result.current.accept.mutate("p5"));
+    await waitFor(() => expect(mocks.success).toHaveBeenCalled());
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey?.[0]);
+    expect(keys).toContain("coupleSettings");
   });
 
   it("propor manda o mês escolhido e os valores em centavos", async () => {

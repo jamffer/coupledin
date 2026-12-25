@@ -109,6 +109,8 @@ export function useCouplePlan() {
     mutationFn: (planId: string) => call("accept_couple_plan", { p_plan_id: planId }),
     onSuccess: () => {
       refresh();
+      // Plano do mês atual também atualiza couples.settings (acerto antigo).
+      queryClient.invalidateQueries({ queryKey: ["coupleSettings", coupleId] });
       toast.success("Combinado aceito!");
     },
     onError,
