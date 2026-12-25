@@ -1,5 +1,6 @@
 // Erros do banco do Combinado em português (revisão do QA, item 4).
 // As funções SQL devolvem códigos curtos em inglês; a tela nunca mostra esses códigos.
+import { NOTHING_CHANGED } from "../db-result";
 
 const MESSAGES = {
   "not authenticated": "Sua sessão expirou. Entre de novo para continuar.",
@@ -29,6 +30,8 @@ export function translateCombinadoError(error: unknown): string {
   const { message, code } = error as { message?: unknown; code?: unknown };
   const text = typeof message === "string" ? message.trim() : "";
   if (text in MESSAGES) return MESSAGES[text as CombinadoErrorCode];
+  // Já em português: a RLS barrou a mudança sem erro (requireRows).
+  if (text === NOTHING_CHANGED) return NOTHING_CHANGED;
   if (code === "23514") return "Algum valor não foi aceito. Confira e tente de novo.";
   if (code === "42501") return "Você não tem permissão para fazer isso.";
   return FALLBACK;
