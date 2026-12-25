@@ -118,9 +118,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      couple_plans: {
+        // Só leitura para o casal; escrita apenas por propose/accept/reject_couple_plan.
+        Row: {
+          accepted_at: string | null;
+          accepted_by: string | null;
+          couple_id: string;
+          created_at: string;
+          daily_cents: number;
+          fixed_cents: number;
+          future_cents: number;
+          id: string;
+          incomes: Json;
+          model: "proportional" | "equal" | "equal_leftover";
+          proposed_by: string | null;
+          rejected_at: string | null;
+          rejected_by: string | null;
+          starts_month: string;
+          status: "proposed" | "active" | "superseded" | "rejected";
+        };
+        Insert: { [_ in never]: never };
+        Update: { [_ in never]: never };
+        Relationships: [
+          {
+            foreignKeyName: "couple_plans_couple_id_fkey";
+            columns: ["couple_id"];
+            isOneToOne: false;
+            referencedRelation: "couples";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       couples: {
         Row: {
           created_at: string;
+          // Quem criou o espaço (fica com o centavo do arredondamento). Só leitura.
+          created_by: string | null;
           id: string;
           invite_code: string;
           name: string | null;
@@ -503,9 +536,13 @@ export type Database = {
           external_id: string | null;
           goal_id: string | null;
           id: string;
+          installment_count: number | null;
+          installment_index: number | null;
           is_recurring: boolean;
           generated_for_month: string | null;
           notes: string | null;
+          owner_id: string | null;
+          part: "fixed" | "daily" | "personal" | "goal" | "neutral" | null;
           recurrence_day: number | null;
           recurrence_parent_id: string | null;
           recurrence_rule: string | null;
@@ -529,9 +566,13 @@ export type Database = {
           external_id?: string | null;
           goal_id?: string | null;
           id?: string;
+          installment_count?: number | null;
+          installment_index?: number | null;
           is_recurring?: boolean;
           generated_for_month?: string | null;
           notes?: string | null;
+          owner_id?: string | null;
+          part?: "fixed" | "daily" | "personal" | "goal" | "neutral" | null;
           recurrence_day?: number | null;
           recurrence_parent_id?: string | null;
           recurrence_rule?: string | null;
@@ -555,9 +596,13 @@ export type Database = {
           external_id?: string | null;
           goal_id?: string | null;
           id?: string;
+          installment_count?: number | null;
+          installment_index?: number | null;
           is_recurring?: boolean;
           generated_for_month?: string | null;
           notes?: string | null;
+          owner_id?: string | null;
+          part?: "fixed" | "daily" | "personal" | "goal" | "neutral" | null;
           recurrence_day?: number | null;
           recurrence_parent_id?: string | null;
           recurrence_rule?: string | null;
@@ -591,6 +636,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "transactions_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "transactions_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
@@ -604,7 +656,50 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_couple_plan: { Args: { p_plan_id: string }; Returns: undefined };
       confirm_import_items: { Args: { p_items: Json }; Returns: number };
+      couple_plan_current_month: { Args: never; Returns: string };
+      couple_plan_free: {
+        Args: {
+          p_income_creator: number;
+          p_income_partner: number;
+          p_model: string;
+          p_parts: number;
+        };
+        Returns: { free_creator: number; free_partner: number }[];
+      };
+      get_couple_plan_for_month: {
+        Args: { p_month: string };
+        Returns: {
+          accepted_at: string | null;
+          accepted_by: string | null;
+          couple_id: string;
+          created_at: string;
+          daily_cents: number;
+          fixed_cents: number;
+          future_cents: number;
+          id: string;
+          incomes: Json;
+          model: "proportional" | "equal" | "equal_leftover";
+          proposed_by: string | null;
+          rejected_at: string | null;
+          rejected_by: string | null;
+          starts_month: string;
+          status: "proposed" | "active" | "superseded" | "rejected";
+        }[];
+      };
+      propose_couple_plan: {
+        Args: {
+          p_daily_cents: number;
+          p_fixed_cents: number;
+          p_future_cents: number;
+          p_incomes: Json;
+          p_model: string;
+          p_starts_month: string;
+        };
+        Returns: string;
+      };
+      reject_couple_plan: { Args: { p_plan_id: string }; Returns: undefined };
       contribute_to_goal: {
         Args: { p_amount: number; p_date: string; p_goal_id: string };
         Returns: number;
