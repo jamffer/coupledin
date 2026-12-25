@@ -35,7 +35,8 @@ import { toast } from "sonner";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
-import { calculateBillingMonth } from "@/lib/billing-engine";
+import { baseBillingDate, billingDateForEdit } from "@/lib/edit-billing";
+import { requireRows } from "@/lib/db-result";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
 import { parseLocalDate, todayISO } from "@/lib/dates";
 import { toPtBrErrorMessage } from "@/lib/error-messages";
@@ -172,14 +173,22 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
     setIsSubmitting(true);
     try {
-      let billing_date = values.date.substring(0, 8) + "01";
-
-      if (values.type === "Crédito" && values.card_id) {
-        const card = cards.find((c) => c.id === values.card_id);
-        if (card && card.closing_day) {
-          billing_date = calculateBillingMonth(values.date, card.closing_day);
-        }
-      }
+      const closingDayOf = (type: string, cardId: string | null | undefined) =>
+        type === "Crédito" && cardId
+          ? cards.find((c) => c.id === cardId)?.closing_day ?? null
+          : null;
+      const next = { date: values.date, closingDay: closingDayOf(values.type, values.card_id) };
+      // Na edição, a parcela mantém o mês dela (D2); no lançamento novo, vale a regra normal.
+      const billing_date = editingTx
+        ? billingDateForEdit(
+            {
+              date: editingTx.date.slice(0, 10),
+              billing_date: editingTx.billing_date,
+              closingDay: closingDayOf(editingTx.card_id ? "Crédito" : editingTx.type, editingTx.card_id),
+            },
+            next,
+          )
+        : baseBillingDate(next);
 
       const sign = values.type === "Entrada" ? 1 : -1;
       const responsibleProfile =
@@ -242,21 +251,28 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
           couple_id: profile.couple_id,
           card_id: values.type === "Crédito" ? values.card_id : null,
           billing_date: billing_date,
-          is_recurring: !editingTx && !!values.isRecurring,
-          recurrence_rule: !editingTx && values.isRecurring ? "monthly" : null,
-          recurrence_day: !editingTx && values.isRecurring ? values.recurrenceDay || 1 : null,
-          recurrence_status: "active",
         };
 
         if (editingTx) {
-          const { error } = await supabase
+          // A edição não mexe na recorrência nem em quem criou: o formulário não
+          // mostra esses campos ao editar, então não podem ser zerados aqui.
+          const { user_id: _creator, couple_id: _couple, ...changes } = txData;
+          const { data: updated, error } = await supabase
             .from("transactions")
-            .update(txData)
-            .eq("id", editingTx.id);
+            .update(changes)
+            .eq("id", editingTx.id)
+            .select("id");
           if (error) throw error;
+          requireRows(updated);
           toast.success("Transação atualizada!");
         } else {
-          const { error } = await supabase.from("transactions").insert(txData);
+          const { error } = await supabase.from("transactions").insert({
+            ...txData,
+            is_recurring: !!values.isRecurring,
+            recurrence_rule: values.isRecurring ? "monthly" : null,
+            recurrence_day: values.isRecurring ? values.recurrenceDay || 1 : null,
+            recurrence_status: "active",
+          });
           if (error) throw error;
           toast.success("Transação adicionada!");
         }
