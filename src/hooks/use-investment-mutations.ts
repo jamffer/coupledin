@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "./use-profile";
+import { requireRows } from "@/lib/db-result";
 import { ConsolidatedAsset } from "./use-investment-portfolio";
 import { toast } from "sonner";
 import { calculateFixedIncomeCurrentValue } from "@/services/api/finance";
@@ -139,13 +140,15 @@ export function useDeleteInvestment() {
     mutationFn: async ({ id, ticker }: { id: string; ticker: string }) => {
       if (!profile?.couple_id) throw new Error("Couple ID não encontrado");
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("investments")
         .delete()
         .eq("id", id)
-        .eq("couple_id", profile.couple_id);
+        .eq("couple_id", profile.couple_id)
+        .select("id");
 
       if (error) throw error;
+      requireRows(data);
       return { id, ticker };
     },
     onMutate: async ({ id, ticker }) => {

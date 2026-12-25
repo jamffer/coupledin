@@ -7,7 +7,7 @@ import { EditCardModal } from "@/components/edit-card-modal";
 
 const mocks = vi.hoisted(() => ({
   update: vi.fn(),
-  result: { data: { id: "card-1" } as unknown, error: null as unknown },
+  result: { data: [{ id: "card-1" }] as unknown, error: null as unknown },
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -16,12 +16,7 @@ vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.to
 vi.mock("@/integrations/supabase/client", () => {
   const terminal = () => {
     const promise = Promise.resolve(mocks.result);
-    return Object.assign(promise, {
-      select: () => ({
-        single: () => Promise.resolve(mocks.result),
-        maybeSingle: () => Promise.resolve(mocks.result),
-      }),
-    });
+    return Object.assign(promise, { select: () => Promise.resolve(mocks.result) });
   };
   return {
     supabase: {
@@ -65,7 +60,7 @@ describe("EditCardModal", () => {
     mocks.update.mockReset();
     mocks.toastSuccess.mockReset();
     mocks.toastError.mockReset();
-    mocks.result = { data: { id: "card-1" }, error: null };
+    mocks.result = { data: [{ id: "card-1" }], error: null };
   });
 
   it("abre com o limite em reais e salva o mesmo valor (R$ 5.000 não vira R$ 50)", async () => {
@@ -74,6 +69,15 @@ describe("EditCardModal", () => {
     await userEvent.click(screen.getByRole("button", { name: /salvar/i }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalled());
     expect(mocks.update.mock.calls[0][0]).toMatchObject({ limit_amount: 5000, name: "Nubank" });
+  });
+
+  it("0 linhas alteradas (sem permissão ou cartão apagado) não diz que salvou", async () => {
+    mocks.result = { data: [], error: null };
+    renderModal(5000);
+    await screen.findByDisplayValue(/5\.000,00/);
+    await userEvent.click(screen.getByRole("button", { name: /salvar/i }));
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
   });
 
   it("mantém os centavos do limite", async () => {

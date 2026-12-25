@@ -322,13 +322,18 @@ function TransactionsPage() {
 
   const handleDeleteConfirm = async () => {
     if (txToDelete !== null) {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("transactions")
         .delete()
-        .eq("id", txToDelete);
+        .eq("id", txToDelete)
+        .select("id");
 
-      if (error) {
-        toast.error("Erro ao excluir transação", { description: error.message });
+      if (error || !data?.length) {
+        toast.error("Não foi possível excluir o lançamento", {
+          description: error
+            ? "Tente de novo em instantes."
+            : "Só quem cadastrou o lançamento pode excluí-lo, ou ele já não existe.",
+        });
         return;
       }
       

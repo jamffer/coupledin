@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useSpaceOnboardingStore, OnboardingStep } from "@/store/useSpaceOnboardingStore";
 import { Progress } from "@/components/ui/progress";
+import { inviteErrorMessage } from "@/lib/invite-errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -250,14 +251,7 @@ function AuthPage() {
       const { data: coupleId, error: joinError } = await joinPromise;
 
       if (joinError) {
-        // Map backend errors to friendly messages
-        let friendlyMessage = "Ocorreu um erro ao entrar no espaço.";
-        if (joinError.message.includes('INVITE_CODE_NOT_FOUND')) {
-          friendlyMessage = "Código de convite não encontrado ou já utilizado.";
-        } else if (joinError.message.includes('COUPLE_SPACE_FULL')) {
-          friendlyMessage = "Este espaço já está completo (limite de 2 pessoas).";
-        }
-        throw new Error(friendlyMessage);
+        throw new Error(inviteErrorMessage(joinError));
       }
 
       setStep(OnboardingStep.CONNECTING_REALTIME);
