@@ -1,6 +1,6 @@
 # Estado atual do CoupleDin
 
-**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado: ajustes do Designer, main juntada e saldo da meta no aporte)
+**Atualizado em:** 25/12/2026 · **Por:** Dev 2 (main com O Combinado juntada no Open Finance com a Pluggy, as duas chaves desligadas)
 
 Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
@@ -145,8 +145,23 @@ Banco antes de ligar as chaves (`VITE_ENABLE_COMBINADO`, `VITE_ENABLE_OPEN_FINAN
 - **Banco real:** as migrações `20261227140000`, `20261227150000`, `20261227200000` e
   `20261227210000` **não** foram aplicadas por mim. Precisam da aprovação do fundador. Conferir se alguma integração aplica migrações
   ao entrar na `main`.
-- PR #10 aberto, sem merge. Próximo: terminar a Task 5 (lista acima),
+- PR #10 integrado na `main` (`b9255c7`). Próximo: terminar a Task 5 (lista acima),
   Task 1b (cores), teste pela tela com duas contas de teste e Task 6 (publicação, com o fundador).
+
+## Em andamento: Open Finance (Pluggy), desligado
+Pedido do fundador em 25/12/2026. Branch `claude/pluggy-connect`, PR #7 (sem merge; a `main` com o PR #10 foi juntada em 25/12).
+Detalhes, variáveis e passos para ligar: `docs/open-finance-pluggy.md`.
+- [x] Token de conexão por POST com login, widget atrás de `VITE_ENABLE_OPEN_FINANCE`, registro do
+  item conferido na Pluggy, webhook autenticado em `/api/pluggy/webhook`, tabela `pluggy_items` com RLS.
+- Testes (depois de juntar a `main`): 663 do app e 17 roteiros de permissão do banco, todos passando no
+  Postgres local.
+  `npx tsc --noEmit` continua com os 41 erros antigos.
+- **Banco real:** a migração `20261228110000_pluggy_items` **não** foi aplicada. SQL pronto para o SQL
+  Editor (entre `begin`/`commit`): `C:\Users\Jorge\OpenBot\Shared\coupledin\pr7-migration.sql`.
+- Falta o ok do fundador para: aplicar a migração, configurar as variáveis na Vercel e cadastrar o
+  webhook `https://coupledin.site/api/pluggy/webhook` no painel da Pluggy.
+- Atenção: o `AGENTS.md` e o roadmap dizem "Pluggy só depois do teste com 10 a 15 casais". O código
+  fica pronto e desligado; ligar em produção continua sendo decisão do fundador.
 
 ## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
 Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. A `main` foi juntada no

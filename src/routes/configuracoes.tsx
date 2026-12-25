@@ -49,8 +49,9 @@ import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { downloadTransactionsCsv } from "@/lib/export-csv";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useRecurringTransactions } from "@/hooks/use-recurring-transactions";
+import { OpenFinanceCard } from "@/components/open-finance-card";
 import { CombinadoSettingsLink } from "@/components/combinado/combinado-settings-link";
-import { COMBINADO_ENABLED } from "@/lib/features";
+import { COMBINADO_ENABLED, isOpenFinanceEnabled } from "@/lib/features";
 import { useCoupleTransactions } from "@/hooks/use-couple-transactions";
 import { initialsOf } from "@/lib/initials";
 
@@ -507,6 +508,12 @@ function ConfiguracoesPage() {
           </Card>
         </motion.div>
         </>
+        )}
+
+        {isOpenFinanceEnabled() && (
+          <motion.div variants={itemVariants}>
+            <OpenFinanceCard />
+          </motion.div>
         )}
 
         {recurringTransactions.length > 0 && (

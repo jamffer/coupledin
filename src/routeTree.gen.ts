@@ -20,6 +20,7 @@ import { Route as MetasRouteImport } from './routes/metas'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as RevisarRouteImport } from './routes/revisar'
 import { Route as TransacoesRouteImport } from './routes/transacoes'
+import { Route as ApiPluggyWebhookRouteImport } from './routes/api/pluggy/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const TransacoesRoute = TransacoesRouteImport.update({
   path: '/transacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPluggyWebhookRoute = ApiPluggyWebhookRouteImport.update({
+  id: '/api/pluggy/webhook',
+  path: '/api/pluggy/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof RelatoriosRoute
   '/revisar': typeof RevisarRoute
   '/transacoes': typeof TransacoesRoute
+  '/api/pluggy/webhook': typeof ApiPluggyWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/relatorios': typeof RelatoriosRoute
   '/revisar': typeof RevisarRoute
   '/transacoes': typeof TransacoesRoute
+  '/api/pluggy/webhook': typeof ApiPluggyWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/relatorios': typeof RelatoriosRoute
   '/revisar': typeof RevisarRoute
   '/transacoes': typeof TransacoesRoute
+  '/api/pluggy/webhook': typeof ApiPluggyWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/revisar'
     | '/transacoes'
+    | '/api/pluggy/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/revisar'
     | '/transacoes'
+    | '/api/pluggy/webhook'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/revisar'
     | '/transacoes'
+    | '/api/pluggy/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   RelatoriosRoute: typeof RelatoriosRoute
   RevisarRoute: typeof RevisarRoute
   TransacoesRoute: typeof TransacoesRoute
+  ApiPluggyWebhookRoute: typeof ApiPluggyWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/pluggy/webhook': {
+      id: '/api/pluggy/webhook'
+      path: '/api/pluggy/webhook'
+      fullPath: '/api/pluggy/webhook'
+      preLoaderRoute: typeof ApiPluggyWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   RelatoriosRoute: RelatoriosRoute,
   RevisarRoute: RevisarRoute,
   TransacoesRoute: TransacoesRoute,
+  ApiPluggyWebhookRoute: ApiPluggyWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

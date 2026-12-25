@@ -454,6 +454,65 @@ export type Database = {
           },
         ];
       };
+      pluggy_items: {
+        // Conexões do Open Finance. O casal só lê (RLS); Insert/Update servem só ao servidor
+        // (chave de serviço), em src/lib/pluggy/deps.server.ts.
+        Row: {
+          connected_by: string | null;
+          connector_id: number | null;
+          connector_name: string | null;
+          couple_id: string;
+          created_at: string;
+          error_code: string | null;
+          execution_status: string | null;
+          id: string;
+          item_id: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          connected_by?: string | null;
+          connector_id?: number | null;
+          connector_name?: string | null;
+          couple_id: string;
+          created_at?: string;
+          error_code?: string | null;
+          execution_status?: string | null;
+          id?: string;
+          item_id: string;
+          status: string;
+          updated_at?: string;
+        };
+        Update: {
+          connected_by?: string | null;
+          connector_id?: number | null;
+          connector_name?: string | null;
+          couple_id?: string;
+          created_at?: string;
+          error_code?: string | null;
+          execution_status?: string | null;
+          id?: string;
+          item_id?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pluggy_items_couple_id_fkey";
+            columns: ["couple_id"];
+            isOneToOne: false;
+            referencedRelation: "couples";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pluggy_items_connected_by_fkey";
+            columns: ["connected_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
