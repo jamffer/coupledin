@@ -37,6 +37,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { baseBillingDate, billingDateForEdit } from "@/lib/edit-billing";
 import { requireRows } from "@/lib/db-result";
+import { installmentAmounts } from "@/lib/installments";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
 import { parseLocalDate } from "@/lib/dates";
 import {
@@ -244,14 +245,12 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
         values.installmentsCount > 1
       ) {
         const count = values.installmentsCount;
-        const totalAmount = Math.abs(values.amount);
-        const installmentAmount = Math.floor((totalAmount / count) * 100) / 100;
-        const remainder = Math.round((totalAmount - installmentAmount * count) * 100) / 100;
+        const amounts = installmentAmounts(Math.abs(values.amount), count);
 
         const txsToInsert = [];
 
         for (let i = 0; i < count; i++) {
-          const currentAmount = installmentAmount + (i === 0 ? remainder : 0);
+          const currentAmount = amounts[i];
           const dateObj = parseISO(billing_date);
           const nextBillingDate = format(addMonths(dateObj, i), "yyyy-MM-dd");
 
