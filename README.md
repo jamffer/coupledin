@@ -44,7 +44,7 @@ O **CoupleDin** e uma aplicacao web responsiva para casais organizarem a vida fi
 - Filtros por mes, categoria, tipo e responsavel.
 - Vinculo de compras no credito a um cartao.
 - Parcelamento automatico, com geracao das parcelas nos meses seguintes.
-- Cadastro rapido em linguagem natural com Google Gemini.
+- Cadastro rapido em linguagem natural com Google Gemini (opcional, desligado por padrao; ative com `VITE_ENABLE_AI="true"` e `GEMINI_API_KEY`).
 
 Exemplo de lancamento por texto:
 
@@ -53,6 +53,14 @@ Paguei R$ 120 no mercado hoje no credito, dividido entre nos dois.
 ```
 
 A IA interpreta data, descricao, categoria, valor, tipo, responsavel e forma de divisao. Antes de salvar, o usuario pode revisar os dados interpretados.
+
+### Importacao de extratos e revisao
+
+- Importacao de extrato de conta ou fatura de cartao em OFX ou CSV (Nubank e CSVs com colunas de data, descricao e valor, inclusive no formato brasileiro `1.234,56` e `dd/mm/aaaa`).
+- O arquivo e lido no navegador; so as linhas interpretadas sao salvas.
+- Reimportar o mesmo arquivo nao duplica lancamentos (id do banco ou hash estavel por linha).
+- Tudo que e importado vai para a tela **Revisar** (`/revisar`) com sugestao de categoria, divisao e de quem pagou. So o que for confirmado vira lancamento e entra em saldo, faturas, relatorios e acerto.
+- Pagamentos de fatura e movimentacoes entre contas sao sinalizados para serem ignorados, evitando contar o mesmo gasto duas vezes.
 
 ### Cartoes e faturas
 
@@ -176,7 +184,7 @@ O Supabase Storage possui buckets para avatares e capas de metas.
 - Node.js 20 ou superior
 - npm ou Bun
 - Um projeto no Supabase
-- Uma chave do Google Gemini para o cadastro por linguagem natural
+- Opcional: uma chave do Google Gemini para o cadastro por linguagem natural
 - Opcionalmente, um token da Brapi
 
 ### Instalacao
