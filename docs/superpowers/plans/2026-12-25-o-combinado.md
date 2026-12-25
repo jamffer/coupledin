@@ -279,7 +279,7 @@ Primeira versão feita em 25/12/2026, atrás da chave (componentes num arquivo s
 - [~] Os 6 estados: (1) com a variante de parceiro que não entrou, (3), (4), (5) e (6) feitos; (2) só o caso "sem renda" (`no_income`). **Falta:** variantes A, B e C do estado 2 e a nota de "primeiro mês" do estado 5 (pergunta aberta 1). Extra provisório: mês só com lançamentos sem parte pede "Revisar lançamentos" antes de mostrar livre.
 - [ ] Acessibilidade da seção 6.3: não auditada. Valores usam `tabular-nums` e o estado negativo tem selo e ícone, mas alvos de 44px e foco não foram conferidos.
 - [x] O "Saldo Total", os outros 3 cartões contábeis e o gráfico saem da tela inicial quando a chave está ligada.
-- [~] A navegação não muda. O título da aba vira "Início | CoupleDin"; o título "Dashboard" dentro do layout ainda não mudou.
+- [x] A navegação não muda (o item do menu continua "Dashboard", decisão 8). O título da aba vira "Início | CoupleDin"; a tela nova não tem título "Dashboard".
 
 **Testes (escrever antes, ver falhar, implementar, ver passar):**
 

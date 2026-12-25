@@ -60,7 +60,7 @@ Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Task
     (Sheet), "+ Registrar gasto" e últimos lançamentos. Estados vazio, sem renda, carregando, erro e
     negativo.
   - Falta: Drawer no mobile, estado 2 nas variantes A/B/C, nota de "primeiro mês" do estado 5,
-    auditoria de acessibilidade e trocar o título "Dashboard" dentro do layout. Textos fora da
+    e auditoria de acessibilidade. Textos fora da
     especificação são provisórios ("Parte de X no estouro", "Antes de mostrar o livre, revisem...").
 - Testes: 446 do app e 7 roteiros de permissão do banco, todos passando no Postgres local.
   `npx tsc --noEmit` continua com os 41 erros antigos. `npx vite build` funciona.
