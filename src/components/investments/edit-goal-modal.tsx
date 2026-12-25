@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { IMAGE_ACCEPT, imageExtension, validateImageFile, type AllowedImageType } from "@/lib/image-upload";
+import { parseLocalDate } from "@/lib/dates";
 import { GoalInvestmentSelector } from "@/components/investments/goal-investment-selector";
 
 interface EditGoalModalProps {
@@ -71,8 +73,8 @@ export function EditGoalModal({ goal, isOpen, onClose }: EditGoalModalProps) {
         saved_amount: goal.saved_amount || 0,
         image_url: goal.image_url,
         deadline:
-          goal.deadline && !isNaN(new Date(goal.deadline).getTime())
-            ? new Date(goal.deadline)
+          goal.deadline && !isNaN(parseLocalDate(goal.deadline).getTime())
+            ? parseLocalDate(goal.deadline)
             : null,
         investment_ids: goal.linked_investments?.map((investment) => investment.id) || [],
       });
@@ -84,8 +86,15 @@ export function EditGoalModal({ goal, isOpen, onClose }: EditGoalModalProps) {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Por favor, selecione uma imagem válida.");
+    const invalid = validateImageFile(file);
+    if (invalid) {
+      toast.error(invalid);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    if (!profile?.couple_id) {
+      toast.error("Espaço do casal não encontrado.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
 
@@ -96,9 +105,9 @@ export function EditGoalModal({ goal, isOpen, onClose }: EditGoalModalProps) {
       const localPreview = URL.createObjectURL(file);
       setPreviewUrl(localPreview);
 
-      const fileExt = file.name.split(".").pop();
+      const fileExt = imageExtension(file.type as AllowedImageType);
       const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
-      const filePath = `${profile?.couple_id}/${fileName}`;
+      const filePath = `${profile.couple_id}/${fileName}`;
 
       const { error: uploadError, data } = await supabase.storage
         .from("goal_covers")
@@ -189,7 +198,7 @@ export function EditGoalModal({ goal, isOpen, onClose }: EditGoalModalProps) {
               <div className="flex items-center gap-4">
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_ACCEPT}
                   className="hidden"
                   ref={fileInputRef}
                   onChange={handleImageUpload}

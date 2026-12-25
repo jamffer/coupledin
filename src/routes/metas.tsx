@@ -25,11 +25,14 @@ import { useGoals, Goal } from "@/hooks/use-goals";
 import { NewGoalModal } from "@/components/investments/new-goal-modal";
 import { ContributeToGoalModal } from "@/components/investments/contribute-to-goal-modal";
 import { EditGoalModal } from "@/components/investments/edit-goal-modal";
+import { GoalCover } from "@/components/investments/goal-cover";
+import { goalSavedAmount } from "@/lib/goal-saved";
 import { ConsolidatedAsset, useInvestmentPortfolio } from "@/hooks/use-investment-portfolio";
 import { Skeleton } from "@/components/ui/skeleton";
 import confetti from "canvas-confetti";
-import { differenceInDays, format, isValid } from "date-fns";
+import { differenceInCalendarDays, format, isValid } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { parseLocalDate } from "@/lib/dates";
 
 export const Route = createFileRoute("/metas")({
   head: () => ({
@@ -107,10 +110,10 @@ function getGoalAccent(goal: Goal, index = 0) {
 function getDeadlineText(goal: Goal) {
   if (!goal.deadline) return "Sem prazo";
 
-  const deadlineDate = new Date(goal.deadline);
+  const deadlineDate = parseLocalDate(goal.deadline);
   if (!isValid(deadlineDate)) return "Data inválida";
 
-  const daysLeft = differenceInDays(deadlineDate, new Date());
+  const daysLeft = differenceInCalendarDays(deadlineDate, new Date());
   if (daysLeft < 0) return `Atrasada há ${Math.abs(daysLeft)} dias`;
   if (daysLeft === 0) return "Termina hoje";
 
@@ -144,19 +147,10 @@ function getGoalLinkedInvestmentsValue(goal: Goal, portfolioInvestments: Consoli
 }
 
 function getGoalEffectiveSavedAmount(goal: Goal, portfolioInvestments: ConsolidatedAsset[]) {
-  const manualSaved = Number(goal.saved_amount || 0);
-  const linkedValue = getGoalLinkedInvestmentsValue(goal, portfolioInvestments);
-
-  if (manualSaved > 0 && linkedValue > 0) {
-    const delta = Math.abs(manualSaved - linkedValue);
-    const comparisonBase = Math.max(manualSaved, linkedValue);
-
-    if (delta / comparisonBase <= 0.02) {
-      return Math.max(manualSaved, linkedValue);
-    }
-  }
-
-  return manualSaved + linkedValue;
+  return goalSavedAmount(
+    Number(goal.saved_amount || 0),
+    getGoalLinkedInvestmentsValue(goal, portfolioInvestments),
+  );
 }
 
 function getGoalProgress(goal: Goal, portfolioInvestments: ConsolidatedAsset[]) {
@@ -295,6 +289,7 @@ function GoalCard({
   return (
     <Card className="apple-card apple-card-hover group overflow-hidden border-none bg-[#181818] shadow-lg transition-all duration-300 hover:-translate-y-1 dark:bg-[#181818]">
       <CardContent className="space-y-5 p-5">
+        <GoalCover imageUrl={goal.image_url} title={goal.title} />
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-4">
             <div className={cn("rounded-2xl p-3", accent.bg)}>

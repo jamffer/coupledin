@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DashboardLayout } from "@/components/layout-dashboard";
 import { NOTHING_CHANGED } from "@/lib/db-result";
+import { payerOf } from "@/lib/payer";
+import { billMonths, billTotal, billingMonthOf, installmentLabel, limitUsed, usagePercent } from "@/lib/card-bills";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -63,7 +65,7 @@ import {
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import { useNavigate } from "@tanstack/react-router";
@@ -73,9 +75,8 @@ import { AddCardModal } from "@/components/add-card-modal";
 import { EditCardModal } from "@/components/edit-card-modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfMonth, subMonths, format, parseISO } from "date-fns";
+import { startOfMonth, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { calculateBillingMonth } from "@/lib/billing-engine";
 import { useProfile } from "@/hooks/use-profile";
 import { useCardPayments } from "@/hooks/use-card-payments";
 import { parseLocalDate } from "@/lib/dates";
@@ -160,8 +161,9 @@ function CartoesPage() {
     enabled: !!user,
   });
 
-  const { data: cards = [], isLoading: isCardsLoading } = useQuery({
-    queryKey: ["cards", selectedMonth, transactions.length],
+  const { data: baseCards = [], isLoading: isCardsLoading } = useQuery({
+    // Chave própria: em Lançamentos e no modal, ["cards"] guarda as linhas cruas da tabela.
+    queryKey: ["cards", "cartoes-page"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("cards")
@@ -169,33 +171,14 @@ function CartoesPage() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      
-      // Calcular faturas atuais filtrando pela data de billing selecionada (selectedMonth)
-      // REGRA: Usamos o closing_day do cartão para calcular a data efetiva da fatura!
-      const cardBalances = transactions.reduce((acc, tx) => {
-        if (tx.card_id) {
-          const card = data.find(c => c.id === tx.card_id);
-          const closingDay = card?.closing_day || 31;
-          const dynamicBillingMonth = calculateBillingMonth(tx.date, closingDay);
-          
-          if (dynamicBillingMonth === selectedMonth) {
-            acc[tx.card_id] = (acc[tx.card_id] || 0) + Math.abs(tx.amount);
-          }
-        }
-        return acc;
-      }, {} as Record<string, number>);
 
       return data.map(card => {
-        const currentBill = cardBalances[card.id] || 0;
-
         return {
           id: card.id,
           name: card.name,
           lastDigits: card.last_four || "0000",
-          brand: "Mastercard", 
+          brand: "Mastercard",
           color: card.color || "card-gradient-blue",
-          currentBill: currentBill,
-          limitUsed: currentBill,
           totalLimit: Number(card.limit_amount),
           type: card.card_type === "Cartão Conjunto" ? "conjunto" as const : "individual" as const,
           owner:
@@ -211,28 +194,45 @@ function CartoesPage() {
         };
       });
     },
-    enabled: !!user && !!transactions,
+    enabled: !!user,
   });
 
-  // Derivar itens da fatura das transações reais usando o billing_date dinâmico
-  const currentBillItems = selectedCardId 
+  // Fatura do mês escolhido (estorno desconta) e limite usado (fatura atual + parcelas
+  // futuras, sem faturas pagas). O mês da fatura vem do fechamento do cartão e, nas
+  // parcelas seguintes, do billing_date gravado.
+  const cards = useMemo(
+    () =>
+      baseCards.map((card) => {
+        const paidMonths = new Set(
+          cardPayments.filter((p) => p.card_id === card.id).map((p) => p.billing_month),
+        );
+        return {
+          ...card,
+          currentBill: billTotal(transactions, card, selectedMonth),
+          limitUsed: limitUsed(transactions, card, currentMonth, paidMonths),
+        };
+      }),
+    [baseCards, cardPayments, transactions, selectedMonth, currentMonth],
+  );
+
+  const currentBillItems = selectedCardId
     ? transactions
         .filter(tx => {
           if (tx.card_id !== selectedCardId) return false;
           const card = cards.find(c => c.id === selectedCardId);
-          const closingDay = card?.closing_day || 31; // caso closing_day não exista, usamos fallback
-          return calculateBillingMonth(tx.date, closingDay) === selectedMonth;
+          return billingMonthOf(tx, card?.closing_day) === selectedMonth;
         })
         .map(tx => ({
           id: tx.id,
           date: parseLocalDate(tx.date).toLocaleDateString('pt-BR'),
           description: tx.description,
-          amount: Math.abs(tx.amount),
-          user: tx.profiles?.display_name || tx.responsible,
-          avatarUrl: tx.profiles?.avatar_url,
+          // Gasto aparece positivo; estorno aparece negativo (desconta da fatura).
+          amount: -Number(tx.amount || 0),
+          user: payerOf(tx, [profile, partnerProfile]).name,
+          avatarUrl: payerOf(tx, [profile, partnerProfile]).avatarUrl,
           category: tx.category,
           icon: CreditCard, // Fallback
-          installments: '1/1'
+          installments: installmentLabel(tx),
         }))
     : [];
 
@@ -251,7 +251,7 @@ function CartoesPage() {
   const selectedCard = cards.find(c => c.id === selectedCardId);
   // const currentBillItems = selectedCardId ? (bills[selectedCardId] || []) : [];
 
-  const usagePercentage = selectedCard ? (selectedCard.limitUsed / (selectedCard.totalLimit || 1)) * 100 : 0;
+  const usagePercentage = selectedCard ? usagePercent(selectedCard.limitUsed, selectedCard.totalLimit) : 0;
   
   // Calcular quebra de responsabilidade
   const userPays = selectedCard ? (selectedCard.type === "conjunto" ? selectedCard.currentBill / 2 : selectedCard.ownerId === profile?.id ? selectedCard.currentBill : 0) : 0;
@@ -299,11 +299,8 @@ function CartoesPage() {
     return { backgroundColor: '#737373' };
   };
 
-  const availableMonths = [
-    currentMonth,
-    format(subMonths(parseISO(currentMonth), 1), "yyyy-MM-01"),
-    format(subMonths(parseISO(currentMonth), 2), "yyyy-MM-01"),
-  ];
+  // Mês atual, 2 anteriores e meses futuros com compras ou parcelas.
+  const availableMonths = billMonths(transactions, baseCards, currentMonth);
 
   return (
     <DashboardLayout>
@@ -385,12 +382,12 @@ function CartoesPage() {
                       <div className="space-y-2">
                         <div className="flex justify-between items-center text-[9px] font-bold uppercase">
                           <span className="opacity-60">Uso do Limite</span>
-                          <span>{Math.round(card.limitUsed / card.totalLimit * 100)}%</span>
+                          <span>{card.totalLimit > 0 ? `${Math.round(usagePercent(card.limitUsed, card.totalLimit))}%` : "Sem limite"}</span>
                         </div>
                         <div className="h-1.5 w-full bg-white/20 rounded-full overflow-hidden">
-                          <div 
-                            className={cn("h-full transition-all duration-500 rounded-full", (card.limitUsed / card.totalLimit * 100) > 80 ? "bg-rose-400" : "bg-white")} 
-                            style={{ width: `${(card.limitUsed / card.totalLimit * 100)}%` }}
+                          <div
+                            className={cn("h-full transition-all duration-500 rounded-full", usagePercent(card.limitUsed, card.totalLimit) > 80 ? "bg-rose-400" : "bg-white")}
+                            style={{ width: `${usagePercent(card.limitUsed, card.totalLimit)}%` }}
                           />
                         </div>
                       </div>
@@ -503,7 +500,6 @@ function CartoesPage() {
                             <TableHead>Categoria</TableHead>
                             <TableHead>Parcela</TableHead>
                             <TableHead>Responsável</TableHead>
-                            <TableHead className="text-right pr-6 min-w-[120px]">Ações</TableHead>
                             <TableHead className="text-right pr-6">Valor</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -523,17 +519,12 @@ function CartoesPage() {
                                     <span>{item.user}</span>
                                   </div>
                                 </TableCell>
-                                <TableCell className="text-right pr-6">
-                                  <Button variant="ghost" size="icon" className="rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <MoreVertical size={16} />
-                                  </Button>
-                                </TableCell>
-                                <TableCell className="text-right font-bold pr-6">{formatCurrency(item.amount)}</TableCell>
+                                <TableCell className={cn("text-right font-bold pr-6", item.amount < 0 && "text-emerald-600")}>{formatCurrency(item.amount)}</TableCell>
                               </TableRow>
                             ))
                           ) : (
                             <TableRow>
-                              <TableCell colSpan={7} className="py-12">
+                              <TableCell colSpan={6} className="py-12">
                                 <EmptyState 
                                   icon={ShoppingBag}
                                   title="Nenhum lançamento nesta fatura"

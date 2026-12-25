@@ -10,6 +10,21 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
+  upload: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: vi.fn() } }));
+
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    storage: {
+      from: () => ({
+        upload: mocks.upload,
+        getPublicUrl: () => ({ data: { publicUrl: "https://exemplo/capa.png" } }),
+      }),
+    },
+  },
 }));
 
 vi.mock("@/hooks/use-profile", () => ({
@@ -105,5 +120,60 @@ describe("goal modals", () => {
 
     expect(mocks.remove).toHaveBeenCalledTimes(1);
     expect(mocks.remove.mock.calls[0][0]).toBe("goal-123");
+  });
+});
+
+describe("foto da meta", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.upload.mockResolvedValue({ data: {}, error: null });
+    globalThis.URL.createObjectURL = vi.fn(() => "blob:preview");
+  });
+
+  const fileInput = (root: HTMLElement) =>
+    root.querySelector('input[type="file"]') as HTMLInputElement;
+
+  it("só aceita JPG, PNG e WebP no seletor", () => {
+    render(<NewGoalModal isOpen onClose={vi.fn()} />);
+    expect(fileInput(document.body).accept).toBe("image/jpeg,image/png,image/webp");
+  });
+
+  it("recusa SVG sem enviar ao armazenamento", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    render(<NewGoalModal isOpen onClose={vi.fn()} />);
+    const svg = new File(["<svg/>"], "capa.svg", { type: "image/svg+xml" });
+    await user.upload(fileInput(document.body), svg);
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      "Arquivo não suportado. Envie uma imagem JPG, PNG ou WebP.",
+    );
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it("recusa imagem acima de 5 MB na edição da meta", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    const goal = {
+      id: "goal-123",
+      couple_id: "couple-1",
+      title: "Meta de teste",
+      target_amount: 1000,
+      saved_amount: 100,
+      deadline: null,
+      image_url: null,
+      created_at: "2026-06-14T00:00:00.000Z",
+    };
+    render(<EditGoalModal goal={goal} isOpen onClose={vi.fn()} />);
+    const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], "capa.png", { type: "image/png" });
+    await user.upload(fileInput(document.body), big);
+    expect(mocks.toastError).toHaveBeenCalledWith("Arquivo muito grande. O limite é de 5 MB.");
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it("envia PNG válido para a pasta do casal com a extensão do tipo real", async () => {
+    const user = userEvent.setup();
+    render(<NewGoalModal isOpen onClose={vi.fn()} />);
+    const png = new File(["png"], "foto.exe", { type: "image/png" });
+    await user.upload(fileInput(document.body), png);
+    expect(mocks.upload).toHaveBeenCalledTimes(1);
+    expect(mocks.upload.mock.calls[0][0]).toMatch(/^couple-1\/.+\.png$/);
   });
 });

@@ -26,9 +26,9 @@ export function useCoupleSettings() {
 
   const updateSettingsMutation = useMutation({
     mutationFn: async (newSettings: NonNullable<CoupleSettings>) => {
-      if (!profile?.couple_id) throw new Error("No couple ID");
+      if (!profile?.couple_id) throw new Error("Espaço do casal não encontrado.");
       // Gravar antes da leitura apagaria o que o casal já configurou.
-      if (!settings) throw new Error("Couple settings not loaded");
+      if (!settings) throw new Error("As configurações do casal ainda não carregaram. Tente de novo.");
       // .single() transforma "nenhuma linha alterada" em erro.
       const { error } = await supabase
         .from("couples")

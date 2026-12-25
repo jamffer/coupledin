@@ -76,6 +76,8 @@ import { parseTransactionFromText, type ParsedTransaction } from "@/lib/transact
 import { AI_ENABLED } from "@/lib/features";
 import { ImportStatementDialog } from "@/components/import/import-statement-dialog";
 import { useFinanceStore, CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { payerOf } from "@/lib/payer";
+import { useCoupleTransactions } from "@/hooks/use-couple-transactions";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/empty-state";
 import { formatCurrency } from "@/lib/utils";
@@ -83,7 +85,8 @@ import { TransactionModal } from "@/components/transaction-modal";
 import { useActiveMonths } from "@/hooks/use-active-months";
 import { format, isSameMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { parseLocalDate } from "@/lib/dates";
+import { formatDateBR, parseLocalDate } from "@/lib/dates";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 
 export const Route = createFileRoute("/transacoes")({
   head: () => ({
@@ -144,7 +147,7 @@ function TransactionsPage() {
   const { user, loading: authLoading } = useAuth();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();
   const queryClient = useQueryClient();
-  const { transactions, setTransactions } = useFinanceStore();
+  const { setTransactions } = useFinanceStore();
   const { data: activeMonths = [] } = useActiveMonths();
 
   const { data: cards = [] } = useQuery({
@@ -161,28 +164,15 @@ function TransactionsPage() {
   });
 
 
-  // Fetch transactions with React Query
-  const { data: dbTransactions = [], isLoading: isTxsLoading } = useQuery({
-    queryKey: ["transactions", profile?.couple_id],
-    queryFn: async () => {
-      if (!profile?.couple_id) return [];
-      const { data, error } = await supabase
-        .from("transactions")
-        .select("*, profiles!user_id(display_name, avatar_url)")
-        .eq("couple_id", profile.couple_id)
-        .order("date", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.couple_id,
-  });
+  // Lançamentos do casal direto do banco (mesma busca de Relatórios e Exportar CSV)
+  const { data: dbData } = useCoupleTransactions();
+  const transactions = useMemo(() => dbData ?? [], [dbData]);
 
-  // Keep store in sync with React Query data for other components that might still use the store
+  // Mantém a memória local igual ao banco para telas que ainda leem dela,
+  // inclusive quando a lista fica vazia (antes, o último lançamento excluído ficava na tela).
   useEffect(() => {
-    if (dbTransactions.length > 0) {
-      setTransactions(dbTransactions as any);
-    }
-  }, [dbTransactions, setTransactions]);
+    if (dbData) setTransactions(dbData);
+  }, [dbData, setTransactions]);
 
   // Real-time subscription to invalidate React Query cache
   useEffect(() => {
@@ -255,7 +245,7 @@ function TransactionsPage() {
       }, 1500);
     },
     onError: (err: Error) => {
-      toast.error("Não foi possível processar", { description: err.message });
+      toast.error("Não foi possível processar", { description: toPtBrErrorMessage(err, "Tente de novo em instantes.") });
     },
   });
 
@@ -303,7 +293,7 @@ function TransactionsPage() {
     const { error } = await supabase.from("transactions").insert(txData);
     
     if (error) {
-      toast.error("Erro ao salvar transação", { description: error.message });
+      toast.error("Erro ao salvar transação", { description: toPtBrErrorMessage(error, "Tente de novo em instantes.") });
       return;
     }
 
@@ -582,8 +572,7 @@ function TransactionsPage() {
                     {filteredTransactions.map((tx) => {
                       const CategoryIcon = CATEGORY_ICONS[tx.category] || HelpCircle;
                       const DivisionIcon = DIVISION_ICONS[tx.division] || Users;
-                      const avatarUrl = tx.profiles?.avatar_url;
-                      const responsibleName = tx.profiles?.display_name || tx.responsible || "Desconhecido";
+                      const { name: responsibleName, avatarUrl } = payerOf(tx, [profile, partnerProfile]);
 
                       return (
                         <motion.tr 
@@ -595,7 +584,7 @@ function TransactionsPage() {
                           transition={{ duration: 0.2 }}
                           className="group border-b border-muted/20 hover:bg-accent/30 transition-colors"
                         >
-                          <TableCell className="py-5 pl-8 text-sm font-medium text-muted-foreground">{tx.date}</TableCell>
+                          <TableCell className="py-5 pl-8 text-sm font-medium text-muted-foreground">{formatDateBR(tx.date)}</TableCell>
                           <TableCell className="py-5">
                             <p className="font-bold text-foreground">{tx.description}</p>
                           </TableCell>
@@ -670,8 +659,7 @@ function TransactionsPage() {
                 {filteredTransactions.map((tx) => {
                   const CategoryIcon = CATEGORY_ICONS[tx.category] || HelpCircle;
                   const DivisionIcon = DIVISION_ICONS[tx.division] || Users;
-                  const avatarUrl = tx.profiles?.avatar_url;
-                  const responsibleName = tx.profiles?.display_name || tx.responsible || "Desconhecido";
+                  const { name: responsibleName, avatarUrl } = payerOf(tx, [profile, partnerProfile]);
                   
                   return (
                     <motion.div
@@ -691,7 +679,7 @@ function TransactionsPage() {
                             </div>
                             <div>
                               <p className="text-sm font-bold">{tx.description}</p>
-                              <p className="text-[10px] text-muted-foreground">{tx.date} ⬢ {tx.type}</p>
+                              <p className="text-[10px] text-muted-foreground">{formatDateBR(tx.date)} • {tx.type}</p>
                             </div>
                           </div>
                           <div className="flex flex-col items-end">
@@ -847,7 +835,7 @@ function TransactionsPage() {
                     <SelectContent className="apple-card">
                       {cards.map((card: any) => (
                         <SelectItem key={card.id} value={card.id}>
-                          {card.name} (⬢⬢⬢⬢ {card.last_four})
+                          {card.name} (•••• {card.last_four})
                         </SelectItem>
                       ))}
                     </SelectContent>
