@@ -8,8 +8,15 @@
  * - Cada falha sai marcada com a etapa (perfil, cliente_pluggy, token, item, gravacao, exclusao).
  */
 import { isPluggyEnabled, resolveIncludeSandbox, type PluggyEnv } from "./config";
-import { atStep, PluggyError, pluggyFailure, type PluggyStep } from "./errors";
+import {
+  atStep,
+  describePluggyFailure,
+  PluggyError,
+  pluggyFailure,
+  type PluggyStep,
+} from "./errors";
 import type { PluggyErrorCode } from "./messages";
+import { syncAccountsAndInvestments } from "./sync.server";
 import type {
   PluggyApi,
   PluggyItemEvent,
@@ -23,11 +30,19 @@ export { PluggyError };
 
 export type PluggyDeps = {
   env: PluggyEnv;
-  /** Cria o cliente só quando precisa (e só se as credenciais existem). */
-  api: () => PluggyApi;
+  /**
+   * Cria o cliente só quando precisa (e só se as credenciais existem). Com o id de um item do
+   * uso pessoal (Meu Pluggy), devolve o cliente com a credencial da pessoa dona dele.
+   */
+  api: (itemId?: string) => PluggyApi;
   store: PluggyItemStore;
+  /** Conexões do uso pessoal e seus donos, como configurado no servidor. Sem segredos. */
+  personalItems?: () => { itemId: string; userId: string }[];
   now?: () => Date;
 };
+
+/** Intervalo mínimo entre duas leituras pelo botão "Atualizar". */
+export const REFRESH_MIN_INTERVAL_MS = 60_000;
 
 // Ids de item da Pluggy são UUID.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,26 +84,48 @@ function toRow(item: PluggyItemSummary, coupleId: string, owner: string, now: Da
   };
 }
 
-/** Relê o item na Pluggy (fonte da verdade) e grava no casal do dono. */
+function personalOwner(itemId: string, deps: PluggyDeps): string | undefined {
+  const id = itemId.toLowerCase();
+  return deps.personalItems?.().find((p) => p.itemId === id)?.userId;
+}
+
+/**
+ * Relê o item na Pluggy (fonte da verdade) e grava no casal do dono. Com o item atualizado
+ * (status UPDATED), lê também contas, saldos e investimentos.
+ *
+ * Dono: no uso pessoal, quem a configuração do servidor indica; no widget, o clientUserId
+ * que o próprio servidor pôs no token de conexão.
+ */
 async function syncItem(
   itemId: string,
   deps: PluggyDeps,
   expectedUserId?: string,
 ): Promise<PluggyItemRow> {
   if (!UUID.test(itemId)) throw new PluggyError("invalid_item", { step: "item" });
-  const api = await step("cliente_pluggy", () => deps.api());
+  const api = await step("cliente_pluggy", () => deps.api(itemId));
   const item = await callPluggy("item", () => api.fetchItem(itemId));
-  if (item.id !== itemId) throw new PluggyError("invalid_item", { step: "item" });
+  if (item.id.toLowerCase() !== itemId.toLowerCase()) {
+    throw new PluggyError("invalid_item", { step: "item" });
+  }
 
-  const owner = item.clientUserId;
+  const owner = personalOwner(itemId, deps) ?? item.clientUserId;
   if (!owner || (expectedUserId !== undefined && owner !== expectedUserId)) {
     throw new PluggyError("not_owner", { step: "item" });
   }
   const coupleId = await step("perfil", () => deps.store.findCoupleIdForUser(owner));
   if (!coupleId) throw new PluggyError("no_couple", { step: "perfil" });
 
-  const row = toRow(item, coupleId, owner, deps.now?.() ?? new Date());
+  const now = deps.now?.() ?? new Date();
+  const row = toRow(item, coupleId, owner, now);
   await step("gravacao", () => deps.store.upsertItem(row));
+
+  if (row.status === "UPDATED") {
+    const ref = { itemId: row.item_id, coupleId, ownerId: owner };
+    const accounts = await syncAccountsAndInvestments(ref, api, deps.store, now, callPluggy);
+    if (accounts.length > 0) {
+      await step("gravacao", () => deps.store.markDataSynced(row.item_id, now.toISOString()));
+    }
+  }
   return row;
 }
 
@@ -129,4 +166,48 @@ export async function processPluggyEvent(event: PluggyItemEvent, deps: PluggyDep
     return;
   }
   await syncItem(event.itemId, deps);
+}
+
+/**
+ * Botão "Atualizar": relê na Pluggy todas as conexões do casal de quem pediu, cada uma com a
+ * sua credencial (inclusive a conexão pessoal do parceiro, já que o casal vê tudo). Uma falha
+ * numa conexão não impede as outras; a causa vai para o log, sem dados pessoais.
+ */
+export async function refreshCoupleData(
+  userId: string,
+  deps: PluggyDeps,
+): Promise<{ items: number; updated: number; failed: number; skipped: boolean }> {
+  if (!isPluggyEnabled(deps.env)) throw new PluggyError("disabled");
+  const coupleId = await step("perfil", () => deps.store.findCoupleIdForUser(userId));
+  if (!coupleId) throw new PluggyError("no_couple", { step: "perfil" });
+
+  const known = await step("perfil", () => deps.store.listCoupleItems(coupleId));
+  const ids = new Set(known.map((k) => k.item_id));
+  for (const p of deps.personalItems?.() ?? []) {
+    if (ids.has(p.itemId)) continue;
+    const ownerCouple = await step("perfil", () => deps.store.findCoupleIdForUser(p.userId));
+    if (ownerCouple === coupleId) ids.add(p.itemId);
+  }
+  if (ids.size === 0) return { items: 0, updated: 0, failed: 0, skipped: false };
+
+  const now = (deps.now?.() ?? new Date()).getTime();
+  const allRecent =
+    known.length === ids.size &&
+    known.every(
+      (k) => k.data_synced_at && now - new Date(k.data_synced_at).getTime() < REFRESH_MIN_INTERVAL_MS,
+    );
+  if (allRecent) return { items: ids.size, updated: 0, failed: 0, skipped: true };
+
+  let updated = 0;
+  let failed = 0;
+  for (const itemId of ids) {
+    try {
+      await syncItem(itemId, deps);
+      updated++;
+    } catch (error) {
+      failed++;
+      console.error(`[pluggy] falha ao atualizar: ${describePluggyFailure(error)}`);
+    }
+  }
+  return { items: ids.size, updated, failed, skipped: false };
 }

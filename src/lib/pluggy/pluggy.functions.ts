@@ -11,7 +11,11 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-import { createConnectTokenForUser, registerItemForUser } from "./connect.server";
+import {
+  createConnectTokenForUser,
+  refreshCoupleData,
+  registerItemForUser,
+} from "./connect.server";
 import { pluggyDeps } from "./deps.server";
 import { toClientError } from "./errors";
 
@@ -33,6 +37,17 @@ export const registerPluggyItem = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     try {
       return await registerItemForUser(context.userId, data.itemId, pluggyDeps());
+    } catch (error) {
+      throw toClientError(error);
+    }
+  });
+
+/** Botão "Atualizar": relê na Pluggy contas, saldos e investimentos das conexões do casal. */
+export const refreshPluggyData = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    try {
+      return await refreshCoupleData(context.userId, pluggyDeps());
     } catch (error) {
       throw toClientError(error);
     }

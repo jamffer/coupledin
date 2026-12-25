@@ -15,7 +15,10 @@ export type PluggyStep =
   | "token"
   | "item"
   | "gravacao"
-  | "exclusao";
+  | "exclusao"
+  | "contas"
+  | "investimentos"
+  | "lancamentos";
 
 export type PluggyDiagnosis = {
   step?: PluggyStep;
