@@ -5,7 +5,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { COMBINADO_ENABLED } from "@/lib/features";
 import { formatCurrency } from "@/lib/utils";
 
-const MODEL_LABEL = {
+export const MODEL_LABEL = {
   proportional: "Proporcional à renda",
   equal: "Meio a meio",
   equal_leftover: "Mesma sobra",

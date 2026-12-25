@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CombinadoSettingsLink } from "@/components/combinado/combinado-settings-link";
 
-const mocks = vi.hoisted(() => ({ enabled: true }));
+const mocks = vi.hoisted(() => ({ enabled: true, plan: null as { model: string } | null }));
+
+vi.mock("@/hooks/use-couple-plan", () => ({
+  useCouplePlan: () => ({ plan: mocks.plan }),
+}));
 
 vi.mock("@/lib/features", () => ({
   get COMBINADO_ENABLED() {
@@ -21,6 +25,18 @@ vi.mock("@tanstack/react-router", () => ({
 describe("CombinadoSettingsLink", () => {
   beforeEach(() => {
     mocks.enabled = true;
+    mocks.plan = null;
+  });
+
+  it("mostra o combinado ativo", () => {
+    mocks.plan = { model: "equal_leftover" };
+    render(<CombinadoSettingsLink />);
+    expect(screen.getByText("Combinado de agora: Mesma sobra")).toBeInTheDocument();
+  });
+
+  it("sem plano, diz que ainda não há combinado", () => {
+    render(<CombinadoSettingsLink />);
+    expect(screen.getByText("Vocês ainda não montaram o combinado.")).toBeInTheDocument();
   });
 
   it("leva para /combinado com a chave ligada", () => {

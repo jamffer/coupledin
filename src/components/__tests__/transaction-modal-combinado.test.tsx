@@ -81,6 +81,16 @@ describe("TransactionModal: Do casal ou seu?", () => {
     expect(mocks.inserted[0]).toMatchObject({ part: "daily", owner_id: null, division: "Proporcional" });
   });
 
+  it("R7: gasto recorrente vem marcado como Conta fixa", async () => {
+    renderModal();
+    await fillBasics();
+    expect(screen.getByLabelText("Dia a dia")).toBeChecked();
+    await userEvent.click(screen.getByRole("switch"));
+    expect(screen.getByLabelText("Conta fixa")).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: /adicionar lançamento/i }));
+    expect(mocks.inserted[0]).toMatchObject({ part: "fixed", is_recurring: true });
+  });
+
   it("gasto pessoal grava o dono e a divisão Individual", async () => {
     renderModal();
     await fillBasics();
