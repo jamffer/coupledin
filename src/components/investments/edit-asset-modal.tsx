@@ -130,7 +130,7 @@ export function EditAssetModal({ isOpen, onClose, asset }: EditAssetModalProps) 
                 disabled
                 className="apple-interactive rounded-xl bg-muted/50"
               />
-              <p className="mt-1 text-[10px] text-muted-foreground">
+              <p className="mt-1 text-xs md:text-[10px] text-muted-foreground">
                 O simbolo do ativo nao pode ser alterado.
               </p>
             </div>

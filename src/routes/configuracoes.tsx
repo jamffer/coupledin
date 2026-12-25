@@ -248,7 +248,7 @@ function ConfiguracoesPage() {
                   </Button>
                   {inviteCode && (
                     <div className="text-center md:text-left">
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Código: <span className="text-primary font-mono">{inviteCode}</span></p>
+                      <p className="text-xs md:text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Código: <span className="text-primary font-mono">{inviteCode}</span></p>
                     </div>
                   )}
                 </div>
@@ -414,11 +414,11 @@ function ConfiguracoesPage() {
                       <div className="flex gap-4">
                         <div className="flex items-center gap-1.5">
                           <div className="w-3 h-3 rounded-full bg-primary" />
-                          <span className="text-[10px] font-bold uppercase text-muted-foreground">{profile?.display_name?.split(' ')[0] || "Você"}</span>
+                          <span className="text-xs md:text-[10px] font-bold uppercase text-muted-foreground">{profile?.display_name?.split(' ')[0] || "Você"}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <div className="w-3 h-3 rounded-full bg-rose-400" />
-                          <span className="text-[10px] font-bold uppercase text-muted-foreground">{partnerProfile?.display_name?.split(' ')[0] || "Parceiro(a)"}</span>
+                          <span className="text-xs md:text-[10px] font-bold uppercase text-muted-foreground">{partnerProfile?.display_name?.split(' ')[0] || "Parceiro(a)"}</span>
                         </div>
                       </div>
                     </div>
@@ -591,7 +591,7 @@ function ConfiguracoesPage() {
                     <Download size={18} className="text-muted-foreground group-hover:text-primary" />
                     <div className="text-left">
                       <p className="text-sm font-bold">Exportar Dados (CSV)</p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Histórico completo</p>
+                      <p className="text-xs md:text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Histórico completo</p>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-muted-foreground" />
@@ -602,7 +602,7 @@ function ConfiguracoesPage() {
                     <Settings2 size={18} className="text-muted-foreground group-hover:text-primary" />
                     <div className="text-left">
                       <p className="text-sm font-bold">Privacidade da Conta</p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Em breve</p>
+                      <p className="text-xs md:text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Em breve</p>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-muted-foreground" />

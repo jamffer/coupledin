@@ -82,7 +82,8 @@
   --secondary: #94C2DA;
   --secondary-foreground: #161616;
   --muted: #EFE8E0;
-  --muted-foreground: #4E7CB2;
+  /* Era #4E7CB2 (4,3:1 no branco). #3B6494 dá cerca de 6,1:1 no branco e 5:1 no --muted (AA). */
+  --muted-foreground: #3B6494;
   --accent: #E7A0CC;
   --accent-foreground: #161616;
   --destructive: #E84797;

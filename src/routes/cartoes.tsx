@@ -346,13 +346,13 @@ function CartoesPage() {
                     
                     <div className="relative z-10 flex flex-row items-center justify-between pb-0">
                       <div className="flex flex-col">
-                        <span className="text-[10px] font-bold uppercase tracking-widest opacity-60">
+                        <span className="text-xs md:text-[10px] font-bold uppercase tracking-widest opacity-60">
                           {card.type === "conjunto" ? "Conjunto" : `Individual - ${card.owner}`}
                         </span>
                         <h2 className="text-base font-bold leading-tight">{card.name}</h2>
                       </div>
                       <div className="flex items-center gap-1">
-                        <div className="bg-white/10 px-2 py-0.5 rounded text-[10px] font-bold backdrop-blur-sm">
+                        <div className="bg-white/10 px-2 py-0.5 rounded text-xs md:text-[10px] font-bold backdrop-blur-sm">
                           {card.brand}
                         </div>
                         <DropdownMenu>
@@ -375,12 +375,12 @@ function CartoesPage() {
 
                     <div className="relative z-10 space-y-4">
                       <div className="flex flex-col gap-0">
-                        <span className="text-[10px] uppercase font-bold opacity-60">Fatura Atual</span>
+                        <span className="text-xs md:text-[10px] uppercase font-bold opacity-60">Fatura Atual</span>
                         <h3 className="text-3xl font-bold tracking-tight">{formatCurrency(card.currentBill)}</h3>
                       </div>
                       
                       <div className="space-y-2">
-                        <div className="flex justify-between items-center text-[9px] font-bold uppercase">
+                        <div className="flex justify-between items-center text-xs md:text-[9px] font-bold uppercase">
                           <span className="opacity-60">Uso do Limite</span>
                           <span>{card.totalLimit > 0 ? `${Math.round(usagePercent(card.limitUsed, card.totalLimit))}%` : "Sem limite"}</span>
                         </div>

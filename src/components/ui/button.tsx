@@ -18,10 +18,12 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-8",
-        icon: "h-9 w-9",
+        // Celular: alvo de toque de no mínimo 44px (min-h-11). Usa min-h para não encolher botões
+        // com altura própria e não mexer no desktop (do md para cima, tudo como antes).
+        default: "h-9 px-4 py-2 max-md:min-h-11",
+        sm: "h-8 rounded-md px-3 text-xs max-md:min-h-11",
+        lg: "h-10 rounded-md px-8 max-md:min-h-11",
+        icon: "h-9 w-9 max-md:min-h-11 max-md:min-w-11",
       },
     },
     defaultVariants: {

@@ -98,7 +98,7 @@ export function GoalInvestmentSelector({
                     <p className="text-sm font-black">
                       {formatCurrency(getInvestmentAmount(investment))}
                     </p>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                    <p className="text-xs md:text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                       carteira
                     </p>
                   </div>

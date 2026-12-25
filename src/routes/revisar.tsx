@@ -220,7 +220,7 @@ function RevisarPage() {
                                 ? item.target === "card" ? "Seu cartão" : "Sua conta"
                                 : `${item.target === "card" ? "Cartão" : "Conta"} de ${nameOf(item.responsible_id)}`}
                               {!suggestion.confident && !suggestion.ignoreReason && (
-                                <Badge variant="outline" className="ml-2 text-[10px]">confira</Badge>
+                                <Badge variant="outline" className="ml-2 text-xs md:text-[10px]">confira</Badge>
                               )}
                             </p>
                           </div>
