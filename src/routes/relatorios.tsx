@@ -58,7 +58,7 @@ import { useSettlements } from "@/hooks/use-settlements";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { parseLocalDate } from "@/lib/dates";
-import { computeSettlement, resolveIncomes, resolveUserShare } from "@/lib/settlement";
+import { computeSettlement, resolveIncomes, resolveSettlementShare } from "@/lib/settlement";
 
 export const Route = createFileRoute("/relatorios")({
   head: () => ({
@@ -225,16 +225,16 @@ function RelatoriosPage() {
   const incomes = resolveIncomes(settings, profile?.id, partnerProfile?.id);
   const incomeUser = incomes.user;
   const incomePartner = incomes.partner;
-  const userShare = resolveUserShare(settings?.divisionModel, incomes);
+  const userShare = resolveSettlementShare(settings, profile?.id, partnerProfile?.id);
   const { totalJoint, diff, settlementAmount } = computeSettlement({
     transactions,
     month: currentMonth.slice(0, 7),
     userId: profile?.id,
-    userShare,
+    userShare: userShare ?? 0.5,
   });
 
   const handleSettlementConfirm = async () => {
-    if (!profile?.id || !partnerProfile?.id) return;
+    if (!profile?.id || !partnerProfile?.id || userShare === null) return;
     try {
       await createSettlement.mutateAsync({
         month: currentMonth,
@@ -587,6 +587,7 @@ function RelatoriosPage() {
                     {!isSettled && Math.abs(diff) >= 1 && (
                       <Button
                         className="rounded-full px-6 font-bold shadow-md hover:shadow-lg active:scale-95 transition-all gap-2"
+                        disabled={userShare === null}
                         onClick={() => setIsSettlementModalOpen(true)}
                       >
                         <CheckCircle2 size={16} />

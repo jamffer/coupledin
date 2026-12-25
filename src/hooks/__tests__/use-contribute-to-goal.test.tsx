@@ -77,7 +77,11 @@ describe("useContributeToGoal", () => {
 
     act(() => fail({ data: null, error: new Error("goal not found") }));
 
-    await waitFor(() => expect(mocks.error).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(mocks.error).toHaveBeenCalledWith("Erro ao realizar aporte", {
+        description: "Esta meta não existe mais.",
+      }),
+    );
     expect(saved()).toBe(100);
   });
 });

@@ -126,7 +126,7 @@ function ConfiguracoesPage() {
   }, [settings, setIncomes, profile?.id, partnerProfile?.id]);
 
   useEffect(() => {
-    if (divisionModel === "proportional") {
+    if (divisionModel === "proportional" && partnerProfile?.id) {
       const total = incomeUser + incomePartner;
       if (total > 0) {
         setPercentageA(Math.round((incomeUser / total) * 100));
@@ -136,7 +136,7 @@ function ConfiguracoesPage() {
       setPercentageA(50);
       setPercentageB(50);
     }
-  }, [divisionModel, incomeUser, incomePartner]);
+  }, [divisionModel, incomeUser, incomePartner, partnerProfile?.id]);
 
   const handleSaveSettings = () => {
     if (!profile?.id) return;
@@ -381,11 +381,15 @@ function ConfiguracoesPage() {
                         <Input 
                           id="incomeB" 
                           type="number" 
-                          value={incomePartner}
+                          value={partnerProfile ? incomePartner : ""}
+                          disabled={!partnerProfile}
                           onChange={(e) => setIncomes(incomeUser, Number(e.target.value))}
                           className="pl-10 h-12 rounded-xl border-muted focus:border-primary/50"
                         />
                       </div>
+                      {!partnerProfile && (
+                        <p className="text-xs text-muted-foreground">Disponível quando seu par entrar no espaço.</p>
+                      )}
                     </div>
                   </div>
 

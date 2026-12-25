@@ -17,7 +17,7 @@ BEGIN
   ASSERT (SELECT amount FROM goal_contributions WHERE contributor_id = person('a')) = 100, 'aporte de A';
   ASSERT (SELECT amount FROM goal_contributions WHERE contributor_id = person('b')) = 50, 'aporte de B';
 
-  FOREACH v_bad IN ARRAY ARRAY[0, -1, NULL]::numeric[] LOOP
+  FOREACH v_bad IN ARRAY ARRAY[0, -1, NULL, 'NaN']::numeric[] LOOP
     BEGIN
       PERFORM contribute_to_goal(v_goal, v_bad, '2026-12-25');
       ASSERT false, 'valor deveria ser recusado: ' || coalesce(v_bad::text, 'nulo');

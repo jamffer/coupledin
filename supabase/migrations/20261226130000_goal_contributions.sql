@@ -6,7 +6,7 @@ CREATE TABLE public.goal_contributions (
   -- Excluir a meta mantém o histórico: o acerto do mês depende dele.
   goal_id uuid REFERENCES public.goals(id) ON DELETE SET NULL,
   contributor_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
-  amount numeric(14,2) NOT NULL CHECK (amount > 0),
+  amount numeric(14,2) NOT NULL CHECK (amount > 0 AND amount <> 'NaN'),
   date date NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -48,7 +48,8 @@ DECLARE
   v_saved numeric;
   v_amount numeric := round(p_amount, 2);
 BEGIN
-  IF v_amount IS NULL OR v_amount <= 0 THEN
+  -- No Postgres, NaN é maior que qualquer número.
+  IF v_amount IS NULL OR v_amount <= 0 OR v_amount = 'NaN' THEN
     RAISE EXCEPTION 'invalid amount';
   END IF;
 

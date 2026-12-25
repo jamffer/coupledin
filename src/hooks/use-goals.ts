@@ -258,7 +258,8 @@ export function useUpdateGoal() {
         .update({
           title: goalValues.title,
           target_amount: goalValues.target_amount,
-          saved_amount: goalValues.saved_amount || 0,
+          // Só quando editado: reenviar o valor antigo apagaria aportes do parceiro.
+          ...(goalValues.saved_amount !== undefined && { saved_amount: goalValues.saved_amount }),
           deadline: goalValues.deadline ? goalValues.deadline.toISOString().split("T")[0] : null,
           image_url: goalValues.image_url || null,
         })
@@ -291,7 +292,7 @@ export function useUpdateGoal() {
                 ...goal,
                 title: updatedGoal.title,
                 target_amount: updatedGoal.target_amount,
-                saved_amount: updatedGoal.saved_amount || 0,
+                saved_amount: updatedGoal.saved_amount ?? goal.saved_amount,
                 deadline: updatedGoal.deadline ? updatedGoal.deadline.toISOString() : null,
                 image_url: updatedGoal.image_url || null,
               };
@@ -410,7 +411,10 @@ export function useContributeToGoal() {
       if (context?.previousGoals) {
         queryClient.setQueryData(["goals", profile?.couple_id], context.previousGoals);
       }
-      toast.error("Erro ao realizar aporte", { description: err.message });
+      toast.error("Erro ao realizar aporte", {
+        description:
+          err.message === "goal not found" ? "Esta meta não existe mais." : "Tente novamente.",
+      });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["goals", profile?.couple_id] });
