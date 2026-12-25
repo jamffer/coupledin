@@ -185,6 +185,23 @@ Detalhes, variáveis e passos para ligar: `docs/open-finance-pluggy.md`.
   `backdrop-filter`, que prendia o modal `position: fixed` da Pluggy ao tamanho do card. O widget agora
   abre num portal direto no `<body>` (`src/components/pluggy-portal.tsx`): tela cheia até 500px, janela
   320×568 no desktop. Falta conferir num celular real.
+- 25/12/2026, contas, saldos e investimentos (branch `claude/pluggy-contas-investimentos`, em cima do
+  PR #14, sem merge): migração `20261229110000_pluggy_contas_investimentos` (tabelas `pluggy_accounts`
+  e `pluggy_investments`, casal só lê, teste com outro casal), leitura no servidor quando o item está
+  `UPDATED` (cadastro, webhook e botão **Atualizar**), uso pessoal grátis pelo Meu Pluggy com uma
+  credencial por pessoa (`PLUGGY_PERSONAL_N_*`). Telas: contas no cartão de Configurações e seção "Do
+  banco" em Investimentos. **Não** aplicada no banco real (PR #17).
+- 25/12/2026, lançamentos na fila Revisar (branch `claude/pluggy-lancamentos`, em cima do PR #17, sem
+  merge): migração `20261229120000_pluggy_lancamentos` (dica do banco e conta de origem na fila,
+  ligação cartão do banco ↔ cartão do app por `link_pluggy_card`, `confirm_import_items` com origem
+  `open_finance` e recusa de compra de cartão não ligado). Últimos 45 dias, só compensados, sem
+  duplicata pelo id da Pluggy. Telas: selo "Open Finance" e aviso de cartão não ligado em Revisar,
+  ligação em Cartões. **Não** aplicada no banco real. Falta: mês da fatura pelo vencimento (R9 [N]).
+- 25/12/2026, correções da QA (`revisao-qa-pr14-17-18-pluggy-dados.md`): entrada no cartão
+  (pagamento da fatura ou estorno) não confirma mais, só ignora (tela e `confirm_import_items`, migração
+  `20261229120000` alterada); "Atualizar" só diz "atualizado" quando leu e nomeia o banco que precisa de
+  novo login, ainda atualiza ou ficou sem lançamentos; investimento resgatado por inteiro some. PRs #17 e
+  #18 passam a ter base `main` (ordem: #14, #17, #18).
 
 ## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
 Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. A `main` foi juntada no

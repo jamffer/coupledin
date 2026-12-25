@@ -31,11 +31,20 @@ function makeDeps(env: Record<string, string | undefined> = { PLUGGY_ENABLED: "t
   const api = {
     createConnectToken: vi.fn(async () => ({ accessToken: "connect-token" })),
     fetchItem: vi.fn(async () => item()),
+    fetchAccounts: vi.fn(async () => ({ results: [] })),
+    fetchInvestments: vi.fn(async () => ({ results: [] })),
+    fetchAllTransactions: vi.fn(async () => []),
   };
   const store = {
     findCoupleIdForUser: vi.fn(async (userId: string) => (userId === USER ? COUPLE : null)),
     upsertItem: vi.fn(async () => {}),
     deleteItem: vi.fn(async () => {}),
+    listCoupleItems: vi.fn(async () => []),
+    replaceAccounts: vi.fn(async () => {}),
+    replaceInvestments: vi.fn(async () => {}),
+    markDataSynced: vi.fn(async () => {}),
+    linkedCards: vi.fn(async () => ({})),
+    addImportItems: vi.fn(async () => 0),
   };
   const deps: PluggyDeps = { env, api: () => api, store, now: () => NOW };
   return { deps, api, store };

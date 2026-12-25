@@ -32,6 +32,14 @@ const IGNORE_RULES: [RegExp, string][] = [
   [/aplica[cç][aã]o|resgate|\brdb\b|\bcdb\b|poupan[cç]a|caixinha|transfer[eê]ncia entre contas|dinheiro guardado/i, "Movimentação entre contas ou investimento, não é gasto."],
 ];
 
+// Dica do banco (Open Finance). Regra R10 de docs/regras-do-combinado.md.
+const HINT_REASONS: Record<string, string> = {
+  bill_payment:
+    "Pagamento de fatura: se as compras do cartão já estão no app, ignore. Se o cartão não está no app, confirme como um gasto único.",
+  own_transfer: "Transferência entre contas próprias: não é gasto.",
+  investment: "Investimento: é aporte (registre em Investimentos), não gasto.",
+};
+
 function normalize(s: string) {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
@@ -40,20 +48,35 @@ export function suggestFor(item: {
   description: string;
   amount: number;
   target: ImportTarget;
+  /** Dica do banco: bill_payment, own_transfer ou investment. */
+  hint?: string | null;
 }): Suggestion {
   const text = normalize(item.description);
   const isInflow = item.amount > 0;
 
+  const hintReason = item.hint ? HINT_REASONS[item.hint] : undefined;
+  if (hintReason && item.target === "account") {
+    return {
+      category: "Outros",
+      type: isInflow ? "Entrada" : "Débito",
+      division: "Individual",
+      ignoreReason: hintReason,
+      confident: true,
+    };
+  }
+
+  // Entrada no cartão nunca vira lançamento (o banco também recusa): pagamento da fatura já
+  // contou nas compras (R10); estorno ainda não abate a compra no app (R11).
   if (item.target === "card" && isInflow) {
-    const isPayment = /pagamento|pgto/i.test(text);
+    const isPayment = item.hint === "bill_payment" || /pagamento|pgto/i.test(text);
     return {
       category: "Outros",
       type: "Crédito",
       division: "Conjunta 50/50",
       ignoreReason: isPayment
-        ? "Pagamento da fatura: não é uma compra."
-        : "Estorno ou crédito na fatura: confira se quer registrar.",
-      confident: isPayment,
+        ? "Pagamento da fatura: não é gasto, as compras já contaram. Ignore este item."
+        : "Estorno ou crédito na fatura: o app ainda não abate estornos. Ignore este item.",
+      confident: true,
     };
   }
 

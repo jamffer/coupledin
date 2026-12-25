@@ -73,6 +73,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
 import { AddCardModal } from "@/components/add-card-modal";
 import { EditCardModal } from "@/components/edit-card-modal";
+import { PluggyCardLinks } from "@/components/cards/pluggy-card-links";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { startOfMonth, format, parseISO } from "date-fns";
@@ -572,6 +573,7 @@ function CartoesPage() {
             </AddCardModal>
           </EmptyState>
         )}
+        <PluggyCardLinks />
         </motion.div>
       </TooltipProvider>
 

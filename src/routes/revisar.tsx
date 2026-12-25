@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Check, CheckCheck, Inbox, Loader2, Sparkles, X } from "lucide-react";
@@ -19,6 +19,7 @@ import {
   type ReviewDecision,
 } from "@/hooks/use-import-inbox";
 import { suggestFor, type Suggestion } from "@/lib/import/suggest";
+import { confirmBlock, isFromBank } from "@/lib/import/open-finance";
 import { DIVISIONS, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 import { cn, formatCurrency } from "@/lib/utils";
 import { COMBINADO_ENABLED } from "@/lib/features";
@@ -91,9 +92,24 @@ function RevisarPage() {
     });
 
   const confirmIds = async (ids: string[]) => {
-    const decisions = rows
-      .filter((r) => ids.includes(r.item.id))
+    const chosen = rows.filter((r) => ids.includes(r.item.id));
+    // Ficam de fora (o banco também recusa): compra de cartão do banco sem cartão ligado e
+    // entrada no cartão (pagamento da fatura ou estorno), que só pode ser ignorada.
+    const blocks = chosen.map((r) => confirmBlock(r.item, r.draft.type));
+    const toLink = blocks.filter((b) => b?.linkCards).length;
+    const toIgnore = blocks.filter((b) => b && !b.linkCards).length;
+    const decisions = chosen
+      .filter((_, i) => !blocks[i])
       .map((r) => ({ id: r.item.id, ...r.draft }));
+    if (toLink > 0) {
+      toast.error(`${toLink} compra(s) de cartão do banco ficaram de fora: ligue o cartão em Cartões.`);
+    }
+    if (toIgnore > 0) {
+      toast.error(
+        `${toIgnore} pagamento(s) de fatura ou estorno(s) no cartão ficaram de fora: ignore na fila.`,
+      );
+    }
+    if (decisions.length === 0) return;
     try {
       const count = await confirm.mutateAsync(decisions);
       toast.success(`${count} lançamento(s) confirmados.`);
@@ -114,7 +130,10 @@ function RevisarPage() {
   };
 
   const confidentIds = rows
-    .filter((r) => r.suggestion.confident && !r.suggestion.ignoreReason)
+    .filter(
+      (r) =>
+        r.suggestion.confident && !r.suggestion.ignoreReason && !confirmBlock(r.item, r.draft.type),
+    )
     .map((r) => r.item.id);
   const busy = confirm.isPending || ignore.isPending;
 
@@ -194,6 +213,7 @@ function RevisarPage() {
             <AnimatePresence initial={false}>
               {rows.map(({ item, suggestion, draft }) => {
                 const categories = draft.type === "Entrada" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+                const blocked = confirmBlock(item, draft.type);
                 const isSelected = selected.has(item.id);
                 return (
                   <motion.li
@@ -219,6 +239,11 @@ function RevisarPage() {
                               {item.responsible_id === profile?.id
                                 ? item.target === "card" ? "Seu cartão" : "Sua conta"
                                 : `${item.target === "card" ? "Cartão" : "Conta"} de ${nameOf(item.responsible_id)}`}
+                              {isFromBank(item) && (
+                                <Badge variant="secondary" className="ml-2 text-xs md:text-[10px]">
+                                  Open Finance
+                                </Badge>
+                              )}
                               {!suggestion.confident && !suggestion.ignoreReason && (
                                 <Badge variant="outline" className="ml-2 text-xs md:text-[10px]">confira</Badge>
                               )}
@@ -237,6 +262,24 @@ function RevisarPage() {
                         {suggestion.ignoreReason && (
                           <p className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
                             <AlertTriangle size={14} className="shrink-0" /> {suggestion.ignoreReason}
+                          </p>
+                        )}
+
+                        {/* Entrada no cartão já explica no aviso acima; aqui só o cartão a ligar. */}
+                        {blocked?.linkCards && (
+                          <p className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+                            <AlertTriangle size={14} className="shrink-0" />
+                            <span>
+                              {blocked.text}{" "}
+                              <Link to="/cartoes" className="font-semibold underline">
+                                Abrir Cartões
+                              </Link>
+                            </span>
+                          </p>
+                        )}
+                        {blocked && !blocked.linkCards && !suggestion.ignoreReason && (
+                          <p className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+                            <AlertTriangle size={14} className="shrink-0" /> {blocked.text}
                           </p>
                         )}
 
@@ -288,7 +331,7 @@ function RevisarPage() {
                             <Button
                               size="icon"
                               className="rounded-xl"
-                              disabled={busy || !categories.includes(draft.category)}
+                              disabled={busy || !!blocked || !categories.includes(draft.category)}
                               onClick={() => confirmIds([item.id])}
                               aria-label="Confirmar"
                               title="Confirmar"

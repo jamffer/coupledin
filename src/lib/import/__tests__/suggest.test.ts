@@ -42,6 +42,20 @@ describe("suggestFor", () => {
     ).toMatch(/fatura/i);
   });
 
+  it("entrada no cartão: sempre sugere ignorar, com o motivo certo", () => {
+    const pagamento = suggestFor({ description: "PAGTO RECEBIDO", amount: 800, target: "card" });
+    expect(pagamento.ignoreReason).toMatch(/fatura/i);
+    expect(pagamento.ignoreReason).toMatch(/ignore/i);
+    // Dica do banco vale também no cartão, mesmo sem "pagamento" na descrição.
+    const pelaDica = suggestFor({ description: "CREDITO", amount: 800, target: "card", hint: "bill_payment" });
+    expect(pelaDica.ignoreReason).toMatch(/^Pagamento da fatura/);
+    expect(pelaDica.confident).toBe(true);
+    const estorno = suggestFor({ description: "Estorno loja", amount: 50, target: "card" });
+    expect(estorno.ignoreReason).toMatch(/estorno/i);
+    expect(estorno.ignoreReason).toMatch(/ignore/i);
+    expect(estorno.ignoreReason).not.toMatch(/confira se quer registrar/i);
+  });
+
   it("flags transfers between the couple's own accounts", () => {
     expect(
       suggestFor({ description: "Aplicação RDB", amount: -100, target: "account" }).ignoreReason,
@@ -55,5 +69,30 @@ describe("suggestFor", () => {
   it("marks ambiguous descriptions as low confidence", () => {
     expect(suggestFor({ description: "PIX JOAO SILVA", amount: -50, target: "account" }).confident).toBe(false);
     expect(suggestFor({ description: "IFOOD", amount: -50, target: "account" }).confident).toBe(true);
+  });
+});
+
+describe("suggestFor com a dica do banco (Open Finance, regra R10)", () => {
+  it("pagamento de fatura na conta: sugere ignorar, mas lembra do cartão que não está no app", () => {
+    const s = suggestFor({ description: "PIX ENVIADO", amount: -800, target: "account", hint: "bill_payment" });
+    expect(s.ignoreReason).toMatch(/fatura/i);
+    expect(s.ignoreReason).toMatch(/gasto único/i);
+    expect(s.confident).toBe(true);
+  });
+
+  it("transferência entre contas próprias: neutra", () => {
+    const s = suggestFor({ description: "TED", amount: -500, target: "account", hint: "own_transfer" });
+    expect(s.ignoreReason).toMatch(/contas próprias/i);
+  });
+
+  it("investimento: é aporte, não gasto", () => {
+    const s = suggestFor({ description: "APLICACAO", amount: -1000, target: "account", hint: "investment" });
+    expect(s.ignoreReason).toMatch(/aporte/i);
+  });
+
+  it("sem dica, segue as regras de sempre", () => {
+    const s = suggestFor({ description: "IFOOD", amount: -30, target: "account", hint: null });
+    expect(s.category).toBe("Alimentação");
+    expect(s.ignoreReason).toBeUndefined();
   });
 });

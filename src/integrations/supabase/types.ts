@@ -356,6 +356,8 @@ export type Database = {
           couple_id: string;
           batch_id: string;
           external_id: string;
+          hint: string | null;
+          pluggy_account_id: string | null;
           date: string;
           description: string;
           amount: number;
@@ -373,6 +375,8 @@ export type Database = {
           couple_id: string;
           batch_id: string;
           external_id: string;
+          hint?: string | null;
+          pluggy_account_id?: string | null;
           date: string;
           description: string;
           amount: number;
@@ -390,6 +394,8 @@ export type Database = {
           couple_id?: string;
           batch_id?: string;
           external_id?: string;
+          hint?: string | null;
+          pluggy_account_id?: string | null;
           date?: string;
           description?: string;
           amount?: number;
@@ -454,6 +460,170 @@ export type Database = {
           },
         ];
       };
+      pluggy_accounts: {
+        // Lido da Pluggy pelo servidor. O casal só lê (RLS).
+        Row: {
+          account_id: string;
+          available_credit_limit: number | null;
+          balance: number;
+          card_id: string | null;
+          bill_close_date: string | null;
+          bill_due_date: string | null;
+          couple_id: string;
+          created_at: string;
+          credit_limit: number | null;
+          currency_code: string;
+          id: string;
+          item_id: string;
+          name: string;
+          number_last4: string | null;
+          owner_id: string | null;
+          subtype: string | null;
+          type: string;
+          updated_at: string;
+        };
+        Insert: {
+          account_id: string;
+          available_credit_limit?: number | null;
+          balance: number;
+          card_id?: string | null;
+          bill_close_date?: string | null;
+          bill_due_date?: string | null;
+          couple_id: string;
+          created_at?: string;
+          credit_limit?: number | null;
+          currency_code?: string;
+          id?: string;
+          item_id: string;
+          name: string;
+          number_last4?: string | null;
+          owner_id?: string | null;
+          subtype?: string | null;
+          type: string;
+          updated_at?: string;
+        };
+        Update: {
+          account_id?: string;
+          available_credit_limit?: number | null;
+          balance?: number;
+          card_id?: string | null;
+          bill_close_date?: string | null;
+          bill_due_date?: string | null;
+          couple_id?: string;
+          created_at?: string;
+          credit_limit?: number | null;
+          currency_code?: string;
+          id?: string;
+          item_id?: string;
+          name?: string;
+          number_last4?: string | null;
+          owner_id?: string | null;
+          subtype?: string | null;
+          type?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pluggy_accounts_couple_id_fkey";
+            columns: ["couple_id"];
+            isOneToOne: false;
+            referencedRelation: "couples";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pluggy_accounts_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pluggy_investments: {
+        // Lido da Pluggy pelo servidor. O casal só lê (RLS).
+        Row: {
+          amount_original: number | null;
+          amount_profit: number | null;
+          balance: number;
+          code: string | null;
+          couple_id: string;
+          created_at: string;
+          currency_code: string;
+          due_date: string | null;
+          id: string;
+          institution: string | null;
+          investment_id: string;
+          item_id: string;
+          name: string;
+          owner_id: string | null;
+          rate: number | null;
+          rate_type: string | null;
+          status: string | null;
+          subtype: string | null;
+          type: string;
+          updated_at: string;
+        };
+        Insert: {
+          amount_original?: number | null;
+          amount_profit?: number | null;
+          balance: number;
+          code?: string | null;
+          couple_id: string;
+          created_at?: string;
+          currency_code?: string;
+          due_date?: string | null;
+          id?: string;
+          institution?: string | null;
+          investment_id: string;
+          item_id: string;
+          name: string;
+          owner_id?: string | null;
+          rate?: number | null;
+          rate_type?: string | null;
+          status?: string | null;
+          subtype?: string | null;
+          type: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_original?: number | null;
+          amount_profit?: number | null;
+          balance?: number;
+          code?: string | null;
+          couple_id?: string;
+          created_at?: string;
+          currency_code?: string;
+          due_date?: string | null;
+          id?: string;
+          institution?: string | null;
+          investment_id?: string;
+          item_id?: string;
+          name?: string;
+          owner_id?: string | null;
+          rate?: number | null;
+          rate_type?: string | null;
+          status?: string | null;
+          subtype?: string | null;
+          type?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pluggy_investments_couple_id_fkey";
+            columns: ["couple_id"];
+            isOneToOne: false;
+            referencedRelation: "couples";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pluggy_investments_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pluggy_items: {
         // Conexões do Open Finance. O casal só lê (RLS); Insert/Update servem só ao servidor
         // (chave de serviço), em src/lib/pluggy/deps.server.ts.
@@ -463,6 +633,7 @@ export type Database = {
           connector_name: string | null;
           couple_id: string;
           created_at: string;
+          data_synced_at: string | null;
           error_code: string | null;
           execution_status: string | null;
           id: string;
@@ -476,6 +647,7 @@ export type Database = {
           connector_name?: string | null;
           couple_id: string;
           created_at?: string;
+          data_synced_at?: string | null;
           error_code?: string | null;
           execution_status?: string | null;
           id?: string;
@@ -489,6 +661,7 @@ export type Database = {
           connector_name?: string | null;
           couple_id?: string;
           created_at?: string;
+          data_synced_at?: string | null;
           error_code?: string | null;
           execution_status?: string | null;
           id?: string;
@@ -717,6 +890,10 @@ export type Database = {
     Functions: {
       accept_couple_plan: { Args: { p_plan_id: string }; Returns: undefined };
       confirm_import_items: { Args: { p_items: Json }; Returns: number };
+      link_pluggy_card: {
+        Args: { p_account_id: string; p_card_id: string | null };
+        Returns: undefined;
+      };
       couple_plan_current_month: { Args: never; Returns: string };
       couple_plan_free: {
         Args: {
