@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAmountInput, parseAmountInput } from "@/lib/amount-input";
+import { formatAmountInput, parseAmountInput, sanitizeAmountText } from "@/lib/amount-input";
 
 describe("parseAmountInput (campo de valor com teclado decimal do celular)", () => {
   it("aceita vírgula como separador decimal", () => {
@@ -32,6 +32,28 @@ describe("parseAmountInput (campo de valor com teclado decimal do celular)", () 
 
   it("ignora R$ e espaços colados", () => {
     expect(parseAmountInput("R$ 45,90")).toBe(45.9);
+  });
+
+  it("formato em inglês colado: ponto depois da vírgula é decimal, vírgula é milhar", () => {
+    expect(parseAmountInput("1,234.56")).toBe(1234.56);
+    expect(parseAmountInput("1,234,567.8")).toBe(1234567.8);
+    expect(parseAmountInput("$1,234.56")).toBe(1234.56);
+  });
+
+  it("formato brasileiro continua igual com vírgula depois do ponto", () => {
+    expect(parseAmountInput("1.234.567,89")).toBe(1234567.89);
+  });
+});
+
+describe("sanitizeAmountText (texto do campo durante a digitação)", () => {
+  it("remove o sinal de menos", () => {
+    expect(sanitizeAmountText("-12,50")).toBe("12,50");
+    expect(sanitizeAmountText("1-2")).toBe("12");
+  });
+
+  it("mantém o resto do que foi digitado", () => {
+    expect(sanitizeAmountText("R$ 1.234,56")).toBe("R$ 1.234,56");
+    expect(sanitizeAmountText("")).toBe("");
   });
 });
 

@@ -53,7 +53,7 @@ import {
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 import { COMBINADO_ENABLED } from "@/lib/features";
 import { useCouplePlan } from "@/hooks/use-couple-plan";
-import { formatAmountInput, parseAmountInput } from "@/lib/amount-input";
+import { formatAmountInput, parseAmountInput, sanitizeAmountText } from "@/lib/amount-input";
 
 
 type CardOption = {
@@ -530,8 +530,9 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                           placeholder="0,00"
                           value={amountText}
                           onChange={(event) => {
-                            setAmountText(event.target.value);
-                            field.onChange(parseAmountInput(event.target.value));
+                            const text = sanitizeAmountText(event.target.value);
+                            setAmountText(text);
+                            field.onChange(parseAmountInput(text));
                           }}
                           onBlur={field.onBlur}
                           disabled={isSubmitting}
