@@ -28,6 +28,6 @@ export type { SanitizedEntries } from "./sanitize";
 export { sanitizeEntries } from "./sanitize";
 export { monthInSaoPaulo } from "./clock";
 export type { ProposalAction, ProposalRow, ProposalView } from "./proposal";
-export { describeProposal, resendProposalArgs } from "./proposal";
+export { describeProposal, planFromRow, resendProposalArgs } from "./proposal";
 export type { CombinadoErrorCode } from "./errors";
 export { COMBINADO_ERROR_CODES, translateCombinadoError } from "./errors";

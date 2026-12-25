@@ -28,6 +28,7 @@ type PlanData = {
   plan: CouplePlanRow | null;
   upcoming: CouplePlanRow | null;
   pending: CouplePlanRow | null;
+  creatorId: string | null;
 };
 
 // Pode haver dois planos ativos (o deste mês e um aceito para um mês seguinte):
@@ -44,7 +45,7 @@ export function useCouplePlan() {
     queryKey,
     enabled: !!coupleId,
     queryFn: async (): Promise<PlanData> => {
-      const [current, upcoming, pending] = await Promise.all([
+      const [current, upcoming, pending, couple] = await Promise.all([
         supabase.rpc("get_couple_plan_for_month", { p_month: firstDay }),
         supabase
           .from("couple_plans")
@@ -60,11 +61,18 @@ export function useCouplePlan() {
           .eq("couple_id", coupleId!)
           .eq("status", "proposed")
           .limit(1),
+        // Quem criou o espaço fica com o centavo do arredondamento (R22).
+        supabase.from("couples").select("created_by").eq("id", coupleId!).limit(1),
       ]);
-      for (const result of [current, upcoming, pending]) if (result.error) throw result.error;
+      for (const result of [current, upcoming, pending, couple]) if (result.error) throw result.error;
       const first = (rows: unknown) =>
         ((rows as CouplePlanRow[] | null)?.[0] ?? null) as CouplePlanRow | null;
-      return { plan: first(current.data), upcoming: first(upcoming.data), pending: first(pending.data) };
+      return {
+        plan: first(current.data),
+        upcoming: first(upcoming.data),
+        pending: first(pending.data),
+        creatorId: (couple.data as { created_by: string | null }[] | null)?.[0]?.created_by ?? null,
+      };
     },
   });
 
@@ -136,7 +144,9 @@ export function useCouplePlan() {
     currentMonth,
     plan: query.data?.plan ?? null,
     upcoming: query.data?.upcoming ?? null,
+    creatorId: query.data?.creatorId ?? null,
     proposal,
+    refetch: query.refetch,
     isLoading: query.isLoading,
     error: query.error,
     propose,

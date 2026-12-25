@@ -2,6 +2,8 @@
 // Proposta de um mês que já passou não pode ser aceita (o banco recusa com
 // "invalid start month"); os dois podem reenviá-la para o mês atual ou dispensá-la.
 import { assertMonth } from "./invoice-month";
+import type { PersonId } from "./money";
+import type { Plan } from "./types";
 
 export type ProposalRow = {
   id: string;
@@ -53,6 +55,35 @@ export function describeProposal(
     return { kind: "waiting_partner", plan: proposal, startsMonth, actions: ["cancel"] };
   }
   return { kind: "needs_answer", plan: proposal, startsMonth, actions: ["accept", "reject"] };
+}
+
+/**
+ * Linha de couple_plans → Plan do módulo. `creatorId` é couples.created_by: quem criou recebe
+ * o centavo do arredondamento (R22), como em couple_plan_free no banco. Sem ele (ou se não
+ * estiver nas rendas), a ordem é pelo id, igual para os dois parceiros.
+ * `activeSince` padrão: o dia 1 do mês de início (a Task 5 decide se usa a data do aceite).
+ */
+export function planFromRow(
+  plan: ProposalRow,
+  creatorId: string | null | undefined,
+  activeSince?: string,
+): Plan {
+  const month = rowMonth(plan);
+  const ids = Object.keys(plan.incomes ?? {}).sort();
+  if (ids.length !== 2) throw new RangeError("o plano precisa das rendas das duas pessoas");
+  const people: [PersonId, PersonId] =
+    creatorId && ids.includes(creatorId)
+      ? [creatorId, ids.find((id) => id !== creatorId)!]
+      : [ids[0], ids[1]];
+  return {
+    people,
+    incomes: { [people[0]]: plan.incomes[people[0]], [people[1]]: plan.incomes[people[1]] },
+    fixed: plan.fixed_cents,
+    daily: plan.daily_cents,
+    future: plan.future_cents,
+    model: plan.model,
+    activeSince: activeSince ?? `${month}-01`,
+  };
 }
 
 /** Argumentos de propose_couple_plan para reenviar a proposta valendo a partir do mês atual. */

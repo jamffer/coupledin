@@ -37,7 +37,8 @@ function fakeFrom(table: string) {
   }
   builder.then = (resolve: (value: unknown) => void) => {
     const status = chain.find((c) => c.method === "eq" && c.args[0] === "status")?.args[1];
-    resolve({ data: mocks.rows[String(status)] ?? [], error: null });
+    const key = table === "couples" ? "couples" : String(status);
+    resolve({ data: mocks.rows[key] ?? [], error: null });
   };
   return builder;
 }
@@ -101,6 +102,16 @@ describe("useCouplePlan", () => {
     expect(mocks.calls.flatMap((c) => c.chain).some((x) => x.method === "maybeSingle")).toBe(
       false,
     );
+  });
+
+  it("lê quem criou o espaço para o centavo do arredondamento", async () => {
+    mocks.rows.couples = [{ created_by: "b" }];
+    const { result } = setup();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.creatorId).toBe("b");
+    const couples = mocks.calls.find((c) => c.table === "couples");
+    expect(couples?.chain).toContainEqual({ method: "select", args: ["created_by"] });
+    expect(couples?.chain).toContainEqual({ method: "eq", args: ["id", "couple-1"] });
   });
 
   it("sem plano no mês: plan nulo", async () => {

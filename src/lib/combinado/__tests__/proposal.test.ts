@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describeProposal, resendProposalArgs, type ProposalRow } from "../proposal";
+import { describeProposal, planFromRow, resendProposalArgs, type ProposalRow } from "../proposal";
+import { computePlan } from "../plan";
 
 const row = (over: Partial<ProposalRow> = {}): ProposalRow => ({
   id: "p1",
@@ -76,5 +77,34 @@ describe("resendProposalArgs", () => {
   it("não devolve a mesma referência de rendas", () => {
     const plan = row();
     expect(resendProposalArgs(plan, "2027-01").p_incomes).not.toBe(plan.incomes);
+  });
+});
+
+describe("planFromRow", () => {
+  it("monta o plano em centavos com quem criou o espaço primeiro (R22)", () => {
+    expect(planFromRow(row(), "b")).toEqual({
+      people: ["b", "a"],
+      incomes: { a: 300_000, b: 200_000 },
+      fixed: 100_000,
+      daily: 50_000,
+      future: 20_000,
+      model: "proportional",
+      activeSince: "2027-01-01",
+    });
+  });
+
+  it("os dois parceiros recebem o mesmo plano e o mesmo livre", () => {
+    const plan = row({ incomes: { a: 100_001, b: 100_000 }, model: "equal" });
+    expect(computePlan(planFromRow(plan, "a"))).toEqual(computePlan(planFromRow(plan, "a")));
+  });
+
+  it("quem criou não está nas rendas: ordem estável pelo id, igual para os dois", () => {
+    expect(planFromRow(row(), null).people).toEqual(["a", "b"]);
+    expect(planFromRow(row(), "z").people).toEqual(["a", "b"]);
+  });
+
+  it("recusa rendas que não são de exatamente duas pessoas", () => {
+    expect(() => planFromRow(row({ incomes: { a: 1 } }), "a")).toThrow(RangeError);
+    expect(() => planFromRow(row({ incomes: { a: 1, b: 2, c: 3 } }), "a")).toThrow(RangeError);
   });
 });
