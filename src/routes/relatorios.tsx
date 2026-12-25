@@ -65,6 +65,7 @@ import {
   monthlyReportMetrics,
 } from "@/lib/report-metrics";
 import { computeSettlement, resolveIncomes, resolveSettlementShare } from "@/lib/settlement";
+import { initialsOf } from "@/lib/initials";
 
 export const Route = createFileRoute("/relatorios")({
   head: () => ({
@@ -439,12 +440,10 @@ function RelatoriosPage() {
                   <div className="flex -space-x-4">
                     <Avatar className="w-16 h-16 border-4 border-white shadow-lg ring-1 ring-muted/20">
                       <AvatarImage
-                        src={
-                          profile?.avatar_url ||
-                          `https://api.dicebear.com/7.x/avataaars/svg?seed=${profile?.display_name || "user"}`
-                        }
+                        src={profile?.avatar_url || undefined}
+
                       />
-                      <AvatarFallback>{userName.substring(0, 2).toUpperCase()}</AvatarFallback>
+                      <AvatarFallback>{initialsOf(userName, "EU")}</AvatarFallback>
                     </Avatar>
                     <div
                       className={cn(
@@ -467,12 +466,10 @@ function RelatoriosPage() {
                     {partnerProfile ? (
                       <Avatar className="w-16 h-16 border-4 border-white shadow-lg ring-1 ring-muted/20">
                         <AvatarImage
-                          src={
-                            partnerProfile.avatar_url ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${partnerProfile.display_name || "partner"}`
-                          }
+                          src={partnerProfile.avatar_url || undefined}
+
                         />
-                        <AvatarFallback>{partnerName.substring(0, 2).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback>{initialsOf(partnerName, "PA")}</AvatarFallback>
                       </Avatar>
                     ) : (
                       <div className="w-16 h-16 rounded-full border-4 border-dashed border-primary/40 bg-primary/5 flex items-center justify-center relative z-0">

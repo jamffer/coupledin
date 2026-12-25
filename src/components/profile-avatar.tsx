@@ -4,6 +4,7 @@ import { Camera } from "lucide-react";
 import { ImageCropperModal } from "./image-cropper-modal";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { initialsOf } from "@/lib/initials";
 
 interface ProfileAvatarProps {
   url: string | null;
@@ -66,8 +67,8 @@ export function ProfileAvatar({
         )}
         onClick={handleAvatarClick}
       >
-        <AvatarImage src={url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${name || "default"}`} />
-        <AvatarFallback>{name?.substring(0, 2).toUpperCase() || "ME"}</AvatarFallback>
+        <AvatarImage src={url || undefined} />
+        <AvatarFallback>{initialsOf(name, "EU")}</AvatarFallback>
       </Avatar>
 
       {editable && (

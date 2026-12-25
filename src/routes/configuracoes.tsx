@@ -50,6 +50,7 @@ import { downloadTransactionsCsv } from "@/lib/export-csv";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useRecurringTransactions } from "@/hooks/use-recurring-transactions";
 import { useCoupleTransactions } from "@/hooks/use-couple-transactions";
+import { initialsOf } from "@/lib/initials";
 
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
@@ -204,8 +205,8 @@ function ConfiguracoesPage() {
                   </div>
                   {partnerProfile ? (
                     <Avatar className="w-24 h-24 border-4 border-white dark:border-[#1A1A1A] shadow-xl ring-1 ring-muted/20">
-                      <AvatarImage src={partnerProfile.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${partnerProfile.display_name || "partner"}`} />
-                      <AvatarFallback>{partnerProfile.display_name?.substring(0, 2).toUpperCase() || "PA"}</AvatarFallback>
+                      <AvatarImage src={partnerProfile.avatar_url || undefined} />
+                      <AvatarFallback>{initialsOf(partnerProfile.display_name, "PA")}</AvatarFallback>
                     </Avatar>
                   ) : (
                     <div className="w-24 h-24 rounded-full border-4 border-dashed border-primary/40 bg-primary/5 flex items-center justify-center relative z-0">

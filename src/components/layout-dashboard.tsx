@@ -62,6 +62,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
 import { NOTHING_CHANGED, requireRows } from "@/lib/db-result";
 import { usePendingImports } from "@/hooks/use-import-inbox";
+import { initialsOf } from "@/lib/initials";
 
 const menuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -342,8 +343,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                             setTempName(profile?.display_name || "");
                           }}>
                             <Avatar className="border-2 border-white/50 dark:border-black/50 w-8 h-8 md:w-10 md:h-10 shadow-sm cursor-pointer hover:scale-110 transition-transform z-10">
-                              <AvatarImage src={profile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${profile?.display_name || "user"}`} />
-                              <AvatarFallback>{profile?.display_name?.substring(0, 2).toUpperCase() || "ME"}</AvatarFallback>
+                              <AvatarImage src={profile?.avatar_url || undefined} />
+                              <AvatarFallback>{initialsOf(profile?.display_name, "EU")}</AvatarFallback>
                             </Avatar>
                           </DialogTrigger>
                         </TooltipTrigger>
@@ -354,8 +355,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Avatar className="border-2 border-white/50 dark:border-black/50 w-8 h-8 md:w-10 md:h-10 shadow-sm transition-transform">
-                              <AvatarImage src={partnerProfile.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${partnerProfile.display_name || "partner"}`} />
-                              <AvatarFallback>{partnerProfile.display_name?.substring(0, 2).toUpperCase() || "PA"}</AvatarFallback>
+                              <AvatarImage src={partnerProfile.avatar_url || undefined} />
+                              <AvatarFallback>{initialsOf(partnerProfile.display_name, "PA")}</AvatarFallback>
                             </Avatar>
                           </TooltipTrigger>
                           <TooltipContent><p>Perfil de {partnerProfile.display_name}</p></TooltipContent>
