@@ -1,6 +1,6 @@
 # Estado atual do CoupleDin
 
-**Atualizado em:** 25/12/2026 · **Por:** Claude Code (sessão de estratégia e entrega Base)
+**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado, Tasks 2 e 3)
 
 Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
@@ -30,10 +30,14 @@ Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 - Se a configuração do casal não carrega, o botão "Salvar" fica desabilitado sem explicar o motivo.
 - Uma renda salva como zero é aceita: na divisão proporcional, a outra pessoa assume 100%.
 
-## Próximo passo: entrega "O Combinado"
-Objetivo: a tela inicial mostra o **livre de cada um**.
-1. Especialista financeiro: transformar a seção 8 de `docs/regras-do-combinado.md` em casos de teste.
-2. Tech Lead: escrever o plano da entrega (cálculo puro em `src/lib`, testado com esses casos,
-   configuração das quatro partes e nova tela inicial) e submetê-lo ao CEO.
-3. Designer: propor a nova tela inicial, com um número principal por pessoa.
-4. QA: revisar o plano e depois a entrega.
+## Em andamento: entrega "O Combinado"
+Objetivo: a tela inicial mostra o **livre de cada um**. Plano: `docs/superpowers/plans/2026-12-25-o-combinado.md`.
+Branch `claude/o-combinado` (não integrado na `main`).
+- [x] Tasks 0 e 1: cálculo puro em `src/lib/combinado`, com as correções do QA (mês e data validados).
+- [x] Task 2: tabela `couple_plans` (proposta e aceite pelo parceiro) e `couples.created_by`.
+- [x] Task 3: parte, dono e parcela de cada lançamento, com preenchimento dos antigos.
+- Testes: 332 do app e 5 roteiros de permissão do banco, todos passando no Postgres local.
+  `npx tsc --noEmit` continua com os 41 erros antigos.
+- **Banco real:** as migrações `20261227110000`, `20261227120000` e `20261227130000` **não** foram
+  aplicadas. Precisam da aprovação do fundador.
+- Próximo: Task 4 (tela `/combinado` e "do casal ou seu?" no lançamento), Task 1b (cores), Task 5 (tela inicial).
