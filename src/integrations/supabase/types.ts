@@ -356,6 +356,8 @@ export type Database = {
           couple_id: string;
           batch_id: string;
           external_id: string;
+          hint: string | null;
+          pluggy_account_id: string | null;
           date: string;
           description: string;
           amount: number;
@@ -373,6 +375,8 @@ export type Database = {
           couple_id: string;
           batch_id: string;
           external_id: string;
+          hint?: string | null;
+          pluggy_account_id?: string | null;
           date: string;
           description: string;
           amount: number;
@@ -390,6 +394,8 @@ export type Database = {
           couple_id?: string;
           batch_id?: string;
           external_id?: string;
+          hint?: string | null;
+          pluggy_account_id?: string | null;
           date?: string;
           description?: string;
           amount?: number;
@@ -460,6 +466,7 @@ export type Database = {
           account_id: string;
           available_credit_limit: number | null;
           balance: number;
+          card_id: string | null;
           bill_close_date: string | null;
           bill_due_date: string | null;
           couple_id: string;
@@ -479,6 +486,7 @@ export type Database = {
           account_id: string;
           available_credit_limit?: number | null;
           balance: number;
+          card_id?: string | null;
           bill_close_date?: string | null;
           bill_due_date?: string | null;
           couple_id: string;
@@ -498,6 +506,7 @@ export type Database = {
           account_id?: string;
           available_credit_limit?: number | null;
           balance?: number;
+          card_id?: string | null;
           bill_close_date?: string | null;
           bill_due_date?: string | null;
           couple_id?: string;
@@ -881,6 +890,10 @@ export type Database = {
     Functions: {
       accept_couple_plan: { Args: { p_plan_id: string }; Returns: undefined };
       confirm_import_items: { Args: { p_items: Json }; Returns: number };
+      link_pluggy_card: {
+        Args: { p_account_id: string; p_card_id: string | null };
+        Returns: undefined;
+      };
       couple_plan_current_month: { Args: never; Returns: string };
       couple_plan_free: {
         Args: {
