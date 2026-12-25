@@ -69,7 +69,8 @@ export function EditCardModal({ card, open, onOpenChange }: EditCardModalProps) 
     if (card && open) {
       form.reset({
         name: card.name,
-        totalLimit: card.totalLimit.toString(),
+        // O campo guarda centavos (como digitado); o cartão vem em reais.
+        totalLimit: String(Math.round(Number(card.totalLimit || 0) * 100)),
         closingDay: card.closing_day?.toString() || "5",
         dueDay: card.due_day?.toString() || "10",
         lastDigits: card.lastDigits || "",
