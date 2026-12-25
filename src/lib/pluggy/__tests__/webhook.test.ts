@@ -187,13 +187,26 @@ describe("handlePluggyWebhook", () => {
 
   it("responde 200 e ignora eventos que o app ainda não usa", async () => {
     const { deps } = makeDeps();
-    const body = JSON.stringify({ event: "transactions/created", itemId: "x", transactionIds: [] });
+    const body = JSON.stringify({ event: "connector/status_updated", data: {} });
     const res = await handlePluggyWebhook(
       request(body, { "x-pluggy-signature": sign(body) }),
       deps,
     );
     expect(res.status).toBe(200);
     expect(deps.schedule).not.toHaveBeenCalled();
+  });
+
+  it("transactions/created e transactions/updated agendam a leitura do item", async () => {
+    for (const event of ["transactions/created", "transactions/updated"]) {
+      const { deps } = makeDeps();
+      const body = JSON.stringify({ event, itemId: "item-1", transactionIds: [] });
+      const res = await handlePluggyWebhook(
+        request(body, { "x-pluggy-signature": sign(body) }),
+        deps,
+      );
+      expect(res.status).toBe(200);
+      expect(deps.schedule).toHaveBeenCalled();
+    }
   });
 
   it("uma falha no processamento não vira erro solto e não vaza o conteúdo no log", async () => {

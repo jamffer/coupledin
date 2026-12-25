@@ -17,6 +17,7 @@ import {
 } from "./errors";
 import type { PluggyErrorCode } from "./messages";
 import { syncAccountsAndInvestments } from "./sync.server";
+import { syncTransactions } from "./transactions.server";
 import type {
   PluggyApi,
   PluggyItemEvent,
@@ -124,6 +125,21 @@ async function syncItem(
     const accounts = await syncAccountsAndInvestments(ref, api, deps.store, now, callPluggy);
     if (accounts.length > 0) {
       await step("gravacao", () => deps.store.markDataSynced(row.item_id, now.toISOString()));
+      // Depois das contas: uma falha aqui não desfaz os saldos nem a conexão; a próxima
+      // atualização tenta de novo. A causa vai para o log, sem dados pessoais.
+      try {
+        await syncTransactions(
+          ref,
+          accounts,
+          api,
+          deps.store,
+          now,
+          callPluggy,
+          row.connector_name ?? "Banco",
+        );
+      } catch (error) {
+        console.error(`[pluggy] falha ao ler lançamentos: ${describePluggyFailure(error)}`);
+      }
     }
   }
   return row;

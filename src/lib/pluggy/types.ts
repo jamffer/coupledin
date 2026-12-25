@@ -15,7 +15,7 @@ export type ConnectTokenOptions = {
 };
 
 /** O pedaço do PluggyClient que o app chama. Mesma assinatura de pluggy-sdk 0.98. */
-export interface PluggyApi {
+export interface PluggyApi extends PluggyTransactionsApi {
   createConnectToken(
     itemId?: string,
     options?: ConnectTokenOptions,
@@ -126,7 +126,7 @@ export type PluggyItemRow = {
   updated_at: string;
 };
 
-export interface PluggyItemStore {
+export interface PluggyItemStore extends PluggyImportStore {
   findCoupleIdForUser(userId: string): Promise<string | null>;
   upsertItem(row: PluggyItemRow): Promise<void>;
   deleteItem(itemId: string): Promise<void>;
@@ -148,9 +148,57 @@ export const PLUGGY_ITEM_EVENTS = [
   "item/waiting_user_input",
   "item/waiting_user_action",
   "item/login_succeeded",
+  // Lançamentos novos ou alterados: relê o item (contas e fila Revisar).
+  "transactions/created",
+  "transactions/updated",
 ] as const;
 
 export type PluggyItemEvent = {
   event: (typeof PLUGGY_ITEM_EVENTS)[number];
   itemId: string;
+};
+
+/** Lançamento como a Pluggy devolve (só os campos que o app usa). */
+export type PluggyTransactionSummary = {
+  id: string;
+  date: Date | string;
+  description: string;
+  type: "DEBIT" | "CREDIT" | string;
+  amount: number;
+  amountInAccountCurrency?: number | null;
+  status?: "PENDING" | "POSTED" | string | null;
+  category?: string | null;
+  operationType?: string | null;
+};
+
+export type ImportHint = "bill_payment" | "own_transfer" | "investment";
+
+/** Linha de public.import_items vinda da Pluggy (vai para a fila Revisar). */
+export type PluggyImportItemRow = {
+  couple_id: string;
+  external_id: string;
+  date: string;
+  description: string;
+  amount: number;
+  target: "account" | "card";
+  card_id: string | null;
+  responsible_id: string;
+  pluggy_account_id: string;
+  hint: ImportHint | null;
+};
+
+/** Parte da Pluggy usada para ler lançamentos. */
+export type PluggyTransactionsApi = {
+  fetchAllTransactions(
+    accountId: string,
+    options: { dateFrom: string; dateTo: string },
+  ): Promise<PluggyTransactionSummary[]>;
+};
+
+/** Parte do banco usada para a fila Revisar. */
+export type PluggyImportStore = {
+  /** Conta do banco → cartão do app ligado (só os ligados). */
+  linkedCards(itemId: string): Promise<Record<string, string>>;
+  /** Grava os itens novos (ignora os que já existem) e devolve quantos entraram. */
+  addImportItems(ref: ItemRef, label: string, rows: PluggyImportItemRow[]): Promise<number>;
 };

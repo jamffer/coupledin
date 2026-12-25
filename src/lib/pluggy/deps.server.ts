@@ -120,6 +120,61 @@ const pluggyItemStore: PluggyItemStore = {
   async replaceInvestments(ref, rows) {
     await replaceRows("pluggy_investments", "investment_id", ref.itemId, rows, (r) => r.investment_id);
   },
+  async linkedCards(itemId) {
+    const { data, error, status } = await db()
+      .from("pluggy_accounts")
+      .select("account_id, card_id")
+      .eq("item_id", itemId)
+      .not("card_id", "is", null);
+    if (error) throw supabaseFailure(error, status);
+    return Object.fromEntries(
+      ((data ?? []) as { account_id: string; card_id: string | null }[])
+        .filter((r) => r.card_id)
+        .map((r) => [r.account_id, r.card_id as string]),
+    );
+  },
+  async addImportItems(ref, label, rows) {
+    const client = db();
+    // O que já está na fila (pendente, confirmado ou ignorado) não volta.
+    const known = new Set<string>();
+    for (let i = 0; i < rows.length; i += 200) {
+      const ids = rows.slice(i, i + 200).map((r) => r.external_id);
+      const { data, error, status } = await client
+        .from("import_items")
+        .select("external_id")
+        .eq("couple_id", ref.coupleId)
+        .in("external_id", ids);
+      if (error) throw supabaseFailure(error, status);
+      for (const r of (data ?? []) as { external_id: string }[]) known.add(r.external_id);
+    }
+    const fresh = rows.filter((r) => !known.has(r.external_id));
+    if (fresh.length === 0) return 0;
+
+    const batch = await client
+      .from("import_batches")
+      .insert({
+        couple_id: ref.coupleId,
+        created_by: ref.ownerId,
+        file_name: label,
+        target: "account",
+        item_count: fresh.length,
+      })
+      .select("id")
+      .single();
+    if (batch.error) throw supabaseFailure(batch.error, batch.status);
+    const batchId = (batch.data as { id: string }).id;
+
+    // ignoreDuplicates: se outra leitura gravou ao mesmo tempo, o banco descarta a repetida.
+    const saved = await client
+      .from("import_items")
+      .upsert(fresh.map((r) => ({ ...r, batch_id: batchId })) as never, {
+        onConflict: "couple_id,external_id",
+        ignoreDuplicates: true,
+      })
+      .select("id");
+    if (saved.error) throw supabaseFailure(saved.error, saved.status);
+    return ((saved.data ?? []) as unknown[]).length;
+  },
   async markDataSynced(itemId, at) {
     const { error, status } = await db()
       .from("pluggy_items")

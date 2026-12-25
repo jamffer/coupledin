@@ -150,6 +150,16 @@ function makeDeps(options: { synced?: string | null } = {}) {
     fetchItem: vi.fn(async (id: string) => item({ id })),
     fetchAccounts: vi.fn(async () => ({ results: [account()] })),
     fetchInvestments: vi.fn(async () => ({ results: [investment()], totalPages: 1 })),
+    fetchAllTransactions: vi.fn(async () => [
+      {
+        id: "tx-1",
+        date: "2026-12-20T00:00:00.000Z",
+        description: "Padaria",
+        type: "DEBIT",
+        amount: -12.5,
+        status: "POSTED",
+      },
+    ]),
   };
   const personalApi = {
     ...widgetApi,
@@ -169,6 +179,8 @@ function makeDeps(options: { synced?: string | null } = {}) {
     replaceAccounts: vi.fn(async () => {}),
     replaceInvestments: vi.fn(async () => {}),
     markDataSynced: vi.fn(async () => {}),
+    linkedCards: vi.fn(async () => ({})),
+    addImportItems: vi.fn(async () => 1),
   };
   const api = vi.fn((itemId?: string) => (itemId === PERSONAL_ITEM_B ? personalApi : widgetApi));
   const deps: PluggyDeps = {
@@ -194,6 +206,26 @@ describe("registerItemForUser lê contas e investimentos", () => {
       [expect.objectContaining({ investment_id: "inv-1" })],
     );
     expect(store.markDataSynced).toHaveBeenCalledWith(WIDGET_ITEM, NOW.toISOString());
+  });
+
+  it("manda os lançamentos para a fila Revisar, no nome de quem é dono da conexão", async () => {
+    const { deps, store } = makeDeps();
+    await registerItemForUser(USER_A, WIDGET_ITEM, deps);
+    expect(store.addImportItems).toHaveBeenCalledWith(ref, "Open Finance: Pluggy Bank", [
+      expect.objectContaining({ external_id: "pluggy:tx-1", amount: -12.5, responsible_id: USER_A }),
+    ]);
+  });
+
+  it("falha ao ler lançamentos não desfaz contas e saldos nem a conexão", async () => {
+    const { deps, store, widgetApi } = makeDeps();
+    widgetApi.fetchAllTransactions.mockRejectedValueOnce({ code: 500 });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(registerItemForUser(USER_A, WIDGET_ITEM, deps)).resolves.toBeDefined();
+    expect(store.replaceAccounts).toHaveBeenCalled();
+    expect(store.markDataSynced).toHaveBeenCalled();
+    expect(log.mock.calls[0][0]).toContain("etapa=lancamentos");
+    expect(log.mock.calls[0][0]).not.toContain("Padaria");
+    log.mockRestore();
   });
 
   it("não lê dados de um item que ainda não terminou de atualizar", async () => {
@@ -285,5 +317,11 @@ describe("webhook", () => {
     await processPluggyEvent({ event: "item/updated", itemId: PERSONAL_ITEM_B }, deps);
     expect(personalApi.fetchAccounts).toHaveBeenCalledWith(PERSONAL_ITEM_B);
     expect(store.markDataSynced).toHaveBeenCalledWith(PERSONAL_ITEM_B, NOW.toISOString());
+  });
+
+  it("transactions/created lê os lançamentos novos para a fila", async () => {
+    const { deps, store } = makeDeps();
+    await processPluggyEvent({ event: "transactions/created", itemId: WIDGET_ITEM }, deps);
+    expect(store.addImportItems).toHaveBeenCalled();
   });
 });
