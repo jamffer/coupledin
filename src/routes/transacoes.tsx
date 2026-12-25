@@ -76,6 +76,7 @@ import { parseTransactionFromText, type ParsedTransaction } from "@/lib/transact
 import { AI_ENABLED } from "@/lib/features";
 import { ImportStatementDialog } from "@/components/import/import-statement-dialog";
 import { useFinanceStore, CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { payerOf } from "@/lib/payer";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/empty-state";
 import { formatCurrency } from "@/lib/utils";
@@ -582,8 +583,7 @@ function TransactionsPage() {
                     {filteredTransactions.map((tx) => {
                       const CategoryIcon = CATEGORY_ICONS[tx.category] || HelpCircle;
                       const DivisionIcon = DIVISION_ICONS[tx.division] || Users;
-                      const avatarUrl = tx.profiles?.avatar_url;
-                      const responsibleName = tx.profiles?.display_name || tx.responsible || "Desconhecido";
+                      const { name: responsibleName, avatarUrl } = payerOf(tx, [profile, partnerProfile]);
 
                       return (
                         <motion.tr 
@@ -670,8 +670,7 @@ function TransactionsPage() {
                 {filteredTransactions.map((tx) => {
                   const CategoryIcon = CATEGORY_ICONS[tx.category] || HelpCircle;
                   const DivisionIcon = DIVISION_ICONS[tx.division] || Users;
-                  const avatarUrl = tx.profiles?.avatar_url;
-                  const responsibleName = tx.profiles?.display_name || tx.responsible || "Desconhecido";
+                  const { name: responsibleName, avatarUrl } = payerOf(tx, [profile, partnerProfile]);
                   
                   return (
                     <motion.div

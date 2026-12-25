@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DashboardLayout } from "@/components/layout-dashboard";
 import { NOTHING_CHANGED } from "@/lib/db-result";
+import { payerOf } from "@/lib/payer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -228,8 +229,8 @@ function CartoesPage() {
           date: parseLocalDate(tx.date).toLocaleDateString('pt-BR'),
           description: tx.description,
           amount: Math.abs(tx.amount),
-          user: tx.profiles?.display_name || tx.responsible,
-          avatarUrl: tx.profiles?.avatar_url,
+          user: payerOf(tx, [profile, partnerProfile]).name,
+          avatarUrl: payerOf(tx, [profile, partnerProfile]).avatarUrl,
           category: tx.category,
           icon: CreditCard, // Fallback
           installments: '1/1'
