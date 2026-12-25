@@ -1,6 +1,6 @@
 # Estado atual do CoupleDin
 
-**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (O Combinado, Tasks 2 e 3)
+**Atualizado em:** 25/12/2026 · **Por:** Tech Lead (correções da main, parte 2)
 
 Leia este arquivo antes de começar. Ao terminar uma entrega, atualize-o.
 
@@ -66,6 +66,22 @@ Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. Br
   merge e de aplicação proposta PR #9, depois PR #10, depois PR #7 (`20261228110000`, sempre por último).
 - Riscos: cartões antigos de quem não tem casal continuam sem aparecer; contas fixas geradas passam a ter
   como autor quem abriu o app (quem paga não muda).
-- Faltou: itens 6 a 11 e 13 a 16 do relatório, o falso "salvo" do modal de lançamento (parte 2, item 1),
-  checagem de tipo e tamanho da foto na tela da meta, `cards.couple_id` obrigatório e a saída de um
-  espaço criado por engano.
+- Continuação no branch `claude/correcoes-main-2` (sai do `claude/correcoes-main` e traz os commits dele):
+  - [x] Item 6: quem pagou aparece certo (`src/lib/payer.ts`).
+  - [x] Item 7: Lançamentos, Relatórios e Configurações leem os lançamentos do casal pelo mesmo hook.
+  - [x] Item 8: tela Cartões soma pelo mês da fatura, com limite usado e parcelas (`src/lib/card-bills.ts`).
+  - [x] Item 9: saldo da meta soma o valor manual e os investimentos ligados; a foto aparece no card.
+  - [x] Item 10: carteira avalia cada lote (renda fixa pela taxa de cada compra) e guarda a cotação.
+  - [x] Item 11: Relatórios do mês com cálculo em centavos (`src/lib/report-metrics.ts`).
+  - [x] Item 13: datas no fuso de São Paulo e no formato brasileiro (`src/lib/dates.ts`).
+  - [x] Item 14: cartão que fecha dia 29, 30 ou 31 usa o último dia em meses curtos, no app e na
+    importação (migração `20261227136000`, renumerada para ficar antes das do PR #10).
+  - [x] Item 15: erros mostrados em português (`src/lib/error-messages.ts`) e página de erro traduzida.
+  - [x] Item 16: token da Brapi só no servidor (`BRAPI_TOKEN`, sem `VITE_`); avatar sem foto usa
+    iniciais locais, sem DiceBear; `vercel*logs*.txt` no `.gitignore`.
+  - [x] Foto da meta: só JPG, PNG ou WebP até 5 MB, também na tela (antes só o bucket recusava).
+  - [x] D2 da auditoria financeira: editar uma parcela não a leva mais para o mês da 1ª parcela; a
+    edição não zera a recorrência e não diz "salvo" quando o banco não mudou nada.
+  - **Vercel:** criar `BRAPI_TOKEN` (só servidor) com o mesmo valor e apagar `VITE_BRAPI_TOKEN`. O token
+    antigo ficou público no navegador: o ideal é gerar um novo na Brapi.
+- Faltou: 8.4 e 10.4 do relatório, `cards.couple_id` obrigatório e a saída de um espaço criado por engano.
