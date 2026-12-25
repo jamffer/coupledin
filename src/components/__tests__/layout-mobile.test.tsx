@@ -47,16 +47,17 @@ function renderLayout() {
 }
 
 describe("DashboardLayout no celular", () => {
-  it("botão flutuante Lançar gasto abre o lançamento, não o perfil", async () => {
+  it("botão + central da barra inferior abre o lançamento, não o perfil", async () => {
     renderLayout();
-    const fab = screen.getByRole("button", { name: "Lançar gasto" });
-    expect(fab).toHaveClass("md:hidden", "h-14", "w-14", "fixed");
-    await userEvent.click(fab);
+    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    const plus = within(nav).getByRole("button", { name: "Lançar gasto" });
+    expect(plus).toHaveClass("h-14", "w-14");
+    await userEvent.click(plus);
     expect(screen.getByRole("dialog")).toHaveTextContent("Novo Lançamento (novo)");
     expect(screen.queryByText("Editar Perfil")).not.toBeInTheDocument();
   });
 
-  it("barra inferior com Início, Gastos, Cartões, Metas e Mais", () => {
+  it("barra inferior: Início, Gastos, + no centro, Metas e Mais (Cartões fica no Mais)", () => {
     renderLayout();
     const nav = screen.getByRole("navigation", { name: "Navegação principal" });
     expect(nav).toHaveClass("md:hidden");
@@ -64,11 +65,19 @@ describe("DashboardLayout no celular", () => {
     expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["Início", "/"],
       ["Gastos", "/transacoes"],
-      ["Cartões", "/cartoes"],
       ["Metas", "/metas"],
     ]);
-    expect(within(nav).getByRole("button", { name: /Mais/ })).toBeInTheDocument();
+    const items = within(nav).getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    expect(within(items[2]).getByRole("button", { name: "Lançar gasto" })).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: /Mais/ })).toHaveClass("min-h-14");
     for (const a of links) expect(a).toHaveClass("min-h-14");
+    expect(links[0]).toHaveAttribute("aria-current", "page");
+  });
+
+  it("menu lateral continua com Cartões", () => {
+    renderLayout();
+    expect(screen.getAllByRole("link", { name: /Cartões/ }).length).toBeGreaterThan(0);
   });
 
   it("Mais mostra o contador de itens para revisar", () => {
