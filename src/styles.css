@@ -19,6 +19,28 @@
  */
 
 @theme inline {
+  /* Tipografia: fonte do sistema (sem download), números com largura fixa nos valores. */
+  --font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-display: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif;
+  /* Escala de texto: display para o número principal da tela. */
+  --text-display: 2.75rem;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 700;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 700;
+  --text-eyebrow: 0.75rem;
+  --text-eyebrow--line-height: 1rem;
+  --text-eyebrow--letter-spacing: 0.08em;
+  --text-eyebrow--font-weight: 600;
+  /* Sombras: cartão (repouso), elevado (destaque) e flutuante (barra e botão +). */
+  --shadow-card: var(--elev-card);
+  --shadow-raised: var(--elev-raised);
+  --shadow-float: var(--elev-float);
+  /* Espaçamento extra: altura da barra inferior do celular. */
+  --spacing-bottom-nav: 5.5rem;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -30,6 +52,7 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-surface-2: var(--surface-2);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
@@ -42,6 +65,9 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-brand: var(--brand);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -69,76 +95,98 @@
   scrollbar-width: none;
 }
 
+/*
+ * Paleta (contraste conferido, WCAG AA):
+ * claro: texto #0E0E11 no fundo 17,6:1; secundário #5C5C68 no branco 6,6:1 e no fundo 6,0:1;
+ *        azul da marca #203F9A no branco 9,4:1; erro #C0265F 5,7:1; positivo #147A3E 5,4:1.
+ * escuro: texto #F4F4F6 no cartão 16,8:1; secundário #A1A1AA no cartão 7,2:1 e no fundo 7,7:1;
+ *        azul #AFC2FF no cartão 10,5:1 (texto #0A0A0B sobre ele 11,3:1); erro #FF7A9C 7,5:1.
+ */
 :root {
   --radius: 1rem;
-  --background: oklch(1 0 0);
-  --foreground: #161616;
-  --card: oklch(1 0 0);
-  --card-foreground: #161616;
-  --popover: oklch(1 0 0);
-  --popover-foreground: #161616;
+  --background: #F4F4F6;
+  --foreground: #0E0E11;
+  --card: #FFFFFF;
+  --card-foreground: #0E0E11;
+  --surface-2: #EEEEF2;
+  --popover: #FFFFFF;
+  --popover-foreground: #0E0E11;
   --primary: #203F9A;
-  --primary-foreground: oklch(1 0 0);
-  --secondary: #94C2DA;
-  --secondary-foreground: #161616;
-  --muted: #EFE8E0;
-  /* Era #4E7CB2 (4,3:1 no branco). #3B6494 dá cerca de 6,1:1 no branco e 5:1 no --muted (AA). */
-  --muted-foreground: #3B6494;
-  --accent: #E7A0CC;
-  --accent-foreground: #161616;
-  --destructive: #E84797;
-  --destructive-foreground: oklch(1 0 0);
-  --border: #EFE8E0;
-  --input: #EFE8E0;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E6EBF7;
+  --secondary-foreground: #0E0E11;
+  --muted: #EEEEF2;
+  --muted-foreground: #5C5C68;
+  --accent: #EEEEF2;
+  --accent-foreground: #0E0E11;
+  --destructive: #C0265F;
+  --destructive-foreground: #FFFFFF;
+  --success: #147A3E;
+  --warning: #8A5A00;
+  --brand: #203F9A;
+  --border: rgba(14, 14, 17, 0.08);
+  --input: rgba(14, 14, 17, 0.12);
   --ring: #203F9A;
+  --chart-line: #203F9A;
   --chart-1: #203F9A;
-  --chart-2: #4E7CB2;
-  --chart-3: #94C2DA;
-  --chart-4: #E84797;
-  --chart-5: #E7A0CC;
+  --chart-2: #E84797;
+  --chart-3: #0F8A7A;
+  --chart-4: #C98A12;
+  --chart-5: #8E8E9A;
+  --elev-card: 0 1px 2px rgba(14, 14, 17, 0.04), 0 8px 24px -12px rgba(14, 14, 17, 0.12);
+  --elev-raised: 0 2px 4px rgba(14, 14, 17, 0.05), 0 20px 40px -16px rgba(14, 14, 17, 0.22);
+  --elev-float: 0 8px 28px -6px rgba(14, 14, 17, 0.25);
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #161616;
+  --sidebar-foreground: #0E0E11;
   --sidebar-primary: #203F9A;
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: #EFE8E0;
-  --sidebar-accent-foreground: #203F9A;
-  --sidebar-border: rgba(0, 0, 0, 0.1);
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EEEEF2;
+  --sidebar-accent-foreground: #0E0E11;
+  --sidebar-border: rgba(14, 14, 17, 0.08);
   --sidebar-ring: #203F9A;
 }
 
 .dark {
-  --background: #161616;
-  --foreground: #FFFFFF;
-  --card: #1A1A1A;
-  --card-foreground: #FFFFFF;
-  --popover: #1A1A1A;
-  --popover-foreground: #FFFFFF;
-  --primary: #4E7CB2;
-  --primary-foreground: #FFFFFF;
-  --secondary: #203F9A;
-  --secondary-foreground: #FFFFFF;
-  --muted: #262626;
-  --muted-foreground: #94C2DA;
-  --accent: #E84797;
-  --accent-foreground: #FFFFFF;
-  --destructive: #E84797;
-  --destructive-foreground: #FFFFFF;
-  --border: rgba(255, 255, 255, 0.1);
-  --input: rgba(255, 255, 255, 0.1);
-  --ring: #4E7CB2;
-  --chart-1: #4E7CB2;
-  --chart-2: #203F9A;
-  --chart-3: #94C2DA;
-  --chart-4: #E84797;
-  --chart-5: #E7A0CC;
-  --sidebar: #161616;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #4E7CB2;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #262626;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #4E7CB2;
+  --background: #0A0A0B;
+  --foreground: #F4F4F6;
+  --card: #141416;
+  --card-foreground: #F4F4F6;
+  --surface-2: #1D1D21;
+  --popover: #18181B;
+  --popover-foreground: #F4F4F6;
+  --primary: #AFC2FF;
+  --primary-foreground: #0A0A0B;
+  --secondary: #1D1D21;
+  --secondary-foreground: #F4F4F6;
+  --muted: #1D1D21;
+  --muted-foreground: #A1A1AA;
+  --accent: #1D1D21;
+  --accent-foreground: #F4F4F6;
+  --destructive: #FF7A9C;
+  --destructive-foreground: #0A0A0B;
+  --success: #5EE6A0;
+  --warning: #F7C35C;
+  --brand: #AFC2FF;
+  --border: rgba(255, 255, 255, 0.07);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #AFC2FF;
+  --chart-line: #AFC2FF;
+  --chart-1: #AFC2FF;
+  --chart-2: #F0A6CA;
+  --chart-3: #7DD3C0;
+  --chart-4: #F5C26B;
+  --chart-5: #6E6E78;
+  --elev-card: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  --elev-raised: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -20px rgba(0, 0, 0, 0.85);
+  --elev-float: 0 10px 30px -6px rgba(0, 0, 0, 0.8);
+  --sidebar: #0E0E10;
+  --sidebar-foreground: #F4F4F6;
+  --sidebar-primary: #AFC2FF;
+  --sidebar-primary-foreground: #0A0A0B;
+  --sidebar-accent: #1D1D21;
+  --sidebar-accent-foreground: #F4F4F6;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-ring: #AFC2FF;
 }
 
 @layer base {
@@ -146,71 +194,82 @@
     border-color: var(--color-border);
   }
 
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     min-height: 100vh;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 }
 
 @layer components {
-  .apple-glass {
-    background-color: rgba(255, 255, 255, 0.5);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Superfícies. As classes antigas (apple-*) seguem valendo e usam os novos tokens,
+     então as outras telas acompanham o tema sem mudar de estrutura. */
+  .surface-card {
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3xl);
+    box-shadow: var(--elev-card);
   }
-  
-  .dark .apple-glass {
-    background-color: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.3);
+
+  .surface-raised {
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3xl);
+    box-shadow: var(--elev-raised);
+  }
+
+  .apple-glass {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--elev-card);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .apple-card {
     @apply rounded-2xl border transition-all duration-300;
     background-color: var(--card);
     border-color: var(--border);
+    box-shadow: var(--elev-card);
   }
 
-  .dark .apple-card {
-    background-color: #1A1A1A;
-    border-color: rgba(255, 255, 255, 0.05);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02), 0 8px 32px 0 rgba(0, 0, 0, 0.4);
-  }
-  
   .apple-card-hover:hover {
-    @apply shadow-lg -translate-y-0.5;
-    background-color: rgba(255, 255, 255, 0.8);
-  }
-
-  .dark .apple-card-hover:hover {
-    background-color: #1E1E1E;
-    box-shadow: inset 0 0 20px 0 rgba(255, 255, 255, 0.02), 0 12px 40px 0 rgba(0, 0, 0, 0.5);
+    @apply -translate-y-0.5;
+    box-shadow: var(--elev-raised);
   }
 
   .apple-interactive {
     @apply transition-all duration-300 rounded-xl;
-    background-color: var(--muted);
+    background-color: var(--surface-2);
     border: 1px solid var(--border);
   }
 
   .apple-interactive:hover {
-    @apply shadow-md -translate-y-0.5;
-    background-color: var(--secondary);
-  }
-
-  .dark .apple-interactive {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.1);
+    @apply -translate-y-0.5;
+    box-shadow: var(--elev-card);
   }
 
   .dark .apple-interactive:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: #26262B;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .apple-card-hover:hover,
+    .apple-interactive:hover {
+      transform: none;
+    }
   }
 
   /* Custom Gradients for Cards */
