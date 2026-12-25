@@ -89,9 +89,24 @@ function personalOwner(itemId: string, deps: PluggyDeps): string | undefined {
   return deps.personalItems?.().find((p) => p.itemId === id)?.userId;
 }
 
+/** Por que uma conexão não foi lida (o botão "Atualizar" mostra em português). */
+export type NotUpdatedReason = "login" | "atualizando" | "falha";
+type DataRead = "ok" | NotUpdatedReason;
+
+/** Status do item na Pluggy que pedem uma ação da pessoa (novo login ou consentimento). */
+const NEEDS_LOGIN = new Set(["LOGIN_ERROR", "WAITING_USER_INPUT", "WAITING_USER_ACTION"]);
+const STILL_UPDATING = new Set(["CREATED", "UPDATING"]);
+
+function unreadReason(status: string): NotUpdatedReason {
+  if (NEEDS_LOGIN.has(status)) return "login";
+  if (STILL_UPDATING.has(status)) return "atualizando";
+  return "falha";
+}
+
 /**
  * Relê o item na Pluggy (fonte da verdade) e grava no casal do dono. Com o item atualizado
- * (status UPDATED), lê também contas, saldos e investimentos.
+ * (status UPDATED), lê também contas, saldos e investimentos. Devolve se os dados foram lidos
+ * e, se não, por quê: o app nunca diz "atualizado" sem ter lido.
  *
  * Dono: no uso pessoal, quem a configuração do servidor indica; no widget, o clientUserId
  * que o próprio servidor pôs no token de conexão.
@@ -100,7 +115,7 @@ async function syncItem(
   itemId: string,
   deps: PluggyDeps,
   expectedUserId?: string,
-): Promise<PluggyItemRow> {
+): Promise<{ row: PluggyItemRow; read: DataRead }> {
   if (!UUID.test(itemId)) throw new PluggyError("invalid_item", { step: "item" });
   const api = await step("cliente_pluggy", () => deps.api(itemId));
   const item = await callPluggy("item", () => api.fetchItem(itemId));
@@ -119,14 +134,12 @@ async function syncItem(
   const row = toRow(item, coupleId, owner, now);
   await step("gravacao", () => deps.store.upsertItem(row));
 
-  if (row.status === "UPDATED") {
-    const ref = { itemId: row.item_id, coupleId, ownerId: owner };
-    const accounts = await syncAccountsAndInvestments(ref, api, deps.store, now, callPluggy);
-    if (accounts.length > 0) {
-      await step("gravacao", () => deps.store.markDataSynced(row.item_id, now.toISOString()));
-    }
-  }
-  return row;
+  if (row.status !== "UPDATED") return { row, read: unreadReason(row.status) };
+  const ref = { itemId: row.item_id, coupleId, ownerId: owner };
+  const accounts = await syncAccountsAndInvestments(ref, api, deps.store, now, callPluggy);
+  if (accounts.length === 0) return { row, read: "falha" };
+  await step("gravacao", () => deps.store.markDataSynced(row.item_id, now.toISOString()));
+  return { row, read: "ok" };
 }
 
 /** Token de 30 minutos para abrir o widget da Pluggy no navegador. */
@@ -154,7 +167,7 @@ export async function registerItemForUser(
   deps: PluggyDeps,
 ): Promise<{ connectorName: string | null; status: string }> {
   if (!isPluggyEnabled(deps.env)) throw new PluggyError("disabled");
-  const row = await syncItem(itemId, deps, userId);
+  const { row } = await syncItem(itemId, deps, userId);
   return { connectorName: row.connector_name, status: row.status };
 }
 
@@ -172,11 +185,19 @@ export async function processPluggyEvent(event: PluggyItemEvent, deps: PluggyDep
  * Botão "Atualizar": relê na Pluggy todas as conexões do casal de quem pediu, cada uma com a
  * sua credencial (inclusive a conexão pessoal do parceiro, já que o casal vê tudo). Uma falha
  * numa conexão não impede as outras; a causa vai para o log, sem dados pessoais.
+ *
+ * `updated` conta só as conexões lidas de verdade; `notUpdated` diz qual banco ficou de fora e
+ * por quê (novo login, ainda atualizando ou falha).
  */
-export async function refreshCoupleData(
-  userId: string,
-  deps: PluggyDeps,
-): Promise<{ items: number; updated: number; failed: number; skipped: boolean }> {
+export type RefreshResult = {
+  items: number;
+  updated: number;
+  failed: number;
+  skipped: boolean;
+  notUpdated: { bank: string; reason: NotUpdatedReason }[];
+};
+
+export async function refreshCoupleData(userId: string, deps: PluggyDeps): Promise<RefreshResult> {
   if (!isPluggyEnabled(deps.env)) throw new PluggyError("disabled");
   const coupleId = await step("perfil", () => deps.store.findCoupleIdForUser(userId));
   if (!coupleId) throw new PluggyError("no_couple", { step: "perfil" });
@@ -188,7 +209,7 @@ export async function refreshCoupleData(
     const ownerCouple = await step("perfil", () => deps.store.findCoupleIdForUser(p.userId));
     if (ownerCouple === coupleId) ids.add(p.itemId);
   }
-  if (ids.size === 0) return { items: 0, updated: 0, failed: 0, skipped: false };
+  if (ids.size === 0) return { items: 0, updated: 0, failed: 0, skipped: false, notUpdated: [] };
 
   const now = (deps.now?.() ?? new Date()).getTime();
   const allRecent =
@@ -196,18 +217,20 @@ export async function refreshCoupleData(
     known.every(
       (k) => k.data_synced_at && now - new Date(k.data_synced_at).getTime() < REFRESH_MIN_INTERVAL_MS,
     );
-  if (allRecent) return { items: ids.size, updated: 0, failed: 0, skipped: true };
+  if (allRecent) return { items: ids.size, updated: 0, failed: 0, skipped: true, notUpdated: [] };
 
+  const names = new Map(known.map((k) => [k.item_id, k.connector_name]));
   let updated = 0;
-  let failed = 0;
+  const notUpdated: RefreshResult["notUpdated"] = [];
   for (const itemId of ids) {
     try {
-      await syncItem(itemId, deps);
-      updated++;
+      const { row, read } = await syncItem(itemId, deps);
+      if (read === "ok") updated++;
+      else notUpdated.push({ bank: row.connector_name || "Banco", reason: read });
     } catch (error) {
-      failed++;
+      notUpdated.push({ bank: names.get(itemId) || "Banco", reason: "falha" });
       console.error(`[pluggy] falha ao atualizar: ${describePluggyFailure(error)}`);
     }
   }
-  return { items: ids.size, updated, failed, skipped: false };
+  return { items: ids.size, updated, failed: notUpdated.length, skipped: false, notUpdated };
 }

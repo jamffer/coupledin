@@ -275,6 +275,27 @@ describe("OpenFinanceCard", () => {
     expect(mocks.toastSuccess).toHaveBeenCalled();
   });
 
+  it("Atualizar não diz que atualizou quando um banco precisa de novo login", async () => {
+    vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
+    mocks.refresh.mockResolvedValue({
+      items: 2,
+      updated: 1,
+      failed: 1,
+      skipped: false,
+      notUpdated: [{ bank: "Banco X", reason: "login" }],
+    });
+    const user = userEvent.setup();
+
+    render(<OpenFinanceCard />);
+    await user.click(screen.getByRole("button", { name: /atualizar/i }));
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
+    const text = mocks.toastError.mock.calls[0][0] as string;
+    expect(text).toContain("Banco X");
+    expect(text).toMatch(/novo login/i);
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+  });
+
   it("Atualizar avisa quando acabou de atualizar", async () => {
     vi.stubEnv("VITE_ENABLE_OPEN_FINANCE", "true");
     mocks.refresh.mockResolvedValue({ items: 1, updated: 0, failed: 0, skipped: true });

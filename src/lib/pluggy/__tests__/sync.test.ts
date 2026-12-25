@@ -164,7 +164,7 @@ function makeDeps(options: { synced?: string | null } = {}) {
     upsertItem: vi.fn(async () => {}),
     deleteItem: vi.fn(async () => {}),
     listCoupleItems: vi.fn(async () => [
-      { item_id: WIDGET_ITEM, data_synced_at: options.synced ?? null },
+      { item_id: WIDGET_ITEM, data_synced_at: options.synced ?? null, connector_name: "Pluggy Bank" },
     ]),
     replaceAccounts: vi.fn(async () => {}),
     replaceInvestments: vi.fn(async () => {}),
@@ -232,7 +232,7 @@ describe("refreshCoupleData (botão Atualizar)", () => {
   it("relê as conexões do casal, inclusive a conexão pessoal do parceiro, cada uma com a sua credencial", async () => {
     const { deps, store, api, personalApi } = makeDeps();
     const result = await refreshCoupleData(USER_A, deps);
-    expect(result).toEqual({ items: 2, updated: 2, failed: 0, skipped: false });
+    expect(result).toEqual({ items: 2, updated: 2, failed: 0, skipped: false, notUpdated: [] });
     expect(api).toHaveBeenCalledWith(PERSONAL_ITEM_B);
     expect(personalApi.fetchItem).toHaveBeenCalledWith(PERSONAL_ITEM_B);
     // O dono da conexão pessoal vem da configuração do servidor, não da Pluggy.
@@ -266,9 +266,41 @@ describe("refreshCoupleData (botão Atualizar)", () => {
     widgetApi.fetchItem.mockRejectedValueOnce({ code: 500 });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const result = await refreshCoupleData(USER_A, deps);
-    expect(result).toEqual({ items: 2, updated: 1, failed: 1, skipped: false });
+    expect(result).toEqual({
+      items: 2,
+      updated: 1,
+      failed: 1,
+      skipped: false,
+      notUpdated: [{ bank: "Pluggy Bank", reason: "falha" }],
+    });
     expect(log.mock.calls[0][0]).toContain("etapa=item");
     log.mockRestore();
+  });
+
+  it("conexão com erro de login não conta como atualizada e diz qual banco", async () => {
+    const { deps, store, widgetApi } = makeDeps();
+    widgetApi.fetchItem.mockResolvedValueOnce(
+      item({ status: "LOGIN_ERROR", connector: { id: 2, name: "Banco X" } }),
+    );
+    const result = await refreshCoupleData(USER_A, deps);
+    expect(result).toMatchObject({ updated: 1, failed: 1 });
+    expect(result.notUpdated).toEqual([{ bank: "Banco X", reason: "login" }]);
+    expect(store.replaceAccounts).toHaveBeenCalledTimes(1);
+  });
+
+  it("conexão ainda atualizando no banco não conta como atualizada", async () => {
+    const { deps, widgetApi } = makeDeps();
+    widgetApi.fetchItem.mockResolvedValueOnce(item({ status: "UPDATING" }));
+    const result = await refreshCoupleData(USER_A, deps);
+    expect(result.notUpdated).toEqual([{ bank: "Pluggy Bank", reason: "atualizando" }]);
+  });
+
+  it("banco que não devolve contas não conta como atualizado", async () => {
+    const { deps, widgetApi } = makeDeps();
+    widgetApi.fetchAccounts.mockResolvedValueOnce({ results: [] });
+    const result = await refreshCoupleData(USER_A, deps);
+    expect(result).toMatchObject({ updated: 1, failed: 1 });
+    expect(result.notUpdated).toEqual([{ bank: "Pluggy Bank", reason: "falha" }]);
   });
 
   it("com a chave desligada, não chama a Pluggy", async () => {
