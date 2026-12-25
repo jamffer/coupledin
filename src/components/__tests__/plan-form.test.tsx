@@ -117,6 +117,41 @@ describe("PlanForm", () => {
     expect(screen.getByText(/substitui o combinado já aceito a partir de janeiro de 2027/i)).toBeInTheDocument();
   });
 
+  it("agrupa rendas e partes, descreve cada forma e destaca a escolhida (Designer 9)", async () => {
+    const { user } = setup();
+    expect(screen.getByRole("group", { name: "Rendas do mês" })).toContainElement(screen.getByLabelText("Renda de Ana"));
+    expect(screen.getByRole("group", { name: "As três partes do casal" })).toContainElement(
+      screen.getByLabelText("Futuro"),
+    );
+    expect(within(option(/Proporcional/)).getByText("Cada um contribui conforme quanto ganha")).toBeInTheDocument();
+    expect(within(option(/Meio a meio/)).getByText("Cada um paga metade")).toBeInTheDocument();
+    expect(within(option(/Mesma sobra/)).getByText("Os dois ficam com o mesmo livre")).toBeInTheDocument();
+    expect(option(/Proporcional/)).toHaveClass("border-primary");
+    await user.click(screen.getByRole("radio", { name: /Meio a meio/ }));
+    expect(option(/Meio a meio/)).toHaveClass("border-primary");
+    expect(option(/Proporcional/)).not.toHaveClass("border-primary");
+  });
+
+  it("livre negativo aparece com o sinal −", async () => {
+    const { fillAll } = setup();
+    await fillAll(["6.000", "2.500", "3.000", "2.000", "1.000"]);
+    expect(within(option(/Meio a meio/)).getByText(/Beto −R\$\s?500,00/)).toBeInTheDocument();
+  });
+
+  it("explica por que ainda não dá para propor", async () => {
+    const { fillAll, user } = setup();
+    expect(screen.getByText("Preencham as rendas e as três partes para propor.")).toBeInTheDocument();
+    await fillAll(["6.000", "0", "3.000", "1.000", "0"]);
+    expect(screen.getByText("Confirmem a renda zero para propor.")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Beto está sem renda este mês?" }));
+    expect(screen.queryByText(/para propor\.$/)).not.toBeInTheDocument();
+  });
+
+  it("enquanto envia, o botão diz Enviando proposta...", () => {
+    render(<PlanForm people={[...people]} currentMonth="2026-12" isPending onPropose={onPropose} />);
+    expect(screen.getByRole("button", { name: "Enviando proposta..." })).toBeDisabled();
+  });
+
   it("sem combinado agendado, nada de aviso", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("radio", { name: /Este mês/ }));

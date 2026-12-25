@@ -10,8 +10,8 @@ import {
   type DivisionModel,
   type PlanResult,
 } from "@/lib/combinado";
+import { signedMoney } from "@/components/combinado/model-label";
 import { parseBrazilianNumber } from "@/lib/import/parse";
-import { formatCurrency } from "@/lib/utils";
 
 // Formulário do combinado (R1, R4, R6 e decisão 6). Só monta a proposta: quem grava é o banco
 // (propose_couple_plan), que confere tudo de novo. Nenhuma conta de dinheiro aqui além de
@@ -38,13 +38,17 @@ type Props = {
   onPropose: (input: ProposeInput) => void;
 };
 
-const MODELS: { value: DivisionModel; label: string }[] = [
-  { value: "proportional", label: "Proporcional à renda" },
-  { value: "equal", label: "Meio a meio" },
-  { value: "equal_leftover", label: "Mesma sobra" },
+const MODELS: { value: DivisionModel; label: string; description: string }[] = [
+  {
+    value: "proportional",
+    label: "Proporcional à renda",
+    description: "Cada um contribui conforme quanto ganha",
+  },
+  { value: "equal", label: "Meio a meio", description: "Cada um paga metade" },
+  { value: "equal_leftover", label: "Mesma sobra", description: "Os dois ficam com o mesmo livre" },
 ];
 
-const money = (cents: number) => formatCurrency(cents / 100);
+const money = signedMoney;
 const centsToText = (cents: number | undefined) =>
   cents == null ? "" : (cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 
@@ -139,21 +143,30 @@ export function PlanForm({ people, currentMonth, initial, isPending, upcomingMon
         });
       }}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        {fields.map((f) => (
-          <div key={f.key} className="space-y-1">
-            <Label htmlFor={`${id}-${f.key}`}>{f.label}</Label>
-            <Input
-              id={`${id}-${f.key}`}
-              inputMode="decimal"
-              placeholder="R$ 0,00"
-              value={texts[f.key] ?? ""}
-              onChange={(e) => setTexts((t) => ({ ...t, [f.key]: e.target.value }))}
-              aria-invalid={Number.isNaN(values[f.key]) || undefined}
-            />
+      {[
+        { legend: "Rendas do mês", group: fields.slice(0, 2) },
+        { legend: "As três partes do casal", group: fields.slice(2) },
+      ].map(({ legend, group }) => (
+        <fieldset key={legend} className="space-y-2">
+          <legend className="font-medium">{legend}</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {group.map((f) => (
+              <div key={f.key} className="space-y-1">
+                <Label htmlFor={`${id}-${f.key}`}>{f.label}</Label>
+                <Input
+                  id={`${id}-${f.key}`}
+                  className="min-h-11 tabular-nums"
+                  inputMode="decimal"
+                  placeholder="R$ 0,00"
+                  value={texts[f.key] ?? ""}
+                  onChange={(e) => setTexts((t) => ({ ...t, [f.key]: e.target.value }))}
+                  aria-invalid={Number.isNaN(values[f.key]) || undefined}
+                />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </fieldset>
+      ))}
 
       {invalid.length > 0 && (
         <p role="alert" className="text-sm text-destructive">
@@ -183,7 +196,12 @@ export function PlanForm({ people, currentMonth, initial, isPending, upcomingMon
         {MODELS.map((m) => {
           const text = freeText(results?.[m.value]);
           return (
-            <label key={m.value} className="flex min-h-11 items-start gap-3 rounded-lg border p-3">
+            <label
+              key={m.value}
+              className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                model === m.value ? "border-primary bg-primary/5" : "border-border bg-card"
+              }`}
+            >
               <input
                 type="radio"
                 name={`${id}-model`}
@@ -193,6 +211,7 @@ export function PlanForm({ people, currentMonth, initial, isPending, upcomingMon
               />
               <span>
                 <span className="block font-medium">{m.label}</span>
+                <span className="block text-sm text-muted-foreground">{m.description}</span>
                 {text && <span className="block text-sm tabular-nums">Livre: {text}</span>}
               </span>
             </label>
@@ -243,8 +262,16 @@ export function PlanForm({ people, currentMonth, initial, isPending, upcomingMon
         )}
       </fieldset>
 
+      {!complete && (
+        <p className="text-sm text-muted-foreground">
+          Preencham as rendas e as três partes para propor.
+        </p>
+      )}
+      {complete && !zeroOk && (
+        <p className="text-sm text-muted-foreground">Confirmem a renda zero para propor.</p>
+      )}
       <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={!canPropose}>
-        Propor ao parceiro
+        {isPending ? "Enviando proposta..." : "Propor ao parceiro"}
       </Button>
     </form>
   );

@@ -1,17 +1,17 @@
+import { Link } from "@tanstack/react-router";
+
+import { MODEL_LABEL, signedMoney } from "@/components/combinado/model-label";
 import { PendingPlanBanner } from "@/components/combinado/pending-plan-banner";
 import { PlanForm, type PlanFormPerson } from "@/components/combinado/plan-form";
+import { Button } from "@/components/ui/button";
 import { useCouplePlan } from "@/hooks/use-couple-plan";
 import { useProfile } from "@/hooks/use-profile";
+import { computePlan, planFromRow } from "@/lib/combinado";
 import { COMBINADO_ENABLED } from "@/lib/features";
-import { formatCurrency } from "@/lib/utils";
 
-export const MODEL_LABEL = {
-  proportional: "Proporcional à renda",
-  equal: "Meio a meio",
-  equal_leftover: "Mesma sobra",
-} as const;
+export { MODEL_LABEL } from "@/components/combinado/model-label";
 
-const money = (cents: number) => formatCurrency(cents / 100);
+const money = signedMoney;
 
 function monthLabel(isoDay: string): string {
   return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(
@@ -28,12 +28,38 @@ export function CombinadoPage() {
     return <p className="text-muted-foreground">O combinado do casal ainda não está disponível.</p>;
   }
   if (!profile?.id) return null;
+  if (couplePlan.isLoading) {
+    return (
+      <div aria-busy="true" aria-label="Carregando o combinado" className="space-y-4">
+        <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+      </div>
+    );
+  }
+  if (couplePlan.error) {
+    return (
+      <div role="alert" className="rounded-2xl border bg-card p-6 space-y-3">
+        <p className="font-medium">Não conseguimos carregar o combinado.</p>
+        <Button className="min-h-11" variant="outline" onClick={() => couplePlan.refetch()}>
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
   if (!partnerProfile?.id) {
     return (
-      <p>
-        Seu par ainda não entrou no espaço. Quando o convite for aceito, vocês montam o combinado
-        juntos.
-      </p>
+      <div className="rounded-2xl border bg-card p-6 space-y-3">
+        <p className="text-lg font-semibold">Falta seu par entrar no espaço</p>
+        <p className="text-muted-foreground">
+          Quando o convite for aceito, vocês montam o combinado juntos.
+        </p>
+        <Link
+          to="/invite"
+          className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+        >
+          Compartilhar convite
+        </Link>
+      </div>
     );
   }
 
@@ -64,23 +90,43 @@ export function CombinadoPage() {
       }
     : undefined;
 
+  // Livre de cada um no plano de agora (Designer 9); sem número se o plano não fecha (R6).
+  let free: Record<string, number> | null = null;
+  if (plan) {
+    try {
+      const result = computePlan(planFromRow(plan, couplePlan.creatorId));
+      if (result.status === "ok" || result.status === "negative_free") free = result.free;
+    } catch {
+      free = null;
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <PendingPlanBanner />
+      <PendingPlanBanner showLink={false} />
       {plan ? (
-        <section aria-label="Combinado de agora" className="rounded-xl border p-4 text-sm tabular-nums">
+        <section
+          aria-label="Combinado de agora"
+          className="rounded-xl border bg-card p-4 text-sm tabular-nums space-y-1"
+        >
           <p className="font-medium">Combinado de agora: {MODEL_LABEL[plan.model]}</p>
           <p>
             Contas fixas {money(plan.fixed_cents)} · Dia a dia {money(plan.daily_cents)} · Futuro{" "}
             {money(plan.future_cents)}
           </p>
+          {free && free[people[0].id] !== undefined && free[people[1].id] !== undefined && (
+            <p>
+              Livre: {people[0].name} {money(free[people[0].id])} · {people[1].name}{" "}
+              {money(free[people[1].id])}
+            </p>
+          )}
           <p className="text-muted-foreground">Vale desde {monthLabel(plan.starts_month)}.</p>
         </section>
       ) : (
         <p>Vocês ainda não têm um combinado. Preencham as rendas e as três partes.</p>
       )}
       {couplePlan.upcoming && (
-        <p className="text-sm">
+        <p className="rounded-xl border bg-muted/50 p-3 text-sm">
           Já aceito para {monthLabel(couplePlan.upcoming.starts_month)}:{" "}
           {MODEL_LABEL[couplePlan.upcoming.model]}.
         </p>

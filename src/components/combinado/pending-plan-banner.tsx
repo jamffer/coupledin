@@ -1,8 +1,10 @@
+import { Link } from "@tanstack/react-router";
+
+import { MODEL_LABEL, signedMoney } from "@/components/combinado/model-label";
 import { Button } from "@/components/ui/button";
 import { useCouplePlan } from "@/hooks/use-couple-plan";
 import { useProfile } from "@/hooks/use-profile";
 import { computePlan, planFromRow } from "@/lib/combinado";
-import { formatCurrency } from "@/lib/utils";
 
 // Aviso da proposta pendente do combinado (R2), na tela inicial com a chave ligada.
 // Textos provisórios: docs/nova-tela-inicial.md não define este aviso.
@@ -15,9 +17,10 @@ function monthLabel(month: string): string {
   }).format(new Date(`${month}-01T12:00:00Z`));
 }
 
-const money = (cents: number) => formatCurrency(cents / 100);
+const money = signedMoney;
 
-export function PendingPlanBanner() {
+/** showLink: falso na própria tela /combinado, onde o link levaria para a mesma página. */
+export function PendingPlanBanner({ showLink = true }: { showLink?: boolean } = {}) {
   const { profile, partnerProfile } = useProfile();
   const { proposal, creatorId, accept, reject, resend } = useCouplePlan();
   if (proposal.kind === "none" || !profile?.id) return null;
@@ -62,6 +65,12 @@ export function PendingPlanBanner() {
           este mês ou dispensá-la.
         </p>
       )}
+
+      <p className="text-sm tabular-nums text-muted-foreground">
+        {MODEL_LABEL[plan.model as keyof typeof MODEL_LABEL] ?? plan.model} · Contas fixas{" "}
+        {money(plan.fixed_cents)} · Dia a dia {money(plan.daily_cents)} · Futuro{" "}
+        {money(plan.future_cents)}
+      </p>
 
       {free && (
         <ul className="text-sm tabular-nums space-y-1">
@@ -112,6 +121,14 @@ export function PendingPlanBanner() {
               Dispensar
             </Button>
           </>
+        )}
+        {showLink && (
+          <Link
+            to="/combinado"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Ver no combinado
+          </Link>
         )}
       </div>
     </section>

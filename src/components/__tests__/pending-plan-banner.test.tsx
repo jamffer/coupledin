@@ -13,6 +13,14 @@ const mocks = vi.hoisted(() => ({
   resend: vi.fn(),
 }));
 
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
 vi.mock("@/hooks/use-profile", () => ({
   useProfile: () => ({
     profile: { id: mocks.me, display_name: mocks.me === "a" ? "Ana" : "Beto" },
@@ -68,6 +76,20 @@ describe("PendingPlanBanner", () => {
     expect(mocks.accept).toHaveBeenCalledWith("p1");
     await userEvent.click(screen.getByRole("button", { name: "Recusar" }));
     expect(mocks.reject).toHaveBeenCalledWith("p1");
+  });
+
+  it("resume a proposta e leva para o combinado (Designer 8)", () => {
+    show(row(), "b");
+    expect(
+      screen.getByText(/Proporcional à renda · Contas fixas R\$\s?3\.000,00 · Dia a dia R\$\s?1\.000,00 · Futuro R\$\s?1\.000,00/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver no combinado" })).toHaveAttribute("href", "/combinado");
+  });
+
+  it("livre negativo na proposta aparece com o sinal −", () => {
+    // Meio a meio: cada um paga 4.000; Beto ganha 3.000 e fica com −1.000.
+    show(row({ model: "equal", fixed_cents: 600_000, daily_cents: 100_000, future_cents: 100_000, incomes: { a: 600_000, b: 300_000 } }), "b");
+    expect(screen.getByText(/Seu livre: −R\$\s?1\.000,00/)).toBeInTheDocument();
   });
 
   it("quem propôs espera e pode cancelar", async () => {
