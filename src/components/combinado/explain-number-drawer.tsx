@@ -2,6 +2,7 @@
 // gastos pessoais do mês. Só leitura para os dois (pergunta aberta 4). Os mesmos textos para
 // quem olha o próprio livre e o do par (R3): por isso "Parte de Ana", não "Sua parte".
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { EntryList } from "@/components/combinado/entry-amount";
 import type { CombinadoData } from "@/hooks/use-combinado";
 import { addMonths, type Cents, type PersonId } from "@/lib/combinado";
 import { formatCurrency } from "@/lib/utils";
@@ -46,12 +47,13 @@ export function ExplainNumberDrawer({ person, onClose, data, month, monthLabel, 
               {free.overrunShare.fixed > 0 && (
                 <Line label={`Parte de ${name} no estouro das Contas fixas`} value={minusLine(free.overrunShare.fixed)} />
               )}
-              {free.personal !== 0 && (
-                <Line
-                  label={`Gastos pessoais de ${name} em ${monthName(month)}`}
-                  value={free.personal > 0 ? minusLine(free.personal) : brl(-free.personal)}
-                />
-              )}
+              <Line
+                label={`Gastos pessoais de ${name} em ${monthName(month)}`}
+                value={free.personal > 0 ? minusLine(free.personal) : brl(free.personal === 0 ? 0 : -free.personal)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Inclui parcelas e assinaturas pessoais já descontadas no dia 1.
+              </p>
               <div className="flex justify-between border-t pt-3 font-bold">
                 <dt>Livre agora</dt>
                 <dd>{money(free.freeNow)}</dd>
@@ -60,26 +62,14 @@ export function ExplainNumberDrawer({ person, onClose, data, month, monthLabel, 
 
             <section className="mt-8 space-y-3">
               <h3 className="font-bold">Gastos pessoais neste mês</h3>
-              {personal.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum gasto pessoal registrado neste mês.</p>
-              ) : (
-                <ul className="space-y-2 text-sm">
-                  {personal.map((e) => (
-                    <li key={e.id} className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-medium">{data.descriptions[e.id] ?? e.installment?.label ?? "Lançamento"}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {e.purchaseDate.slice(8, 10)}/{e.purchaseDate.slice(5, 7)}
-                          {e.payer && e.payer !== person && (
-                            <span className="ml-2 rounded-full bg-muted px-2">Pago por {nameOf(e.payer)}</span>
-                          )}
-                        </p>
-                      </div>
-                      <span className="tabular-nums">{money(e.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {/* "Pago por" sem "· entra no acerto": o acerto antigo não conhece as partes (decisão 5). */}
+              <EntryList
+                entries={personal}
+                data={data}
+                nameOf={nameOf}
+                empty="Nenhum gasto pessoal registrado neste mês."
+                hidePayer={person ?? undefined}
+              />
             </section>
           </>
         )}

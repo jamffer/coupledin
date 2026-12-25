@@ -7,7 +7,9 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { EntryAmount, partLabel } from "@/components/combinado/entry-amount";
 import { ExplainNumberDrawer } from "@/components/combinado/explain-number-drawer";
+import { PartExplainDrawer, type ExplainPart } from "@/components/combinado/part-explain-drawer";
 import { useCombinado, type CombinadoData } from "@/hooks/use-combinado";
 import { useProfile } from "@/hooks/use-profile";
 import { addMonths, monthInSaoPaulo, type Cents } from "@/lib/combinado";
@@ -74,7 +76,9 @@ export function HomeCombinado({ onRegister }: Props) {
       {status === "error" && <ErrorState onRetry={() => refetch()} />}
       {status === "no_plan" && <EmptyState hasPartner={!!partnerProfile} />}
       {status === "no_income" && <IncompleteState />}
-      {status === "ready" && data && onlyReview(data, month) && <ReviewFirstState />}
+      {status === "ready" && data && onlyReview(data, month) && (
+        <ReviewFirstState count={data.review.length} month={month} />
+      )}
       {status === "ready" && data && !onlyReview(data, month) && (
         <ReadyState data={data} month={month} meId={profile?.id} nameOf={nameOf} onRegister={onRegister} />
       )}
@@ -99,11 +103,21 @@ function ReadyState({
   const [p0, p1] = plan.people;
   const next = result.nextInvoiceUsed;
   const [explain, setExplain] = useState<string | null>(null);
+  const [explainPart, setExplainPart] = useState<ExplainPart | null>(null);
   return (
     <>
       <ExplainNumberDrawer
         person={explain}
         onClose={() => setExplain(null)}
+        data={data}
+        month={month}
+        monthLabel={monthLabel}
+        monthName={monthName}
+        nameOf={nameOf}
+      />
+      <PartExplainDrawer
+        part={explainPart}
+        onClose={() => setExplainPart(null)}
         data={data}
         month={month}
         monthLabel={monthLabel}
@@ -129,17 +143,22 @@ function ReadyState({
       </section>
 
       {next.total > 0 && (
-        <section className="rounded-2xl border p-4">
-          <p className="font-bold tabular-nums">
-            {money(next.total)} já usados de {monthName(next.month)}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Compras no cartão com vencimento em {monthName(next.month)}. Não entram no livre de hoje.
-          </p>
+        <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-4">
+          <div>
+            <p className="font-bold tabular-nums">
+              {money(next.total)} já usados de {monthName(next.month)}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Compras no cartão com vencimento em {monthName(next.month)}. Não entram no livre de hoje.
+            </p>
+          </div>
+          <Button variant="link" className="min-h-11 px-0" onClick={() => setExplainPart("next")}>
+            Ver compras
+          </Button>
         </section>
       )}
 
-      <section aria-labelledby="combinado-titulo" className="space-y-3 rounded-2xl border p-4">
+      <section aria-labelledby="combinado-titulo" className="space-y-3 rounded-2xl border bg-card p-4">
         <div className="flex items-center justify-between">
           <h2 id="combinado-titulo" className="font-bold">
             Combinado do casal
@@ -150,6 +169,7 @@ function ReadyState({
         </div>
         <PartRow
           title="Dia a dia"
+          onExplain={() => setExplainPart("daily")}
           overrun={result.overrun.daily}
           main={
             result.parts.daily.used === result.parts.daily.planned
@@ -161,6 +181,7 @@ function ReadyState({
         />
         <PartRow
           title="Contas fixas"
+          onExplain={() => setExplainPart("fixed")}
           overrun={result.overrun.fixed}
           main={`${money(result.parts.fixed.planned)} previstos`}
           sub={
@@ -180,22 +201,26 @@ function ReadyState({
               : undefined
           }
         />
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
+        <button
+          type="button"
+          onClick={() => setExplainPart("future")}
+          className={`flex flex-wrap items-baseline justify-between gap-2 border-t pt-3 ${EXPLAIN_BUTTON}`}
+        >
           <span className="font-medium">Futuro</span>
           {result.parts.future.contributed >= result.parts.future.planned && result.parts.future.planned > 0 ? (
-            <div className="text-right tabular-nums">
-              <p className="font-bold">{money(result.parts.future.contributed)} aportados</p>
-              <p className="text-xs text-muted-foreground">Combinado do mês concluído</p>
-            </div>
+            <span className="block text-right tabular-nums">
+              <span className="block font-bold">{money(result.parts.future.contributed)} aportados</span>
+              <span className="block text-xs text-muted-foreground">Combinado do mês concluído</span>
+            </span>
           ) : (
-            <div className="text-right tabular-nums">
-              <p className="font-bold">{money(result.parts.future.planned)} combinados</p>
-              <p className="text-xs text-muted-foreground">
+            <span className="block text-right tabular-nums">
+              <span className="block font-bold">{money(result.parts.future.planned)} combinados</span>
+              <span className="block text-xs text-muted-foreground">
                 {money(result.parts.future.contributed)} já aportados neste mês
-              </p>
-            </div>
+              </span>
+            </span>
           )}
-        </div>
+        </button>
       </section>
 
       {onRegister && (
@@ -220,14 +245,7 @@ function RecentList({
   nameOf: (id: string) => string;
   onRegister?: () => void;
 }) {
-  const label = (e: CombinadoData["entries"][number]) =>
-    e.part === "fixed"
-      ? "Contas fixas"
-      : e.part === "daily"
-        ? "Dia a dia"
-        : e.part === "goal"
-          ? "Futuro"
-          : `Livre · ${e.owner ? nameOf(e.owner) : ""}`;
+  const label = (e: CombinadoData["entries"][number]) => partLabel(e, nameOf);
   // Entradas (neutral) não são gastos: ficam fora desta lista.
   const recent = data.entries
     .filter((e) => e.month === month && e.part !== "neutral")
@@ -269,7 +287,7 @@ function RecentList({
                   {e.purchaseDate.slice(8, 10)}/{e.purchaseDate.slice(5, 7)} · {label(e)}
                 </p>
               </div>
-              <span className="text-sm font-bold tabular-nums">{money(e.amount)}</span>
+              <EntryAmount entry={e} />
             </li>
           ))}
         </ul>
@@ -336,6 +354,10 @@ function FreeCard({
   );
 }
 
+/** Linha clicável que abre o "De onde veio" (Designer, item 4). */
+const EXPLAIN_BUTTON =
+  "w-full min-h-11 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl";
+
 function PartRow({
   title,
   overrun,
@@ -343,6 +365,7 @@ function PartRow({
   sub,
   shares,
   note,
+  onExplain,
 }: {
   title: string;
   overrun: Cents;
@@ -350,30 +373,33 @@ function PartRow({
   sub: string;
   shares: string;
   note?: string;
+  onExplain: () => void;
 }) {
   return (
-    <div
+    <button
+      type="button"
+      onClick={onExplain}
       className={
         overrun > 0
-          ? "flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"
-          : "flex flex-wrap items-baseline justify-between gap-2 border-t pt-3"
+          ? `flex flex-wrap items-baseline justify-between gap-2 border border-amber-500/40 bg-amber-500/10 p-3 ${EXPLAIN_BUTTON}`
+          : `flex flex-wrap items-baseline justify-between gap-2 border-t pt-3 ${EXPLAIN_BUTTON}`
       }
     >
       <span className="font-medium">{title}</span>
-      <div className="text-right tabular-nums">
+      <span className="block text-right tabular-nums">
         {overrun > 0 ? (
-          <p className="inline-flex items-center gap-1 font-bold">
+          <span className="inline-flex items-center gap-1 font-bold">
             <AlertTriangle size={14} aria-hidden /> Passou {money(overrun)}
-          </p>
+          </span>
         ) : (
-          <p className="font-bold">{main}</p>
+          <span className="block font-bold">{main}</span>
         )}
-        <p className="text-xs text-muted-foreground">
+        <span className="block text-xs text-muted-foreground">
           {overrun > 0 ? `${sub} · Já descontado do livre ${shares}` : sub}
-        </p>
-        {note && <p className="text-xs text-muted-foreground">{note}</p>}
-      </div>
-    </div>
+        </span>
+        {note && <span className="block text-xs text-muted-foreground">{note}</span>}
+      </span>
+    </button>
   );
 }
 
@@ -420,24 +446,28 @@ function EmptyState({ hasPartner }: { hasPartner: boolean }) {
         <li>2. Definam Contas fixas, Dia a dia e Futuro</li>
         <li>3. Veja na hora quanto cada um tem livre no mês</li>
       </ol>
-      {!hasPartner && (
-        <div className="rounded-xl bg-muted p-4 text-sm">
-          <p className="font-medium">Aguardando seu parceiro entrar no espaço</p>
+      {hasPartner ? (
+        <Link
+          to="/combinado"
+          className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+        >
+          Montar nosso combinado
+        </Link>
+      ) : (
+        // /combinado só abre com os dois no espaço: o convite é a ação principal (Designer, item 2).
+        <div className="space-y-3 rounded-xl bg-muted p-4 text-sm">
+          <p className="font-medium">Aguardando seu par entrar no espaço</p>
           <p className="text-muted-foreground">
-            Você já pode informar sua renda e estimar as partes do casal. A renda do parceiro libera assim que ele
-            aceitar o convite. Os dois veem todos os gastos.
+            Assim que o convite for aceito, vocês montam o combinado juntos. Os dois veem todos os gastos.
           </p>
-          <Link to="/invite" className="mt-2 inline-flex min-h-11 items-center font-medium text-primary">
+          <Link
+            to="/invite"
+            className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+          >
             Compartilhar convite
           </Link>
         </div>
       )}
-      <Link
-        to="/combinado"
-        className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
-      >
-        Montar nosso combinado
-      </Link>
     </div>
   );
 }
@@ -447,13 +477,16 @@ function onlyReview(data: CombinadoData, month: string) {
   return data.review.length > 0 && !data.entries.some((e) => e.month === month);
 }
 
-// Texto provisório: a especificação não tem este caso.
-function ReviewFirstState() {
+// Texto aprovado pelo CEO (revisão do Designer, 25/12).
+function ReviewFirstState({ count, month }: { count: number; month: string }) {
   return (
-    <div className="space-y-3 rounded-2xl border p-6">
-      <h2 className="text-xl font-bold">Antes de mostrar o livre, revisem os lançamentos deste mês</h2>
+    <div className="space-y-3 rounded-2xl border bg-card p-6">
+      <h2 className="text-xl font-bold">
+        Antes de mostrar o livre, revisem {count === 1 ? "1 lançamento" : `${count} lançamentos`} de{" "}
+        {monthName(month)}
+      </h2>
       <p className="text-sm text-muted-foreground">
-        Diga se cada gasto é do casal ou de um de vocês. Assim o livre de cada um sai certo.
+        Escolham se cada gasto é do casal ou pessoal. Assim o livre de cada um aparece certo.
       </p>
       <Link
         to="/revisar"
