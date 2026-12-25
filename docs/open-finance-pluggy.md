@@ -45,7 +45,26 @@ Ainda **não** importamos contas nem transações.
 | `PLUGGY_WEBHOOK_HEADER_SECRET` | servidor | só se usar a opção 2 |
 | `PLUGGY_INCLUDE_SANDBOX` | servidor | opcional; `true` mostra o banco de teste também em produção |
 | `VITE_ENABLE_OPEN_FINANCE` | navegador | `true` mostra o cartão em Configurações (exige novo deploy) |
-| `SUPABASE_SERVICE_ROLE_KEY` | servidor | já usada pelo projeto; o servidor grava `pluggy_items` com ela |
+| `SUPABASE_URL` | servidor | endereço do projeto Supabase (o mesmo do login) |
+| `SUPABASE_SERVICE_ROLE_KEY` | servidor | chave de serviço (`service_role`) do Supabase. **O Open Finance é o primeiro uso dela no app**: precisa ser criada na Vercel, só no servidor. Com ela o servidor lê o casal do perfil e grava `pluggy_items` |
+
+## Quando "Conectar banco" falha
+O log da Vercel registra uma linha sem segredos nem dados pessoais. Procure por
+`[pluggy] falha ao conectar` (tela) ou `[pluggy] falha ao processar` (webhook). Exemplo:
+`[pluggy] falha ao conectar: etapa=perfil motivo=db_key_invalid status=401`
+
+| motivo | o que a tela mostra | o que fazer |
+|---|---|---|
+| `db_key_missing` / `db_url_missing` | servidor sem a chave (ou o endereço) do banco | criar `SUPABASE_SERVICE_ROLE_KEY` (ou `SUPABASE_URL`) na Vercel e refazer o deploy |
+| `db_key_invalid` | chave do banco inválida | conferir se é a chave `service_role` do mesmo projeto, sem espaços |
+| `db_error` | banco recusou a operação | ver `codigo=` (código do Postgres/PostgREST); `42P01` = tabela não existe (migração não aplicada) |
+| `not_configured` | Open Finance não configurado (variável Pluggy) | criar a variável indicada em `variavel=` |
+| `pluggy_auth` | Pluggy recusou as credenciais | conferir `PLUGGY_CLIENT_ID`/`PLUGGY_CLIENT_SECRET` (ou IP bloqueado, ver `codigo=`) |
+| `upstream` | não foi possível falar com a Pluggy | instabilidade ou erro da Pluggy; ver `status=`/`codigo=` |
+| `unexpected` | mensagem genérica | ver `erro=` (tipo do erro) e a `etapa=` |
+
+Etapas: `perfil` (ler o casal), `cliente_pluggy` (credenciais), `token` (token do widget),
+`item` (ler a conexão na Pluggy), `gravacao` (gravar `pluggy_items`), `exclusao` (webhook de exclusão).
 
 Sem `PLUGGY_INCLUDE_SANDBOX`, o banco de teste aparece em preview e no computador, e fica escondido
 em produção. Usuário de teste da Pluggy: `user-ok`, senha `password-ok`, código `123456`

@@ -177,6 +177,10 @@ Detalhes, variáveis e passos para ligar: `docs/open-finance-pluggy.md`.
   webhook `https://coupledin.site/api/pluggy/webhook` no painel da Pluggy.
 - Atenção: o `AGENTS.md` e o roadmap dizem "Pluggy só depois do teste com 10 a 15 casais". O código
   fica pronto e desligado; ligar em produção continua sendo decisão do fundador.
+- 25/12/2026: em produção, "Conectar banco" falhou com mensagem genérica. Branch
+  `claude/pluggy-erro-diagnostico`: o log passa a dizer etapa e motivo (`[pluggy] falha ao conectar: ...`)
+  e a tela mostra a causa em português. Suspeita (não confirmada): `SUPABASE_SERVICE_ROLE_KEY` ausente ou
+  inválida na Vercel; o Open Finance é o primeiro uso dessa chave. Guia: `docs/open-finance-pluggy.md`.
 
 ## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
 Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. A `main` foi juntada no

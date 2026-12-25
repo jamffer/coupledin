@@ -122,6 +122,22 @@ describe("OpenFinanceCard", () => {
     ["NetworkError when attempting to fetch resource.", "Sem conexão no momento. Tente de novo."],
     ["Something went wrong", "Não foi possível abrir a conexão com o banco."],
     [
+      "O servidor está sem a chave do banco (SUPABASE_SERVICE_ROLE_KEY).",
+      "O servidor está sem a chave do banco (SUPABASE_SERVICE_ROLE_KEY).",
+    ],
+    [
+      "A chave do banco no servidor é inválida (SUPABASE_SERVICE_ROLE_KEY).",
+      "A chave do banco no servidor é inválida (SUPABASE_SERVICE_ROLE_KEY).",
+    ],
+    [
+      "A Pluggy recusou as credenciais do servidor (PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET).",
+      "A Pluggy recusou as credenciais do servidor (PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET).",
+    ],
+    [
+      "Não foi possível concluir a conexão agora. Tente de novo em instantes.",
+      "Não foi possível concluir a conexão agora. Tente de novo em instantes.",
+    ],
+    [
       "Crie ou entre no espaço do casal antes de conectar um banco.",
       "Crie ou entre no espaço do casal antes de conectar um banco.",
     ],

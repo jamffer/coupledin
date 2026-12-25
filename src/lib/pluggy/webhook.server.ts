@@ -11,6 +11,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { verifyWebhookSignature, WEBHOOK_SIGNATURE_HEADER } from "pluggy-sdk";
 import { z } from "zod";
 
+import { describePluggyFailure } from "./errors";
 import { PLUGGY_ITEM_EVENTS, type PluggyItemEvent } from "./types";
 
 /** Nome do cabeçalho secreto, se o fundador optar por ele no painel da Pluggy. */
@@ -99,9 +100,7 @@ export async function handlePluggyWebhook(request: Request, deps: WebhookDeps): 
   const task = Promise.resolve()
     .then(() => deps.process(event))
     .catch((error: unknown) => {
-      const code =
-        error && typeof error === "object" && "code" in error ? String(error.code) : "unexpected";
-      console.error(`[pluggy] falha ao processar ${event.event}: ${code}`);
+      console.error(`[pluggy] falha ao processar ${event.event}: ${describePluggyFailure(error)}`);
     });
   deps.schedule(task);
 

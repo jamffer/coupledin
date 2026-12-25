@@ -82,6 +82,50 @@ describe("createConnectTokenForUser", () => {
     expect(error).toBeInstanceOf(PluggyError);
     expect(error.code).toBe("upstream");
     expect(error.message).not.toContain("xyz");
+    expect(error.diagnosis.step).toBe("token");
+  });
+
+  it("Pluggy recusando as credenciais (401) vira pluggy_auth na etapa token", async () => {
+    const { deps, api } = makeDeps();
+    api.createConnectToken.mockRejectedValueOnce({ code: 401, message: "Unauthorized" });
+    await expect(createConnectTokenForUser(USER, deps)).rejects.toMatchObject({
+      code: "pluggy_auth",
+      diagnosis: { step: "token", status: 401 },
+    });
+  });
+
+  it("falha do banco ao ler o perfil fica marcada na etapa perfil", async () => {
+    const { deps, store, api } = makeDeps();
+    store.findCoupleIdForUser.mockRejectedValueOnce(
+      new PluggyError("db_key_invalid", { status: 401 }),
+    );
+    await expect(createConnectTokenForUser(USER, deps)).rejects.toMatchObject({
+      code: "db_key_invalid",
+      diagnosis: { step: "perfil", status: 401 },
+    });
+    expect(api.createConnectToken).not.toHaveBeenCalled();
+  });
+
+  it("erro qualquer ao ler o perfil vira unexpected com a etapa e o tipo do erro", async () => {
+    const { deps, store } = makeDeps();
+    store.findCoupleIdForUser.mockRejectedValueOnce(new TypeError("fetch failed segredo"));
+    const error = await createConnectTokenForUser(USER, deps).catch((e) => e);
+    expect(error).toMatchObject({
+      code: "unexpected",
+      diagnosis: { step: "perfil", errorName: "TypeError" },
+    });
+    expect(error.message).not.toContain("segredo");
+  });
+
+  it("credencial da Pluggy ausente fica marcada na etapa cliente_pluggy", async () => {
+    const { deps } = makeDeps();
+    deps.api = () => {
+      throw new PluggyError("not_configured", { variable: "PLUGGY_CLIENT_SECRET" });
+    };
+    await expect(createConnectTokenForUser(USER, deps)).rejects.toMatchObject({
+      code: "not_configured",
+      diagnosis: { step: "cliente_pluggy", variable: "PLUGGY_CLIENT_SECRET" },
+    });
   });
 });
 
@@ -138,6 +182,24 @@ describe("registerItemForUser", () => {
       code: "disabled",
     });
     expect(api.fetchItem).not.toHaveBeenCalled();
+  });
+
+  it("falha ao gravar fica marcada na etapa gravacao", async () => {
+    const { deps, store } = makeDeps();
+    store.upsertItem.mockRejectedValueOnce(new PluggyError("db_error", { code: "23503", status: 409 }));
+    await expect(registerItemForUser(USER, ITEM_ID, deps)).rejects.toMatchObject({
+      code: "db_error",
+      diagnosis: { step: "gravacao", code: "23503", status: 409 },
+    });
+  });
+
+  it("falha ao ler o item na Pluggy fica marcada na etapa item", async () => {
+    const { deps, api } = makeDeps();
+    api.fetchItem.mockRejectedValueOnce({ code: 404, message: "not found" });
+    await expect(registerItemForUser(USER, ITEM_ID, deps)).rejects.toMatchObject({
+      code: "upstream",
+      diagnosis: { step: "item", status: 404 },
+    });
   });
 
   it("guarda o código de erro do item", async () => {
