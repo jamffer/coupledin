@@ -46,16 +46,11 @@ import {
   Loader2,
 } from "lucide-react";
 
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
+import { PeriodPills } from "@/components/ui/period-pills";
+import { SmoothLineChart } from "@/components/ui/smooth-line-chart";
+import { DonutChart } from "@/components/ui/donut-chart";
+import { StatTile } from "@/components/ui/stat-tile";
+import { balanceSeries, expensesByCategory } from "@/lib/home-charts";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFinanceStore, CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
 import { payerOf } from "@/lib/payer";
@@ -335,6 +330,23 @@ function Dashboard() {
     return dashboardChartData.some((d) => d.entradas > 0 || d.saidas > 0);
   }, [dashboardChartData]);
 
+  // Gráficos da tela inicial: só reorganizam os mesmos lançamentos (src/lib/home-charts.ts).
+  const [balanceMonths, setBalanceMonths] = useState(6);
+  const [categoryMonths, setCategoryMonths] = useState(1);
+  const balancePoints = useMemo(() => balanceSeries(transactions, balanceMonths), [transactions, balanceMonths]);
+  const balanceDelta =
+    hasChartData && balancePoints.length > 1 ? balancePoints[balancePoints.length - 1].value - balancePoints[0].value : null;
+  const categorySlices = useMemo(() => {
+    const now = new Date();
+    return expensesByCategory(transactions, subMonths(startOfMonth(now), categoryMonths - 1), now);
+  }, [transactions, categoryMonths]);
+  const greetingLine = useMemo(() => {
+    const first = (name?: string | null) => (name ? name.split(" ")[0] : "");
+    const me = first(profile?.display_name);
+    const partner = first(partnerProfile?.display_name);
+    return me && partner ? `Olá, ${me} e ${partner}` : me ? `Olá, ${me}` : "Olá";
+  }, [profile?.display_name, partnerProfile?.display_name]);
+
   // O Combinado (chave desligada em produção): a tela nova substitui os cartões contábeis e o
   // gráfico, e cuida dos próprios estados de carregando e erro (sem piscar a tela antiga).
   // Com a chave desligada, nada abaixo muda.
@@ -466,7 +478,7 @@ function Dashboard() {
           <p
             className={cn(
               "text-sm font-bold",
-              tx.type === "Entrada" ? "text-emerald-600" : "text-foreground",
+              tx.type === "Entrada" ? "text-success" : "text-foreground",
             )}
           >
             {tx.type === "Entrada" ? "+" : "-"} {formatCurrency(Math.abs(tx.amount || 0))}
@@ -484,306 +496,203 @@ function Dashboard() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="space-y-8"
+        className="space-y-4 md:space-y-6"
       >
         {/* O Combinado (chave desligada em produção): proposta pendente do parceiro. */}
         {COMBINADO_ENABLED && <PendingPlanBanner />}
 
-        {/* Grid de Cards de Resumo. Celular: um número principal (Saldo Total) em destaque e os
-            outros compactos em 2 colunas; do md para cima, como antes (mobile-diagnostico, item 4). */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-          <motion.div
-            variants={itemVariants}
-            onClick={() => setActiveSheet("balance")}
-            className="col-span-2 md:col-span-1 cursor-pointer active:scale-95 transition-all"
-          >
-            <Card className="apple-card apple-card-hover group card-gradient-blue border-none overflow-hidden relative">
-              <div className="hidden md:block absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                <Wallet size={80} />
-              </div>
-              <CardContent className="p-5 md:p-6 relative z-10">
-                <div className="flex items-center justify-between mb-3 md:mb-4">
-                  <div className="p-2 bg-white/20 rounded-lg text-white">
-                    <Wallet size={20} />
-                  </div>
-                  <span className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
-                    Geral
-                  </span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-white/80">Saldo Total</p>
-                  <h3 className="text-3xl md:text-2xl font-bold tracking-tight text-white">
-                    {formatCurrency(totals.balance)}
-                  </h3>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
+        <motion.div variants={itemVariants} className="md:hidden">
+          <p className="text-sm text-muted-foreground">{greetingLine}</p>
+        </motion.div>
 
-          <motion.div
+        {/* Saldo em destaque com a linha do saldo no fim de cada mês; ao lado, os números do mês. */}
+        <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
+          <motion.section
             variants={itemVariants}
-            onClick={() => setActiveSheet("income")}
-            className="cursor-pointer active:scale-95 transition-all"
+            aria-labelledby="saldo-titulo"
+            className="surface-raised p-5 md:p-7 lg:col-span-2"
           >
-            <Card className="apple-card apple-card-hover group card-gradient-light-blue border-none overflow-hidden relative">
-              <div className="hidden md:block absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                <ArrowUpRight size={80} />
-              </div>
-              <CardContent className="p-4 md:p-6 relative z-10">
-                <div className="hidden md:flex items-center justify-between mb-4">
-                  <div className="p-2 bg-white/20 rounded-lg text-white">
-                    <ArrowUpRight size={20} />
-                  </div>
-                  <span className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
-                    Mensal
-                  </span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-white/80">Entradas do Mês</p>
-                  <h3 className="text-lg md:text-2xl font-bold tracking-tight text-white">
-                    {formatCurrency(totals.income)}
-                  </h3>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            variants={itemVariants}
-            onClick={() => setActiveSheet("expenses")}
-            className="cursor-pointer active:scale-95 transition-all"
-          >
-            <Card className="apple-card apple-card-hover group card-gradient-magenta border-none overflow-hidden relative">
-              <div className="hidden md:block absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                <ArrowDownRight size={80} />
-              </div>
-              <CardContent className="p-4 md:p-6 relative z-10">
-                <div className="hidden md:flex items-center justify-between mb-4">
-                  <div className="p-2 bg-white/20 rounded-lg text-white">
-                    <ArrowDownRight size={20} />
-                  </div>
-                  <span className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
-                    Débito
-                  </span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-white/80">Débitos</p>
-                  <h3 className="text-lg md:text-2xl font-bold tracking-tight text-white">
-                    {formatCurrency(totals.expenses)}
-                  </h3>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            variants={itemVariants}
-            onClick={() => setActiveSheet("credit")}
-            className="col-span-2 md:col-span-1 cursor-pointer active:scale-95 transition-all"
-          >
-            <Card className="apple-card apple-card-hover group border-2 border-primary/20 dark:border-primary/40 overflow-hidden relative">
-              <div className="hidden md:block absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                <CreditCard size={80} />
-              </div>
-              <CardContent className="p-4 md:p-6 relative z-10">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="p-2 bg-primary/10 rounded-lg text-primary dark:text-primary-foreground">
-                    <CreditCard size={20} />
-                  </div>
-                  <p className="text-xs md:text-[10px] uppercase tracking-wider font-bold text-destructive">
-                    Faturas a pagar
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="saldo-titulo" className="text-eyebrow uppercase text-muted-foreground">
+                  Saldo total
+                </h2>
+                <p className="mt-2 text-display tabular-nums">{formatCurrency(totals.balance)}</p>
+                {balanceDelta !== null && (
+                  <p
+                    className={cn(
+                      "mt-2 inline-flex items-center gap-1 text-sm font-medium tabular-nums",
+                      balanceDelta >= 0 ? "text-success" : "text-destructive",
+                    )}
+                  >
+                    {balanceDelta >= 0 ? <ArrowUpRight size={16} aria-hidden /> : <ArrowDownRight size={16} aria-hidden />}
+                    {balanceDelta >= 0 ? "+" : "−"}
+                    {formatCurrency(Math.abs(balanceDelta))}
+                    <span className="font-normal text-muted-foreground">desde o fim de {balancePoints[0].label}</span>
                   </p>
-                </div>
-                <div className="space-y-3">
-                  <div>
-                    <h3 className="text-lg md:text-2xl font-bold tracking-tight text-foreground">
-                      {formatCurrency(totals.credit)}
-                    </h3>
-                  </div>
-                  <div className="hidden md:flex pt-2 border-t border-border justify-between items-center">
-                    <span className="text-xs md:text-[10px] font-medium text-muted-foreground uppercase">
-                      Tudo de crédito
-                    </span>
-                    <span className="text-xs md:text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full uppercase tracking-tighter">
-                      Histórico Total
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                )}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0 text-muted-foreground"
+                onClick={() => setActiveSheet("balance")}
+              >
+                Detalhes
+              </Button>
+            </div>
+            <div className="mt-6">
+              {hasChartData ? (
+                <SmoothLineChart
+                  label="Saldo no fim de cada mês"
+                  points={balancePoints}
+                  formatValue={formatCurrency}
+                />
+              ) : (
+                <p className="flex h-28 items-center justify-center rounded-2xl bg-surface-2 px-6 text-center text-sm text-muted-foreground">
+                  Registrem os primeiros lançamentos para ver a evolução do saldo.
+                </p>
+              )}
+            </div>
+            <PeriodPills
+              label="Período do gráfico de saldo"
+              className="mt-5"
+              options={[
+                { value: "3", label: "3M" },
+                { value: "6", label: "6M" },
+                { value: "12", label: "1A" },
+              ]}
+              value={String(balanceMonths)}
+              onChange={(v) => setBalanceMonths(Number(v))}
+            />
+          </motion.section>
+
+          <motion.div variants={itemVariants} className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-1">
+            <StatTile
+              icon={ArrowUpRight}
+              tone="positive"
+              label="Entradas do mês"
+              value={formatCurrency(totals.income)}
+              onClick={() => setActiveSheet("income")}
+            />
+            <StatTile
+              icon={ArrowDownRight}
+              tone="negative"
+              label="Débitos do mês"
+              value={formatCurrency(totals.expenses)}
+              onClick={() => setActiveSheet("expenses")}
+            />
+            <StatTile
+              icon={CreditCard}
+              label="Faturas a pagar"
+              hint="Todo o crédito"
+              value={formatCurrency(totals.credit)}
+              onClick={() => setActiveSheet("credit")}
+              className="col-span-2 lg:col-span-1"
+            />
           </motion.div>
         </div>
 
-        {/* Seções de Gráfico e Transações */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Gráfico */}
-          <motion.div variants={itemVariants} className="lg:col-span-2">
-            <Card className="apple-card overflow-hidden">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <div>
-                  <CardTitle className="text-lg font-bold">Fluxo de Caixa</CardTitle>
-                  <p className="text-xs text-muted-foreground">Visão geral dos últimos 6 meses</p>
-                </div>
-              </CardHeader>
-              <CardContent className="h-[350px] w-full pt-4 relative">
-                {hasChartData ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart
-                      data={dashboardChartData}
-                      margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                    >
-                      <defs>
-                        <linearGradient id="colorEntradas" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.1} />
-                          <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                        </linearGradient>
-                        <linearGradient id="colorSaidas" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.1} />
-                          <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        vertical={false}
-                        stroke="hsl(var(--border))"
-                        strokeOpacity={0.55}
-                      />
-                      <XAxis
-                        dataKey="name"
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fontSize: 12, fill: "#888" }}
-                        dy={10}
-                      />
-                      <YAxis
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fontSize: 12, fill: "#888" }}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          borderRadius: "12px",
-                          border: "none",
-                          boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-                        }}
-                      />
-                      <Legend verticalAlign="top" height={36} iconType="circle" />
-                      <Area
-                        name="Entradas"
-                        type="monotone"
-                        dataKey="entradas"
-                        stroke="#10b981"
-                        strokeWidth={3}
-                        fillOpacity={1}
-                        fill="url(#colorEntradas)"
-                      />
-                      <Area
-                        name="Débitos"
-                        type="monotone"
-                        dataKey="saidas"
-                        stroke="#f43f5e"
-                        strokeWidth={3}
-                        fillOpacity={1}
-                        fill="url(#colorSaidas)"
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-4">
-                    <div className="p-4 bg-muted rounded-full">
-                      <TrendingUp size={32} className="text-muted-foreground opacity-20" />
-                    </div>
-                    <p className="text-sm text-muted-foreground max-w-[200px]">
-                      Dados insuficientes para gerar o gráfico. Comece a registrar suas finanças
-                      para ver sua evolução.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </motion.div>
+        <div className="grid gap-4 md:gap-6 lg:grid-cols-5">
+          {/* Gastos por categoria (mesmos tipos dos Débitos). */}
+          <motion.section
+            variants={itemVariants}
+            aria-labelledby="categorias-titulo"
+            className="surface-card p-5 md:p-6 lg:col-span-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="categorias-titulo" className="text-title">
+                Gastos por categoria
+              </h2>
+              <PeriodPills
+                label="Período dos gastos por categoria"
+                options={[
+                  { value: "1", label: "Mês" },
+                  { value: "3", label: "3M" },
+                  { value: "6", label: "6M" },
+                ]}
+                value={String(categoryMonths)}
+                onChange={(v) => setCategoryMonths(Number(v))}
+              />
+            </div>
+            <DonutChart
+              className="mt-6"
+              label={categoryMonths === 1 ? "Gastos deste mês por categoria" : `Gastos dos últimos ${categoryMonths} meses por categoria`}
+              slices={categorySlices}
+              formatValue={formatCurrency}
+              emptyText="Nenhum gasto registrado neste período."
+            />
+          </motion.section>
 
-          {/* Transações Recentes */}
-          {/* Celular: últimos lançamentos logo abaixo dos números, antes do gráfico. */}
-          <motion.div variants={itemVariants} id="recent-transactions" className="max-md:order-first">
-            <Card className="apple-card apple-card-hover">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-lg font-bold">Lançamentos</CardTitle>
-                  <p className="text-xs text-muted-foreground">Últimos registros do casal</p>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-2">
-                <div className="space-y-6">
-                  {transactions.length > 0 ? (
-                    transactions.slice(0, 4).map((tx) => (
-                      <div
-                        key={tx.id}
-                        onClick={() => setSelectedTx(tx)}
-                        className="flex items-center justify-between gap-3 group cursor-pointer p-2 -mx-2 rounded-2xl hover:bg-white/10 active:scale-95 transition-all"
-                      >
-                        <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
-                          <div className="shrink-0 p-3 bg-muted rounded-2xl text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                            {React.createElement(CATEGORY_ICONS[tx.category] || Coffee, {
-                              size: 18,
-                            })}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold truncate">{tx.description}</p>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-xs md:text-[10px] text-muted-foreground whitespace-nowrap">
-                                {tx.date
-                                  ? format(parseLocalDate(tx.date), "dd MMM", { locale: ptBR })
-                                  : ""}
+          {/* Celular: últimos lançamentos antes do gráfico de categorias. */}
+          <motion.section
+            variants={itemVariants}
+            id="recent-transactions"
+            aria-labelledby="recentes-titulo"
+            className="surface-card p-5 md:p-6 lg:col-span-3 max-lg:order-first"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 id="recentes-titulo" className="text-title">
+                  Lançamentos
+                </h2>
+                <p className="text-sm text-muted-foreground">Últimos registros do casal</p>
+              </div>
+              <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => navigate({ to: "/transacoes" })}>
+                Ver todos
+              </Button>
+            </div>
+            <div className="mt-4">
+              {transactions.length > 0 ? (
+                <ul className="-mx-2 space-y-1">
+                  {transactions.slice(0, 5).map((tx) => {
+                    const payer = payerOf(tx, [profile, partnerProfile]);
+                    return (
+                      <li key={tx.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTx(tx)}
+                          className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <span className="flex min-w-0 flex-1 items-center gap-3">
+                            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-foreground">
+                              {React.createElement(CATEGORY_ICONS[tx.category] || Coffee, { size: 18 })}
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-semibold">{tx.description}</span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {tx.date ? format(parseLocalDate(tx.date), "dd MMM", { locale: ptBR }) : ""} · {payer.name}
                               </span>
-                              <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full min-w-0">
-                                <img
-                                  src={payerOf(tx, [profile, partnerProfile]).avatarUrl}
-                                  alt={payerOf(tx, [profile, partnerProfile]).name}
-                                  className="w-3 h-3 rounded-full"
-                                />
-                                <span className="text-xs md:text-[10px] font-semibold text-muted-foreground truncate">
-                                  {payerOf(tx, [profile, partnerProfile]).name}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p
-                            className={cn(
-                              "text-sm font-bold whitespace-nowrap",
-                              tx.type === "Entrada" ? "text-emerald-600" : "text-foreground",
-                            )}
-                          >
-                            {tx.type === "Entrada" ? "+" : "-"}{" "}
-                            {formatCurrency(Math.abs(tx.amount || 0))}
-                          </p>
-                          <p className="text-xs md:text-[10px] text-muted-foreground">{tx.category}</p>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <EmptyState
-                      icon={Receipt}
-                      title="Nenhuma transação ainda"
-                      description="Comece a registrar seus gastos para ter controle total."
-                      actionLabel="Adicionar meu primeiro lançamento"
-                      onAction={() => navigate({ to: "/transacoes" })}
-                      className="py-8 bg-transparent border-none"
-                    />
-                  )}
-                </div>
-                <Button
-                  variant="ghost"
-                  onClick={() => navigate({ to: "/transacoes" })}
-                  className="w-full mt-8 text-xs font-bold text-muted-foreground hover:text-primary active:scale-95 transition-all"
-                >
-                  Ver extrato completo
-                </Button>
-              </CardContent>
-            </Card>
-          </motion.div>
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span
+                              className={cn(
+                                "block whitespace-nowrap text-sm font-semibold tabular-nums",
+                                tx.type === "Entrada" ? "text-success" : "text-foreground",
+                              )}
+                            >
+                              {tx.type === "Entrada" ? "+" : "−"} {formatCurrency(Math.abs(tx.amount || 0))}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">{tx.category}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <EmptyState
+                  icon={Receipt}
+                  title="Nenhuma transação ainda"
+                  description="Comece a registrar seus gastos para ter controle total."
+                  actionLabel="Adicionar meu primeiro lançamento"
+                  onAction={() => navigate({ to: "/transacoes" })}
+                  className="py-8 bg-transparent border-none"
+                />
+              )}
+            </div>
+          </motion.section>
         </div>
       </motion.div>
 
@@ -907,7 +816,7 @@ function Dashboard() {
 
       {/* Detail Modal for Transactions */}
       <Dialog open={!!selectedTx} onOpenChange={(open: boolean) => !open && setSelectedTx(null)}>
-        <DialogContent className="apple-card dark:bg-[#1A1A1A] border-border/40">
+        <DialogContent className="apple-card border-border">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Detalhes da Transação</DialogTitle>
             <DialogDescription className="sr-only">
@@ -932,7 +841,7 @@ function Dashboard() {
                   <p
                     className={cn(
                       "text-xl font-black",
-                      selectedTx.type === "Entrada" ? "text-emerald-600" : "text-foreground",
+                      selectedTx.type === "Entrada" ? "text-success" : "text-foreground",
                     )}
                   >
                     {selectedTx.type === "Entrada" ? "+" : "-"}{" "}
