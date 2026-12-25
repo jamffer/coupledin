@@ -24,6 +24,7 @@ import { Loader2, ImagePlus, X } from "lucide-react";
 import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { IMAGE_ACCEPT, imageExtension, validateImageFile, type AllowedImageType } from "@/lib/image-upload";
 import { GoalInvestmentSelector } from "@/components/investments/goal-investment-selector";
 
 interface NewGoalModalProps {
@@ -54,8 +55,15 @@ export function NewGoalModal({ isOpen, onClose }: NewGoalModalProps) {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Por favor, selecione uma imagem válida.");
+    const invalid = validateImageFile(file);
+    if (invalid) {
+      toast.error(invalid);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    if (!profile?.couple_id) {
+      toast.error("Espaço do casal não encontrado.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
 
@@ -66,9 +74,9 @@ export function NewGoalModal({ isOpen, onClose }: NewGoalModalProps) {
       const localPreview = URL.createObjectURL(file);
       setPreviewUrl(localPreview);
 
-      const fileExt = file.name.split(".").pop();
+      const fileExt = imageExtension(file.type as AllowedImageType);
       const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
-      const filePath = `${profile?.couple_id}/${fileName}`;
+      const filePath = `${profile.couple_id}/${fileName}`;
 
       const { error: uploadError, data } = await supabase.storage
         .from("goal_covers")
@@ -137,7 +145,7 @@ export function NewGoalModal({ isOpen, onClose }: NewGoalModalProps) {
               <div className="flex items-center gap-4">
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_ACCEPT}
                   className="hidden"
                   ref={fileInputRef}
                   onChange={handleImageUpload}

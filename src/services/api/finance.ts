@@ -1,4 +1,5 @@
-import { parseLocalDate } from "@/lib/dates";
+import { fixedIncomeValue } from "@/lib/portfolio";
+import { getBrapiQuote, getTreasuryQuote } from "@/lib/brapi.functions";
 
 export interface CacheEntry {
   value: number;
@@ -28,7 +29,7 @@ function setCachedPrice(key: string, value: number) {
 }
 
 /**
- * Busca a cotação de uma Ação ou FII usando a Brapi
+ * Busca a cotação de uma Ação ou FII na Brapi (pelo servidor)
  */
 export async function fetchBrapiQuote(ticker: string): Promise<number | null> {
   const cleanTicker = ticker.toUpperCase().trim();
@@ -36,21 +37,11 @@ export async function fetchBrapiQuote(ticker: string): Promise<number | null> {
   const cached = getCachedPrice(cacheKey);
   if (cached !== null) return cached;
 
-  const token = import.meta.env.VITE_BRAPI_TOKEN;
-  const url = token 
-    ? `https://brapi.dev/api/quote/${cleanTicker}?token=${token}`
-    : `https://brapi.dev/api/quote/${cleanTicker}`;
-
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("Falha ao buscar cotação na Brapi");
-    const data = await res.json();
-    if (data.results && data.results[0] && data.results[0].regularMarketPrice) {
-      const price = data.results[0].regularMarketPrice;
-      setCachedPrice(cacheKey, price);
-      return price;
-    }
-    return null;
+    // A Brapi é chamada pelo servidor, que guarda o token (BRAPI_TOKEN).
+    const price = await getBrapiQuote({ data: { ticker: cleanTicker } });
+    if (price !== null) setCachedPrice(cacheKey, price);
+    return price;
   } catch (error) {
     console.error(`Erro ao buscar Brapi para ${cleanTicker}:`, error);
     return null;
@@ -96,7 +87,7 @@ export async function fetchCryptoQuote(tickerId: string): Promise<number | null>
 }
 
 /**
- * Busca a cotação de Tesouro Direto usando a Brapi
+ * Busca a cotação de Tesouro Direto na Brapi (pelo servidor)
  */
 export async function fetchTreasuryQuote(ticker: string): Promise<number | null> {
   const cleanTicker = ticker.trim();
@@ -104,25 +95,10 @@ export async function fetchTreasuryQuote(ticker: string): Promise<number | null>
   const cached = getCachedPrice(cacheKey);
   if (cached !== null) return cached;
 
-  const token = import.meta.env.VITE_BRAPI_TOKEN;
-  const url = token 
-    ? `https://brapi.dev/api/v2/treasury/indicators?symbols=${cleanTicker}&token=${token}`
-    : `https://brapi.dev/api/v2/treasury/indicators?symbols=${cleanTicker}`;
-
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("Falha ao buscar Tesouro na Brapi");
-    const data = await res.json();
-    if (data.error) throw new Error(data.message);
-    
-    // De acordo com o endpoint de treasury, a cotação (valor do título) costuma vir no array de results
-    // Ajustaremos para extrair o valor mais atual disponível no response
-    if (data.results && data.results[0] && data.results[0].value) {
-      const price = data.results[0].value;
-      setCachedPrice(cacheKey, price);
-      return price;
-    }
-    return null;
+    const price = await getTreasuryQuote({ data: { ticker: cleanTicker } });
+    if (price !== null) setCachedPrice(cacheKey, price);
+    return price;
   } catch (error) {
     console.error(`Erro ao buscar Tesouro Direto para ${cleanTicker}:`, error);
     return null;
@@ -130,30 +106,18 @@ export async function fetchTreasuryQuote(ticker: string): Promise<number | null>
 }
 
 /**
- * Simula rendimento de Renda Fixa (juros compostos mensais)
+ * Simula rendimento de Renda Fixa (juros compostos mensais, proporcionais aos dias corridos)
  * @param averagePrice Preço médio de compra (ou valor unitário)
  * @param quantity Quantidade
- * @param purchaseDate Data da compra (ISO string)
+ * @param purchaseDate Data da compra ("YYYY-MM-DD")
  * @param customRatePercentage Taxa mensal em porcentagem (ex: 1 para 1% a.m.)
  */
 export function calculateFixedIncomeCurrentValue(
   averagePrice: number,
   quantity: number,
   purchaseDate: string,
-  customRatePercentage: number
+  customRatePercentage: number,
+  now: Date = new Date(),
 ): number {
-  const start = new Date(purchaseDate);
-  const now = new Date();
-  const principal = averagePrice * quantity;
-  
-  if (isNaN(start.getTime())) return principal;
-
-  // Calcula a diferença em meses
-  const monthsDiff = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
-  
-  if (monthsDiff <= 0) return principal;
-
-  // Juros compostos: M = P * (1 + i)^t
-  const rateDecimal = customRatePercentage / 100;
-  return principal * Math.pow(1 + rateDecimal, monthsDiff);
+  return fixedIncomeValue(averagePrice * quantity, purchaseDate, customRatePercentage, now);
 }

@@ -21,6 +21,9 @@ import {
 import { suggestFor, type Suggestion } from "@/lib/import/suggest";
 import { DIVISIONS, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 import { cn, formatCurrency } from "@/lib/utils";
+import { COMBINADO_ENABLED } from "@/lib/features";
+import { UnclassifiedList } from "@/components/combinado/unclassified-list";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 
 export const Route = createFileRoute("/revisar")({
   head: () => ({
@@ -96,7 +99,7 @@ function RevisarPage() {
       toast.success(`${count} lançamento(s) confirmados.`);
       setSelected(new Set());
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível confirmar.");
+      toast.error(toPtBrErrorMessage(err, "Não foi possível confirmar."));
     }
   };
 
@@ -127,6 +130,8 @@ function RevisarPage() {
           </div>
           <ImportStatementDialog />
         </div>
+
+        {COMBINADO_ENABLED && <UnclassifiedList />}
 
         {rows.length > 0 && (
           <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-2xl border bg-background/90 p-3 backdrop-blur">
@@ -175,7 +180,9 @@ function RevisarPage() {
           <Card className="rounded-3xl border-dashed">
             <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
               <Inbox className="h-10 w-10 text-muted-foreground" />
-              <p className="font-medium">Nada para revisar</p>
+              <p className="font-medium">
+                {COMBINADO_ENABLED ? "Nenhuma importação pendente" : "Nada para revisar"}
+              </p>
               <p className="max-w-sm text-sm text-muted-foreground">
                 Importe o extrato da conta ou a fatura do cartão (OFX ou CSV). Os lançamentos chegam aqui
                 com uma sugestão de categoria para vocês confirmarem.

@@ -1,4 +1,4 @@
-import { parseISO, format, addMonths, setDate, isAfter, isSameDay } from "date-fns";
+import { parseISO, format, addMonths, setDate, getDaysInMonth } from "date-fns";
 
 /**
  * Calcula a data efetiva (mês de cobrança) da fatura de um cartão de crédito.
@@ -16,17 +16,15 @@ export function calculateBillingMonth(purchaseDate: string | null | undefined, c
   if (!purchaseDate) return format(setDate(new Date(), 1), "yyyy-MM-01");
   const date = typeof purchaseDate === "string" ? parseISO(purchaseDate) : purchaseDate;
   
-  // Normalizar a data de fechamento para o mesmo mês/ano da data da compra
-  // Cuidado: se closingDay for 31 e o mês tiver 30 dias, o date-fns lida com isso (vira pro dia 1 ou 2 do prox mes)
-  // Mas vamos assumir que o usuário digita algo coerente, ou podemos fixar no maximo do mês.
-  
-  // Para comparar apenas os dias de forma segura:
   const purchaseDay = date.getDate();
-  
+  // Fechamento nos dias 29, 30 ou 31 vale como o último dia em meses curtos
+  // (mesma regra do Combinado e da função SQL confirm_import_items).
+  const effectiveClosingDay = Math.min(closingDay, getDaysInMonth(date));
+
   let billingMonthDate = date;
 
   // Se o dia da compra for >= dia de fechamento, rola pro próximo mês
-  if (purchaseDay >= closingDay) {
+  if (purchaseDay >= effectiveClosingDay) {
     billingMonthDate = addMonths(billingMonthDate, 1);
   }
 

@@ -58,6 +58,7 @@ import {
 } from "recharts";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFinanceStore, CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { payerOf } from "@/lib/payer";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
@@ -69,11 +70,15 @@ import { LoadingOverlay } from "@/components/onboarding/loading-overlay";
 import { EmptyState } from "@/components/empty-state";
 import { useActiveMonths } from "@/hooks/use-active-months";
 import { parseLocalDate } from "@/lib/dates";
+import { COMBINADO_ENABLED } from "@/lib/features";
+import { PendingPlanBanner } from "@/components/combinado/pending-plan-banner";
+import { HomeCombinado } from "@/components/combinado/home-combinado";
+import { TransactionModal } from "@/components/transaction-modal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dashboard | CoupleDin" },
+      { title: COMBINADO_ENABLED ? "Início | CoupleDin" : "Dashboard | CoupleDin" },
       { name: "description", content: "Finanças do casal em um só lugar." },
     ],
   }),
@@ -107,6 +112,7 @@ function Dashboard() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/" });
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [registerOpen, setRegisterOpen] = useState(false);
   const { user, loading: authLoading } = useAuth();
   const { transactions, setTransactions } = useFinanceStore();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();
@@ -329,6 +335,22 @@ function Dashboard() {
     return dashboardChartData.some((d) => d.entradas > 0 || d.saidas > 0);
   }, [dashboardChartData]);
 
+  // O Combinado (chave desligada em produção): a tela nova substitui os cartões contábeis e o
+  // gráfico, e cuida dos próprios estados de carregando e erro (sem piscar a tela antiga).
+  // Com a chave desligada, nada abaixo muda.
+  if (COMBINADO_ENABLED) {
+    return (
+      <DashboardLayout>
+        <LoadingOverlay isVisible={isProcessing} message={message} progressValue={progressValue} />
+        <div className="space-y-8">
+          <PendingPlanBanner />
+          <HomeCombinado onRegister={() => setRegisterOpen(true)} />
+        </div>
+        <TransactionModal isOpen={registerOpen} onClose={() => setRegisterOpen(false)} editingTx={null} />
+      </DashboardLayout>
+    );
+  }
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -413,9 +435,7 @@ function Dashboard() {
 
   const renderTransactionItem = (tx: Transaction) => {
     const Icon = CATEGORY_ICONS[tx.category] || HelpCircle;
-    const avatar =
-      tx.profiles?.avatar_url;
-    const responsibleName = tx.profiles?.display_name || tx.responsible;
+    const { name: responsibleName, avatarUrl: avatar } = payerOf(tx, [profile, partnerProfile]);
 
     return (
       <div
@@ -466,6 +486,9 @@ function Dashboard() {
         animate="visible"
         className="space-y-8"
       >
+        {/* O Combinado (chave desligada em produção): proposta pendente do parceiro. */}
+        {COMBINADO_ENABLED && <PendingPlanBanner />}
+
         {/* Grid de Cards de Resumo */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <motion.div
@@ -713,14 +736,12 @@ function Dashboard() {
                               </span>
                               <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full">
                                 <img
-                                  src={
-                                  tx.profiles?.avatar_url
-                                  }
-                                  alt={tx.profiles?.display_name || tx.responsible}
+                                  src={payerOf(tx, [profile, partnerProfile]).avatarUrl}
+                                  alt={payerOf(tx, [profile, partnerProfile]).name}
                                   className="w-3 h-3 rounded-full"
                                 />
                                 <span className="text-[10px] font-semibold text-muted-foreground">
-                                  {tx.profiles?.display_name || tx.responsible}
+                                  {payerOf(tx, [profile, partnerProfile]).name}
                                 </span>
                               </div>
                             </div>
@@ -930,14 +951,12 @@ function Dashboard() {
                   </p>
                   <div className="flex items-center gap-2">
                     <img
-                      src={
-                      selectedTx.profiles?.avatar_url
-                      }
-                      alt={selectedTx.profiles?.display_name || selectedTx.responsible}
+                      src={payerOf(selectedTx, [profile, partnerProfile]).avatarUrl}
+                      alt={payerOf(selectedTx, [profile, partnerProfile]).name}
                       className="w-6 h-6 rounded-full"
                     />
                     <p className="font-bold">
-                      {selectedTx.profiles?.display_name || selectedTx.responsible}
+                      {payerOf(selectedTx, [profile, partnerProfile]).name}
                     </p>
                   </div>
                 </div>

@@ -59,10 +59,10 @@ SELECT expect_error(
   format('SELECT tx(%L, %L, %L, %L, %L)', 'dono_c', 'a', current_setting('test.couple'), 'personal', person('c')),
   'owner must belong to the couple');
 SELECT expect_error(
-  format('UPDATE transactions SET owner_id = %L WHERE id = %L', person('c'), id_of('comum')),
+  format('UPDATE transactions SET part = %L, owner_id = %L WHERE id = %L', 'personal', person('c'), id_of('comum')),
   'owner must belong to the couple');
 SELECT expect_error(
-  format('UPDATE transactions SET owner_id = %L WHERE id = %L', '00000000-0000-0000-0000-0000000000ff', id_of('comum')),
+  format('UPDATE transactions SET part = %L, owner_id = %L WHERE id = %L', 'personal', '00000000-0000-0000-0000-0000000000ff', id_of('comum')),
   'owner must belong to the couple');
 -- Valores fora da lista e parcelas inválidas.
 SELECT expect_error(
@@ -108,7 +108,7 @@ BEGIN
 END $$;
 SELECT tx('do_c', 'c', get_my_couple_id(), 'daily', NULL);
 SELECT expect_error(
-  format('UPDATE transactions SET owner_id = %L WHERE id = %L', person('a'), id_of('do_c')),
+  format('UPDATE transactions SET part = %L, owner_id = %L WHERE id = %L', 'personal', person('a'), id_of('do_c')),
   'owner must belong to the couple');
 SELECT expect_error(
   format('SELECT tx(%L, %L, %L, %L, %L)', 'c_dono_a', 'c', get_my_couple_id(), 'personal', person('a')),
@@ -148,6 +148,8 @@ UPDATE profiles SET couple_id = current_setting('test.couple')::uuid WHERE id = 
 ALTER TABLE profiles ENABLE TRIGGER USER;
 
 -- 6. Preenchimento dos lançamentos antigos (só onde part é nulo).
+-- Simula linhas gravadas antes das migrations (sem o preenchimento automático de 20261227150000).
+ALTER TABLE transactions DISABLE TRIGGER transactions_derive_part_insert;
 INSERT INTO goals (id, couple_id, title, target_amount)
 VALUES ('40000000-0000-0000-0000-000000000001', current_setting('test.couple')::uuid, 'Viagem', 1000);
 
@@ -193,6 +195,7 @@ SELECT legacy('parcela_ruim', 'Crédito', 'Casa', 'Conjunta 50/50', person('a'),
 -- Já classificado pelo app novo: o preenchimento não mexe.
 SELECT legacy('ja_feito', 'Débito', 'Mercado', 'Individual', person('a'));
 UPDATE transactions SET part = 'daily' WHERE id = id_of('ja_feito');
+ALTER TABLE transactions ENABLE TRIGGER transactions_derive_part_insert;
 
 \ir ../migrations/20261227130000_transaction_parts.sql
 

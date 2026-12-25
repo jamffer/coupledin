@@ -220,12 +220,13 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 - [x] Nova proposta substitui a pendente (`superseded`); quem propôs pode cancelar e o parceiro pode recusar (`reject_couple_plan`). Proposta errada não trava o casal.
 - [x] Validações no servidor: valores inteiros de 0 a 2^53−1, modelo da lista, mês de início no dia 1 e não no passado (também ao aceitar), rendas com exatamente os dois membros, renda total > 0, plano ≤ renda e sobra não negativa para os dois (R6, com o centavo extra de quem criou, R22).
 - [x] Mês atual calculado no fuso `America/Sao_Paulo`. Códigos de erro em inglês (`plan exceeds income` etc.); a tela traduz na Task 4.
-- [ ] Fica para a Task 4: copiar o plano aceito para `couples.settings` (o acerto antigo ainda lê de lá; QA item 6).
+- [x] Copiar o plano aceito para `couples.settings` (o acerto antigo ainda lê de lá; QA item 6). **Decisão do CEO:** só quando o plano começa no mês atual, com `equal`/`equal_leftover` → `fixed` (meio a meio). Feito em `accept_couple_plan` (migração `20261227200000`).
+- Correção: podem existir **dois** planos `active` (o deste mês e um aceito para um mês seguinte). O índice único é por `(couple_id, starts_month)`. A tela usa sempre `get_couple_plan_for_month`.
 
 **Files:** Create `supabase/migrations/20261227120000_couple_plans.sql`, `supabase/tests/couple_plans.test.sql`; Modify `src/integrations/supabase/types.ts`.
 
 - Tabela `couple_plans`: `id`, `couple_id`, `starts_month date` (dia 1), `model` (`proportional | equal | equal_leftover`), `fixed_cents`, `daily_cents`, `future_cents` (`bigint >= 0`), `incomes jsonb` (id do perfil → centavos, exatamente os dois membros), `status` (`proposed | active | superseded | rejected`), `proposed_by`, `accepted_by`, `created_at`, `accepted_at`.
-  Índice único parcial: no máximo um `active` e um `proposed` por casal.
+  Índice único parcial: um `active` por mês de início e um `proposed` por casal.
 - RLS ligada; `REVOKE ALL` de `anon` e `authenticated`; `GRANT SELECT` para `authenticated` com política `couple_id = get_my_couple_id()`. Sem INSERT/UPDATE direto.
 - Funções `propose_couple_plan(...)`, `accept_couple_plan(plan_id)`, `reject_couple_plan(plan_id)`: `SECURITY DEFINER`, `SET search_path = ''`, conferem `get_my_couple_id()`, validam valores (inteiros, não negativos, sem NaN), recusam aceitar a própria proposta e recusam casal com um só membro. Aceitar marca o plano ativo anterior como `superseded`. `REVOKE EXECUTE ... FROM PUBLIC, anon`.
 - Testes SQL (como `goal_contributions.test.sql`): A propõe e B aceita; A não aceita a própria proposta; **C não vê, não propõe e não aceita o plano de A e B, nem com o id**; B não altera a tabela diretamente; valor negativo ou NaN é recusado; um só membro não ativa; os dois membros veem o mesmo plano.
@@ -236,9 +237,10 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 
 **Como ficou (com a revisão do QA, itens 4 e 6):**
 - [x] Colunas opcionais `part`, `owner_id`, `installment_index`, `installment_count`; parcela exige os dois campos juntos e `1 <= i <= n`.
-- [x] Gatilhos `WHEN (NEW.owner_id IS NOT NULL)`: no `INSERT`, e no `UPDATE` só quando o dono ou o casal mudam. Assim, editar outro campo de um gasto antigo não quebra se o dono saiu do casal. Rollback: `DROP TRIGGER IF EXISTS transactions_owner_insert/transactions_owner_update`.
+- [x] Gatilhos `WHEN (NEW.owner_id IS NOT NULL)`: no `INSERT`, e no `UPDATE` só quando o dono ou o casal mudam. Assim, editar outro campo de um gasto antigo não quebra se o dono saiu do casal. Rollback: `DROP TRIGGER IF EXISTS transactions_owner_insert/transactions_owner_update`. (Trocados em `20261227140000`: agora também disparam com `part` preenchido.)
 - [x] Preenchimento: recorrente = `is_recurring OR recurrence_parent_id IS NOT NULL`; parcelado = sufixo "(i/n)" válido com n ≥ 2; `Entrada` com categoria `Reembolso` fica nula (R11); pagamento de fatura (mesmo padrão de `suggest.ts`) fica nulo (R10), porque em `transactions` não há marca inequívoca; `Individual` cujo responsável não é do casal fica nulo; tipo ou divisão desconhecidos ficam nulos. Rodar de novo não muda nada.
-- [ ] Fica para a Task 4 (QA item 4): `use-recurring-transactions.ts` copiar `part` e `owner_id` da mãe; `/revisar` e `confirm_import_items` gravarem `part` e `owner_id`; o `transaction-modal` gravar as parcelas.
+- [x] (QA das Tasks 2 e 3, item 2) Em vez de mudar cada tela, o banco preenche (`20261227150000_transaction_derive_part.sql`): gatilho `BEFORE INSERT` deriva `part`, `owner_id` e a parcela "(i/n)" quando a tela não manda; filho de recorrência copia da mãe do mesmo casal; `BEFORE UPDATE OF division, type, goal_id` deriva de novo, salvo se a mesma gravação mandou `part` ou `owner_id`. Vale para o modal, as recorrências e `confirm_import_items`, com a chave desligada. `backfill_transaction_parts()` (só `service_role`) pode rodar de novo; rodar antes de ligar a chave.
+- [x] (QA item 1) `20261227140000_transaction_owner_rules.sql`: `personal` exige dono do casal; outra parte limpa o dono; dono que sai do casal deixa o gasto com `part` nulo ("Revisar"). Teste de `anon` em `transactions`.
 - Nota da Task 1 (A3): o módulo mantém `purchaseDate > activeSince` (compra no dia do início do plano conta como anterior ao plano). Se for barato, a tela da Task 4 avisa o caso do mesmo dia.
 
 - `transactions.part text NULL CHECK (part IN ('fixed','daily','personal','goal','neutral'))` e `transactions.owner_id uuid NULL REFERENCES profiles(id) ON DELETE SET NULL`. Colunas novas e opcionais: as telas antigas continuam funcionando.
@@ -252,12 +254,15 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 
 **Files:** Create `src/hooks/use-couple-plan.ts`, `src/routes/combinado.tsx`, `src/components/combinado/plan-form.tsx`, `src/components/combinado/pending-plan-banner.tsx`; Modify `src/components/transaction-modal.tsx`, `src/routes/configuracoes.tsx`, `src/lib/features.ts`. Tests em `src/hooks/__tests__/` e `src/components/__tests__/`.
 
-- [ ] Tela `/combinado`: rendas dos dois, forma de divisão (as três, cada uma com o livre resultante calculado por `computePlan`, como na tabela da R4), valores de Contas fixas, Dia a dia e Futuro, e o livre do casal (R1). Mostra "faltam R$ X" e a sugestão da R6 e não deixa propor.
-- [ ] Renda zero (decisão 6): só aceita depois de uma confirmação explícita ("Beto está sem renda este mês?") e então sugere "Mesma sobra". Campo vazio não vira zero.
-- [ ] "Propor ao parceiro" grava a proposta; o parceiro vê um aviso na tela inicial com o novo livre de cada um e "Aceitar" / "Recusar" (R2). Vale a partir do mês seguinte, salvo se escolherem o atual.
-- [ ] `transaction-modal`: troca "Divisão" por "Do casal ou seu?". Do casal → "Conta fixa" ou "Dia a dia" (padrão: conta fixa se recorrente ou parcelado); Seu → de quem é (eu / parceiro). "Quem pagou" continua. Grava `part` e `owner_id`; mantém `division` preenchido para as telas antigas.
-- [ ] Configurações: o bloco de rendas e divisão passa a mostrar o plano ativo e um botão para `/combinado`.
-- [ ] Testes: proposta não fecha sem os dois; erro de gravação mostra erro (padrão da Base); o modal grava a parte certa nos casos do R7.
+- [x] `use-couple-plan.ts`: plano do mês por `get_couple_plan_for_month` (mês de Brasília, `monthInSaoPaulo`), próximo plano aceito à parte, proposta pendente com `describeProposal` (vencida: "reenviar para este mês" ou "dispensar", para os dois). Erros por `translateCombinadoError`.
+- [x] `transaction-modal`: erro ao salvar em português.
+- [x] Tela `/combinado`: rendas dos dois, forma de divisão (as três, cada uma com o livre resultante calculado por `computePlan`, como na tabela da R4), valores de Contas fixas, Dia a dia e Futuro, e o livre do casal (R1). Mostra "faltam R$ X" e a sugestão da R6 e não deixa propor.
+- [x] Renda zero (decisão 6): só aceita depois de uma confirmação explícita ("Beto está sem renda este mês?") e então sugere "Mesma sobra". Campo vazio não vira zero.
+- [x] "Propor ao parceiro" grava a proposta; o parceiro vê um aviso na tela inicial com o novo livre de cada um e "Aceitar" / "Recusar" (R2). Vale a partir do mês seguinte, salvo se escolherem o atual.
+- [x] `transaction-modal`: troca "Divisão" por "Do casal ou seu?". Do casal → "Conta fixa" ou "Dia a dia" (padrão: conta fixa se recorrente ou parcelado); Seu → de quem é (eu / parceiro). "Quem pagou" continua. Grava `part` e `owner_id`; mantém `division` preenchido para as telas antigas ("Proporcional" se o plano é proporcional, senão "Conjunta 50/50"; pessoal → "Individual"). Entradas (receitas) não perguntam.
+- [x] Configurações: cartão "Nosso combinado" com o modelo ativo e o botão para `/combinado`. O bloco antigo de rendas e divisão continua lá enquanto o acerto antigo ler de `couples.settings`.
+- [x] Testes: proposta não fecha sem os dois (banner e SQL); erro de gravação mostra erro em português; o modal grava a parte certa nos casos do R7.
+- [x] Copiar o plano aceito para `couples.settings` (ver Task 2); a tela recarrega as configurações depois do aceite.
 
 ### Task 5: Nova tela inicial com o livre de cada um
 
@@ -265,24 +270,26 @@ Medido em 25/12/2026 (fórmula WCAG 2.1): `--muted-foreground` atual dá 4,33:1 
 
 **Files:** Create `src/hooks/use-combinado.ts`, `src/components/combinado/{month-selector,partner-free-card,explain-number-drawer,next-month-usage-strip,plan-parts-summary-card,recent-activity-list,home-state-card,home-combinado}.tsx`; Modify `src/routes/index.tsx` (só escolhe entre a tela antiga e `HomeCombinado` pela chave). Tests em `src/hooks/__tests__/use-combinado.test.tsx` e `src/components/__tests__/home-combinado.test.tsx`.
 
-- [ ] `use-combinado(month)`: busca plano ativo, lançamentos do mês e do mês seguinte (para a faixa R9), cartões (`closing_day`, `due_day`) e aportes (`goal_contributions`); converte para `Entry` (cartão pelo vencimento com `dueMonthFromBillingDate`) e chama `computeFreeNow`. Nenhuma conta de dinheiro no hook ou nos componentes além da conversão e da formatação.
-- [ ] Ordem dos blocos (seção 2): cabeçalho do mês com o chip "X itens para revisar" (só se > 0) → dois cartões de livre → faixa "já usados de janeiro" (só se > 0) → "Combinado do casal" com três linhas independentes → "+ Registrar gasto" → 3 a 5 últimos lançamentos.
-- [ ] "De onde veio": Drawer no mobile e Sheet no desktop (`src/components/ui/drawer.tsx` e `sheet.tsx` já existem), com a conta linha a linha e a lista dos lançamentos de cada número. Linhas com valor zero não aparecem. Só leitura (pergunta aberta 4).
-- [ ] Contas fixas com parcela automática à vista (decisão 2, pergunta aberta 6).
-- [ ] Os 6 estados com os textos exatos da seção 4: (1) vazio sem plano, com a variante de parceiro que ainda não entrou; (2) plano incompleto A, B e C, sem nenhum número de livre falso; (3) carregando, com esqueleto na mesma geometria e `aria-busy`; (4) erro, com "Tentar de novo"; (5) livre negativo, com selo, ícone, sinal "−" e sem julgamento; (6) estouro do Dia a dia, já descontado nos dois cartões. Mais o aviso de proposta pendente (Task 4).
-- [ ] Acessibilidade da seção 6.3: alvos de 44px, foco visível, nada menor que 12px (`text-xs`), valores com `tabular-nums`, estado nunca só por cor.
-- [ ] O "Saldo Total", os outros 3 cartões contábeis e o gráfico de fluxo de caixa saem da tela inicial quando a chave está ligada (seção 9 das regras e seção 1 da especificação).
-- [ ] A navegação atual não muda (decisão 8); só o título "Dashboard" da tela vira "Início" quando a chave está ligada.
+Primeira versão feita em 25/12/2026, atrás da chave (componentes num arquivo só, `home-combinado.tsx`, mais `explain-number-drawer.tsx` e `from-rows.ts`).
+
+- [x] `use-combinado(month)`: busca plano ativo, lançamentos do mês e do mês seguinte (para a faixa R9), cartões (`closing_day`, `due_day`) e aportes (`goal_contributions`); converte para `Entry` (cartão pelo vencimento com `dueMonthFromBillingDate`) e chama `computeFreeNow`. Nenhuma conta de dinheiro no hook ou nos componentes além da conversão e da formatação.
+- [x] Ordem dos blocos (seção 2): cabeçalho do mês com o chip "X itens para revisar" (só se > 0) → dois cartões de livre → faixa "já usados de janeiro" (só se > 0) → "Combinado do casal" com três linhas independentes → "+ Registrar gasto" → 3 a 5 últimos lançamentos.
+- [~] "De onde veio": feito como Sheet (lateral) em todas as telas, com a conta linha a linha (sem linhas zeradas) e a lista dos gastos pessoais. Só leitura. **Falta:** Drawer no mobile e a lista de lançamentos das Contas fixas e do Dia a dia.
+- [x] Contas fixas com parcela automática à vista (decisão 2, pergunta aberta 6): subtexto `R$ 3.500,00 + R$ 300,00 do Sofá (parcela 2 de 10)`.
+- [~] Os 6 estados: (1) com a variante de parceiro que não entrou, (3), (4), (5) e (6) feitos; (2) só o caso "sem renda" (`no_income`). **Falta:** variantes A, B e C do estado 2 e a nota de "primeiro mês" do estado 5 (pergunta aberta 1). Extra provisório: mês só com lançamentos sem parte pede "Revisar lançamentos" antes de mostrar livre.
+- [ ] Acessibilidade da seção 6.3: não auditada. Valores usam `tabular-nums` e o estado negativo tem selo e ícone, mas alvos de 44px e foco não foram conferidos.
+- [x] O "Saldo Total", os outros 3 cartões contábeis e o gráfico saem da tela inicial quando a chave está ligada.
+- [x] A navegação não muda (o item do menu continua "Dashboard", decisão 8). O título da aba vira "Início | CoupleDin"; a tela nova não tem título "Dashboard".
 
 **Testes (escrever antes, ver falhar, implementar, ver passar):**
 
-- [ ] Os dois parceiros recebem exatamente os mesmos números e textos para os mesmos dados (R3).
-- [ ] Um teste por estado (1 a 6), conferindo os textos da seção 4. Estado 2: nenhum valor "R$" no lugar do livre.
-- [ ] Estado 6: estouro de R$ 200 no Dia a dia aparece como "Passou R$ 200,00" e como "Inclui −R$ 120,00 do estouro do Dia a dia" e "−R$ 80,00" nos cartões; Contas fixas abaixo do previsto não mostram "compensado" (R14).
-- [ ] "De onde veio": a soma das linhas é igual ao número do cartão (Ana, E3).
-- [ ] Faixa R9: compra no cartão que vence no mês seguinte aparece na faixa e não reduz o livre de hoje (E7); some quando o valor é zero.
-- [ ] Mês com só lançamentos antigos sem `part` mostra o aviso "Revisar" em vez de um número errado.
-- [ ] Chave desligada: a tela antiga continua igual (os testes atuais de `index.tsx` passam sem mudança).
+- [x] Os dois parceiros recebem exatamente os mesmos números e textos para os mesmos dados (R3).
+- [~] Um teste por estado (1, 2 sem renda, 3, 4, 5 e 6). Estado 2: nenhum valor "R$" no lugar do livre.
+- [x] Estado 6: "Passou R$ 200,00", "Inclui −R$ 120,00 do estouro do Dia a dia" e "−R$ 80,00"; Contas fixas abaixo do previsto não mostram "compensado".
+- [x] "De onde veio": a soma das linhas é igual ao número do cartão (Ana, E3).
+- [x] Faixa R9: compra no cartão que vence no mês seguinte aparece na faixa e não reduz o livre de hoje (E7); some quando o valor é zero.
+- [x] Mês com só lançamentos antigos sem `part` mostra o aviso "Revisar" em vez de um número errado.
+- [x] Chave desligada: a tela antiga continua igual (os testes atuais passam sem mudança).
 
 ### Task 6: Publicação
 
@@ -293,6 +300,8 @@ Ordem (a Vercel publica a `main` em produção sozinha):
 2. PR das Tasks 2 e 3 (migrações e tipos). Testes SQL passando localmente. **Aprovação do fundador** para aplicar no banco real; aplicar; rodar os testes de permissão lá, sem deixar dados. Só depois o merge na `main`.
 3. PR da Task 4 com `VITE_ENABLE_COMBINADO` desligado em produção.
 4. PR da Task 5, ainda desligado. Teste pela tela no preview da Vercel com duas contas de teste e uma terceira de outro casal.
+   Antes de ligar a chave: `SELECT public.backfill_transaction_parts();` com a chave de serviço (pega o que entrou entre a migração e hoje).
+   Rollback dos gatilhos novos: `DROP TRIGGER IF EXISTS transactions_derive_part_insert ON public.transactions; DROP TRIGGER IF EXISTS transactions_derive_part_update ON public.transactions;` e, se preciso, `transactions_owner_insert` e `transactions_owner_update`.
 5. **Aprovação do fundador** para ligar a chave em produção. Atualizar `docs/estado-atual.md` e `docs/roadmap.md`.
 
 ## Riscos

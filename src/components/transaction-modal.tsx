@@ -35,10 +35,24 @@ import { toast } from "sonner";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
-import { calculateBillingMonth } from "@/lib/billing-engine";
+import { baseBillingDate, billingDateForEdit } from "@/lib/edit-billing";
+import { NOTHING_CHANGED, requireRows } from "@/lib/db-result";
+import { installmentAmounts } from "@/lib/installments";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
-import { parseLocalDate } from "@/lib/dates";
+import { parseLocalDate, todayISO } from "@/lib/dates";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
+import {
+  COMBINADO_ERROR_CODES,
+  choiceFromRow,
+  choiceToColumns,
+  defaultCouplePart,
+  translateCombinadoError,
+  type CouplePart,
+  type SavedChoice,
+} from "@/lib/combinado";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
+import { COMBINADO_ENABLED } from "@/lib/features";
+import { useCouplePlan } from "@/hooks/use-couple-plan";
 
 
 type CardOption = {
@@ -90,6 +104,12 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
   const { user } = useAuth();
   const { profile, partnerProfile } = useProfile();
   const queryClient = useQueryClient();
+  const { plan } = useCouplePlan();
+  // "Do casal ou seu?" (O Combinado). Fica fora do zod: só existe com a chave ligada.
+  // null = item para revisar: a pessoa escolhe antes de salvar (D6). "goal" só aparece na edição.
+  const [scope, setScope] = useState<SavedChoice["scope"] | null>("couple");
+  const [couplePart, setCouplePart] = useState<CouplePart | null>(null); // null = padrão R7
+  const [owner, setOwner] = useState<string>("");
 
   const { data: cards = [] } = useQuery({
     queryKey: ["cards"],
@@ -107,7 +127,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       description: "",
       notes: "",
       amount: 0,
-      date: new Date().toISOString().split("T")[0],
+      date: todayISO(),
       category: "Outros",
       responsible: profile?.id || "",
       division: "Conjunta 50/50",
@@ -122,6 +142,12 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
   useEffect(() => {
     if (isOpen) {
+      const saved = editingTx
+        ? choiceFromRow({ part: editingTx.part ?? null, owner_id: editingTx.owner_id ?? null })
+        : null;
+      setScope(editingTx ? saved?.scope ?? null : "couple");
+      setCouplePart(saved?.scope === "couple" ? saved.part : null);
+      setOwner(saved?.scope === "personal" ? saved.owner : profile?.id || "");
       if (editingTx) {
         form.reset({
           description: editingTx.description,
@@ -141,7 +167,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
           description: "",
           notes: "",
           amount: 0,
-          date: new Date().toISOString().split("T")[0],
+          date: todayISO(),
           category: "Outros",
           responsible: profile?.id || "",
           division: "Conjunta 50/50",
@@ -157,6 +183,15 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
   }, [isOpen, editingTx, form, profile?.id]);
 
   const watchType = form.watch("type");
+  const askScope = COMBINADO_ENABLED && watchType !== "Entrada";
+  const effectivePart: CouplePart =
+    couplePart ??
+    defaultCouplePart({
+      isRecurring: !!form.watch("isRecurring"),
+      isInstallment:
+        (!!form.watch("isInstallment") && (form.watch("installmentsCount") ?? 1) > 1) ||
+        (editingTx?.installment_count ?? 0) > 1,
+    });
   const categoryOptions = watchType === "Entrada" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
   useEffect(() => {
@@ -168,17 +203,31 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
   async function onSubmit(values: TransactionFormValues) {
     if (!user || !profile?.couple_id) return;
+    if (askScope && scope === null) {
+      toast.error("Escolha onde esse lançamento entra", {
+        description: "Do casal, de um de vocês ou não é gasto.",
+      });
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      let billing_date = values.date.substring(0, 8) + "01";
-
-      if (values.type === "Crédito" && values.card_id) {
-        const card = cards.find((c) => c.id === values.card_id);
-        if (card && card.closing_day) {
-          billing_date = calculateBillingMonth(values.date, card.closing_day);
-        }
-      }
+      const closingDayOf = (type: string, cardId: string | null | undefined) =>
+        type === "Crédito" && cardId
+          ? cards.find((c) => c.id === cardId)?.closing_day ?? null
+          : null;
+      const next = { date: values.date, closingDay: closingDayOf(values.type, values.card_id) };
+      // Na edição, a parcela mantém o mês dela (D2); no lançamento novo, vale a regra normal.
+      const billing_date = editingTx
+        ? billingDateForEdit(
+            {
+              date: editingTx.date.slice(0, 10),
+              billing_date: editingTx.billing_date,
+              closingDay: closingDayOf(editingTx.card_id ? "Crédito" : editingTx.type, editingTx.card_id),
+            },
+            next,
+          )
+        : baseBillingDate(next);
 
       const sign = values.type === "Entrada" ? 1 : -1;
       const responsibleProfile =
@@ -186,6 +235,22 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       const responsibleName =
         responsibleProfile?.display_name ||
         (values.responsible === profile.id ? "Você" : "Parceiro(a)");
+
+      // Com O Combinado ligado, a escolha "Do casal ou seu?" define part, owner_id e division.
+      // Entrada não manda nada: o banco deriva part = income. Aporte em meta não muda (D6).
+      const combinadoCols = !(COMBINADO_ENABLED && values.type !== "Entrada")
+        ? null
+        : scope === "goal" && editingTx
+          ? { division: editingTx.division }
+          : choiceToColumns(
+              scope === "personal"
+                ? { scope: "personal", owner: owner || profile.id }
+                : scope === "neutral"
+                  ? { scope: "neutral" }
+                  : { scope: "couple", part: effectivePart },
+              plan?.model,
+            );
+      const divisionCols = combinadoCols ?? { division: values.division };
 
       if (
         !editingTx &&
@@ -195,14 +260,12 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
         values.installmentsCount > 1
       ) {
         const count = values.installmentsCount;
-        const totalAmount = Math.abs(values.amount);
-        const installmentAmount = Math.floor((totalAmount / count) * 100) / 100;
-        const remainder = Math.round((totalAmount - installmentAmount * count) * 100) / 100;
+        const amounts = installmentAmounts(Math.abs(values.amount), count);
 
         const txsToInsert = [];
 
         for (let i = 0; i < count; i++) {
-          const currentAmount = installmentAmount + (i === 0 ? remainder : 0);
+          const currentAmount = amounts[i];
           const dateObj = parseISO(billing_date);
           const nextBillingDate = format(addMonths(dateObj, i), "yyyy-MM-dd");
 
@@ -214,7 +277,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
             category: values.category,
             responsible: responsibleName,
             responsible_id: values.responsible,
-            division: values.division,
+            ...divisionCols,
             type: values.type,
             user_id: user.id,
             couple_id: profile.couple_id,
@@ -235,27 +298,34 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
           category: values.category,
           responsible: responsibleName,
           responsible_id: values.responsible,
-          division: values.division,
+          ...divisionCols,
           type: values.type,
           user_id: user.id,
           couple_id: profile.couple_id,
           card_id: values.type === "Crédito" ? values.card_id : null,
           billing_date: billing_date,
-          is_recurring: !editingTx && !!values.isRecurring,
-          recurrence_rule: !editingTx && values.isRecurring ? "monthly" : null,
-          recurrence_day: !editingTx && values.isRecurring ? values.recurrenceDay || 1 : null,
-          recurrence_status: "active",
         };
 
         if (editingTx) {
-          const { error } = await supabase
+          // A edição não mexe na recorrência nem em quem criou: o formulário não
+          // mostra esses campos ao editar, então não podem ser zerados aqui.
+          const { user_id: _creator, couple_id: _couple, ...changes } = txData;
+          const { data: updated, error } = await supabase
             .from("transactions")
-            .update(txData)
-            .eq("id", editingTx.id);
+            .update(changes)
+            .eq("id", editingTx.id)
+            .select("id");
           if (error) throw error;
+          requireRows(updated);
           toast.success("Transação atualizada!");
         } else {
-          const { error } = await supabase.from("transactions").insert(txData);
+          const { error } = await supabase.from("transactions").insert({
+            ...txData,
+            is_recurring: !!values.isRecurring,
+            recurrence_rule: values.isRecurring ? "monthly" : null,
+            recurrence_day: values.isRecurring ? values.recurrenceDay || 1 : null,
+            recurrence_status: "active",
+          });
           if (error) throw error;
           toast.success("Transação adicionada!");
         }
@@ -264,18 +334,144 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["cards"] });
       queryClient.invalidateQueries({ queryKey: ["card-invoice"] });
+      queryClient.invalidateQueries({ queryKey: ["combinado"] });
       onClose();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Tente novamente em instantes.";
+      // Erros do Combinado ("personal needs owner"...) e "nada mudou" têm texto próprio;
+      // o resto passa pelo tradutor geral da main.
+      const raw = (error as { message?: unknown } | null)?.message;
+      const text = typeof raw === "string" ? raw.trim() : "";
+      const isCombinado =
+        text === NOTHING_CHANGED || (COMBINADO_ERROR_CODES as readonly string[]).includes(text);
+      const message = isCombinado
+        ? translateCombinadoError(error)
+        : toPtBrErrorMessage(error, "Tente novamente em instantes.");
       toast.error("Erro ao salvar transação", { description: message });
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  // Rótulos: com a chave ligada, cor de texto secundário no lugar da opacidade (Designer 11, AA).
+  const labelClass = COMBINADO_ENABLED
+    ? "font-bold text-xs uppercase tracking-widest text-muted-foreground"
+    : "font-bold text-xs uppercase tracking-widest opacity-60";
+  // Opções grandes (alvo de 44px) só no bloco do Combinado (Designer 5).
+  const optionClass =
+    "flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm";
+
+  const notesField = (
+    <FormField
+      control={form.control}
+      name="notes"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className={labelClass}>Observações</FormLabel>
+          <FormControl>
+            <Textarea
+              className="min-h-20 rounded-xl"
+              placeholder="Detalhes opcionais sobre este gasto ou ganho."
+              {...field}
+              disabled={isSubmitting}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
+  const scopeBlock = askScope ? (
+    <fieldset className="space-y-2 rounded-2xl border border-border p-4" disabled={isSubmitting}>
+      <legend className={`px-1 ${labelClass}`}>Do casal ou seu?</legend>
+      <div className="flex flex-wrap gap-2">
+        <label className={optionClass}>
+          <input
+            type="radio"
+            className="size-5"
+            name="combinado-scope"
+            checked={scope === "couple"}
+            onChange={() => setScope("couple")}
+          />
+          Do casal
+        </label>
+        <label className={optionClass}>
+          <input
+            type="radio"
+            className="size-5"
+            name="combinado-scope"
+            checked={scope === "personal"}
+            onChange={() => setScope("personal")}
+          />
+          Pessoal (sai do livre)
+        </label>
+        <label className={optionClass}>
+          <input
+            type="radio"
+            className="size-5"
+            name="combinado-scope"
+            checked={scope === "neutral"}
+            onChange={() => setScope("neutral")}
+          />
+          Não é gasto
+        </label>
+      </div>
+      {scope === null ? (
+        <p className="text-sm text-muted-foreground">Escolha uma opção para salvar.</p>
+      ) : scope === "goal" ? (
+        <p className="text-sm text-muted-foreground">Aporte em meta: continua guardado na meta.</p>
+      ) : scope === "neutral" ? (
+        <p className="text-sm text-muted-foreground">
+          Pagamento de fatura, Pix para o par ou investimento: não entra no livre nem no acerto.
+        </p>
+      ) : scope === "couple" ? (
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { part: "fixed", label: "Conta fixa", hint: "Aluguel, luz, parcelas" },
+              { part: "daily", label: "Dia a dia", hint: "Mercado, farmácia, saídas" },
+            ] as const
+          ).map((o) => (
+            <label key={o.part} className={optionClass}>
+              <input
+                type="radio"
+                className="size-5"
+                name="combinado-part"
+                aria-label={o.label}
+                checked={effectivePart === o.part}
+                onChange={() => setCouplePart(o.part)}
+              />
+              <span>
+                <span className="block">{o.label}</span>
+                <span className="block text-xs text-muted-foreground">{o.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {[profile, partnerProfile].filter(Boolean).map((person) => (
+            <label key={person!.id} className={optionClass}>
+              <input
+                type="radio"
+                className="size-5"
+                name="combinado-owner"
+                checked={(owner || profile?.id) === person!.id}
+                onChange={() => setOwner(person!.id)}
+              />
+              {person!.display_name || (person!.id === profile?.id ? "Você" : "Parceiro(a)")}
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  ) : null;
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="apple-card sm:max-w-[500px]">
+      <DialogContent
+        className={`apple-card sm:max-w-[500px]${COMBINADO_ENABLED ? " max-h-[90dvh] overflow-y-auto" : ""}`}
+      >
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
             {editingTx ? "Editar Lançamento" : "Novo Lançamento"}
@@ -294,7 +490,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                  <FormLabel className={labelClass}>
                     Descrição
                   </FormLabel>
                   <FormControl>
@@ -310,26 +506,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
-                    Observações
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      className="min-h-20 rounded-xl"
-                      placeholder="Detalhes opcionais sobre este gasto ou ganho."
-                      {...field}
-                      disabled={isSubmitting}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {!COMBINADO_ENABLED && notesField}
 
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -337,7 +514,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 name="amount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Valor
                     </FormLabel>
                     <FormControl>
@@ -366,7 +543,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Tipo
                     </FormLabel>
                     <Select
@@ -391,13 +568,15 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               />
             </div>
 
+            {scopeBlock}
+
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Data
                     </FormLabel>
                     <FormControl>
@@ -418,7 +597,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 name="category"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Categoria
                     </FormLabel>
                     <Select
@@ -452,7 +631,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                   name="card_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                      <FormLabel className={labelClass}>
                         Cartão de Crédito
                       </FormLabel>
                       <Select
@@ -508,7 +687,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                         name="installmentsCount"
                         render={({ field }) => (
                           <FormItem className="animate-in fade-in zoom-in-95 duration-200">
-                            <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                            <FormLabel className={labelClass}>
                               Número de Parcelas
                             </FormLabel>
                             <FormControl>
@@ -532,14 +711,14 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className={askScope ? "grid grid-cols-1 gap-4" : "grid grid-cols-2 gap-4"}>
               <FormField
                 control={form.control}
                 name="responsible"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
-                      Responsável
+                    <FormLabel className={labelClass}>
+                      {askScope ? "Quem pagou" : "Responsável"}
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
@@ -564,17 +743,23 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                         )}
                       </SelectContent>
                     </Select>
+                    {askScope && (
+                      <p className="text-xs text-muted-foreground">
+                        Só entra no acerto. Não muda o livre.
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
+              {!askScope && (
               <FormField
                 control={form.control}
                 name="division"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-bold text-xs uppercase tracking-widest opacity-60">
+                    <FormLabel className={labelClass}>
                       Divisão
                     </FormLabel>
                     <Select
@@ -599,6 +784,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                   </FormItem>
                 )}
               />
+              )}
             </div>
 
             {!editingTx && (
@@ -643,6 +829,8 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                 )}
               </div>
             )}
+
+            {COMBINADO_ENABLED && notesField}
 
             <Button
               type="submit"

@@ -49,16 +49,24 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
-import { useFinanceStore, CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { useCoupleTransactions } from "@/hooks/use-couple-transactions";
 import { format, subMonths, startOfMonth, isSameMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { useProfile } from "@/hooks/use-profile";
 import { useSettlements } from "@/hooks/use-settlements";
+import { ProvisionalSettlementNote } from "@/components/combinado/provisional-settlement-note";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { parseLocalDate } from "@/lib/dates";
+import {
+  isExpenseTransaction,
+  isIncomeTransaction,
+  monthlyReportMetrics,
+} from "@/lib/report-metrics";
 import { computeSettlement, resolveIncomes, resolveSettlementShare } from "@/lib/settlement";
+import { initialsOf } from "@/lib/initials";
 
 export const Route = createFileRoute("/relatorios")({
   head: () => ({
@@ -101,23 +109,6 @@ const CATEGORY_CHART_COLORS = [
   "#14b8a6",
   "#64748b",
 ];
-
-function isIncomeTransaction(transaction: Transaction) {
-  return (
-    transaction.type === "Entrada" || transaction.type === "INCOME" || (transaction.amount || 0) > 0
-  );
-}
-
-function isExpenseTransaction(transaction: Transaction) {
-  return (
-    transaction.type === "Saída" ||
-    transaction.type === "Débito" ||
-    transaction.type === "Crédito" ||
-    transaction.type === "EXPENSE" ||
-    transaction.type === "expense" ||
-    (transaction.amount || 0) < 0
-  );
-}
 
 function isInCategoryPeriod(dateValue: string, period: CategoryChartPeriod) {
   const date = parseLocalDate(dateValue);
@@ -194,7 +185,9 @@ function ChartYAxisTick({
 }
 
 function RelatoriosPage() {
-  const { transactions } = useFinanceStore();
+  // Direto do banco: abrir Relatórios com F5 não zera mais os números.
+  const { data: dbTransactions } = useCoupleTransactions();
+  const transactions = useMemo(() => dbTransactions ?? [], [dbTransactions]);
   const { settings } = useCoupleSettings();
   const { user, loading: authLoading } = useAuth();
   const { profile, partnerProfile, isLoading: isProfileLoading } = useProfile();
@@ -381,39 +374,17 @@ function RelatoriosPage() {
     [categoryChartData],
   );
 
-  const categoryTotals = useMemo(() => {
-    const totals: Record<string, number> = {};
-    const expensesOnly = transactions.filter((t) => (t.amount || 0) < 0);
-    expensesOnly.forEach((t) => {
-      totals[t.category] = (totals[t.category] || 0) + Math.abs(t.amount || 0);
-    });
-    return Object.entries(totals)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 4);
-  }, [transactions]);
-
-  const totalExpensesAmount = useMemo(() => {
-    return transactions
-      .filter((t) => (t.amount || 0) < 0 || t.type === "EXPENSE")
-      .reduce((acc, t) => acc + Math.abs(t.amount || 0), 0);
-  }, [transactions]);
-
-  const savingsRate = useMemo(() => {
-    const actualIncome = transactions
-      .filter((t) => t.type === "INCOME" || (t.amount || 0) > 0)
-      .reduce((acc, t) => acc + (t.amount || 0), 0);
-    const baseIncome = (incomeUser || 0) + (incomePartner || 0);
-    const incomeToUse = actualIncome > 0 ? actualIncome : baseIncome;
-
-    if (incomeToUse <= 0) return 0;
-    const saved = incomeToUse - totalExpensesAmount;
-    return Math.max(0, (saved / incomeToUse) * 100);
-  }, [totalExpensesAmount, transactions, incomeUser, incomePartner]);
-
-  const mostExpensiveCategory = useMemo(() => {
-    if (categoryTotals.length === 0) return { name: "N/A", amount: 0 };
-    return { name: categoryTotals[0][0], amount: categoryTotals[0][1] };
-  }, [categoryTotals]);
+  // Métricas do mês atual: gastos e renda do mesmo mês (item 11 da varredura).
+  const {
+    categoryTotals,
+    totalExpenses: totalExpensesAmount,
+    savingsRate,
+    mostExpensive: mostExpensiveCategory,
+  } = useMemo(
+    () =>
+      monthlyReportMetrics(transactions, new Date(), (incomeUser || 0) + (incomePartner || 0)),
+    [transactions, incomeUser, incomePartner],
+  );
 
   return (
     <DashboardLayout>
@@ -463,6 +434,7 @@ function RelatoriosPage() {
               <CardDescription>
                 Cálculo automático baseado nas despesas conjuntas do mês.
               </CardDescription>
+              <ProvisionalSettlementNote />
             </CardHeader>
             <CardContent className="-mt-4">
               <div className="apple-glass rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-8">
@@ -470,12 +442,10 @@ function RelatoriosPage() {
                   <div className="flex -space-x-4">
                     <Avatar className="w-16 h-16 border-4 border-white shadow-lg ring-1 ring-muted/20">
                       <AvatarImage
-                        src={
-                          profile?.avatar_url ||
-                          `https://api.dicebear.com/7.x/avataaars/svg?seed=${profile?.display_name || "user"}`
-                        }
+                        src={profile?.avatar_url || undefined}
+
                       />
-                      <AvatarFallback>{userName.substring(0, 2).toUpperCase()}</AvatarFallback>
+                      <AvatarFallback>{initialsOf(userName, "EU")}</AvatarFallback>
                     </Avatar>
                     <div
                       className={cn(
@@ -498,12 +468,10 @@ function RelatoriosPage() {
                     {partnerProfile ? (
                       <Avatar className="w-16 h-16 border-4 border-white shadow-lg ring-1 ring-muted/20">
                         <AvatarImage
-                          src={
-                            partnerProfile.avatar_url ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${partnerProfile.display_name || "partner"}`
-                          }
+                          src={partnerProfile.avatar_url || undefined}
+
                         />
-                        <AvatarFallback>{partnerName.substring(0, 2).toUpperCase()}</AvatarFallback>
+                        <AvatarFallback>{initialsOf(partnerName, "PA")}</AvatarFallback>
                       </Avatar>
                     ) : (
                       <div className="w-16 h-16 rounded-full border-4 border-dashed border-primary/40 bg-primary/5 flex items-center justify-center relative z-0">

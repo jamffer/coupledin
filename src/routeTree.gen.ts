@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartoesRouteImport } from './routes/cartoes'
+import { Route as CombinadoRouteImport } from './routes/combinado'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as InvestimentosRouteImport } from './routes/investimentos'
 import { Route as InviteRouteImport } from './routes/invite'
@@ -34,6 +35,11 @@ const AuthRoute = AuthRouteImport.update({
 const CartoesRoute = CartoesRouteImport.update({
   id: '/cartoes',
   path: '/cartoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CombinadoRoute = CombinadoRouteImport.update({
+  id: '/combinado',
+  path: '/combinado',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/cartoes': typeof CartoesRoute
+  '/combinado': typeof CombinadoRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/investimentos': typeof InvestimentosRoute
   '/invite': typeof InviteRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/cartoes': typeof CartoesRoute
+  '/combinado': typeof CombinadoRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/investimentos': typeof InvestimentosRoute
   '/invite': typeof InviteRoute
@@ -108,6 +116,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/cartoes': typeof CartoesRoute
+  '/combinado': typeof CombinadoRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/investimentos': typeof InvestimentosRoute
   '/invite': typeof InviteRoute
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cartoes'
+    | '/combinado'
     | '/configuracoes'
     | '/investimentos'
     | '/invite'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cartoes'
+    | '/combinado'
     | '/configuracoes'
     | '/investimentos'
     | '/invite'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cartoes'
+    | '/combinado'
     | '/configuracoes'
     | '/investimentos'
     | '/invite'
@@ -163,6 +175,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   CartoesRoute: typeof CartoesRoute
+  CombinadoRoute: typeof CombinadoRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   InvestimentosRoute: typeof InvestimentosRoute
   InviteRoute: typeof InviteRoute
@@ -194,6 +207,13 @@ declare module '@tanstack/react-router' {
       path: '/cartoes'
       fullPath: '/cartoes'
       preLoaderRoute: typeof CartoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/combinado': {
+      id: '/combinado'
+      path: '/combinado'
+      fullPath: '/combinado'
+      preLoaderRoute: typeof CombinadoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes': {
@@ -259,6 +279,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   CartoesRoute: CartoesRoute,
+  CombinadoRoute: CombinadoRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   InvestimentosRoute: InvestimentosRoute,
   InviteRoute: InviteRoute,

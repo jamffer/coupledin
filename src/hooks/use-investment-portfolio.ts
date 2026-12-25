@@ -1,34 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  fetchBrapiQuote,
-  fetchCryptoQuote,
-  fetchTreasuryQuote,
-  calculateFixedIncomeCurrentValue,
-} from "@/services/api/finance";
+import { fetchBrapiQuote, fetchCryptoQuote, fetchTreasuryQuote } from "@/services/api/finance";
 import { useProfile } from "./use-profile";
-import { Database } from "@/integrations/supabase/types";
-import {
-  getDefaultInvestmentBehaviorByAssetType,
-  InvestmentBehavior,
-} from "@/lib/investment-behavior";
+import { consolidateAsset, type ConsolidatedAsset, type InvestmentLot } from "@/lib/portfolio";
 
-type Investment = Database["public"]["Tables"]["investments"]["Row"];
+export type { ConsolidatedAsset } from "@/lib/portfolio";
 
-export type ConsolidatedAsset = {
-  id: string; // Used for react keys (e.g. ticker name)
-  ticker: string;
-  asset_type: "STOCK" | "FII" | "CRYPTO" | "FIXED_INCOME" | "OTHER";
-  investment_behavior: InvestmentBehavior;
-  total_quantity: number;
-  average_price: number;
-  total_invested: number;
-  current_price: number;
-  current_value: number;
-  profit_loss_value: number;
-  profit_loss_percentage: number;
-  history: Investment[];
-};
+type Investment = InvestmentLot;
+
+async function fetchMarketPrice(ticker: string, history: Investment[]): Promise<number | null> {
+  const assetType = history[0]?.asset_type;
+  try {
+    if (assetType === "STOCK" || assetType === "FII") return await fetchBrapiQuote(ticker);
+    if (assetType === "CRYPTO") return await fetchCryptoQuote(ticker);
+    if (assetType === "FIXED_INCOME") {
+      // Só busca o Tesouro se algum lote não tiver taxa própria.
+      const needsQuote = history.some((inv) => !(Number(inv.custom_rate || 0) > 0));
+      return needsQuote ? await fetchTreasuryQuote(ticker) : null;
+    }
+  } catch (err) {
+    console.error("Erro ao buscar cotação para", ticker, err);
+  }
+  return null;
+}
 
 export function useInvestmentPortfolio() {
   const { profile } = useProfile();
@@ -46,7 +40,7 @@ export function useInvestmentPortfolio() {
       if (error) throw error;
       if (!rawInvestments) return [];
 
-      // 1. Group by ticker
+      // 1. Agrupa por ticker
       const grouped = rawInvestments.reduce(
         (acc, inv) => {
           const key = inv.ticker || "UNKNOWN";
@@ -59,120 +53,13 @@ export function useInvestmentPortfolio() {
         {} as Record<string, Investment[]>,
       );
 
-      // 2. Map and fetch current prices uniquely
-      const consolidatedPromises = Object.entries(grouped).map(
-        async ([ticker, history]): Promise<ConsolidatedAsset> => {
-          const asset_type = history[0].asset_type as ConsolidatedAsset["asset_type"];
-          const investment_behavior =
-            history[0].investment_behavior || getDefaultInvestmentBehaviorByAssetType(asset_type);
-
-          let total_quantity = 0;
-          let total_invested = 0;
-          let fallback_price = 0;
-
-          // FIXED_INCOME generally doesn't group the same way if custom rates vary, but we'll group by ticker/name
-          history.forEach((inv) => {
-            const qty = Number(inv.quantity || 0);
-            const price = Number(inv.average_price || 0);
-            total_quantity += qty;
-            total_invested += qty * price;
-            fallback_price = price; // simplistic fallback
-          });
-
-          const average_price = total_quantity > 0 ? total_invested / total_quantity : 0;
-
-          let current_price = average_price;
-
-          try {
-            if (asset_type === "STOCK" || asset_type === "FII") {
-              const quote = await fetchBrapiQuote(ticker);
-              if (quote !== null) current_price = quote;
-            } else if (asset_type === "CRYPTO") {
-              const quote = await fetchCryptoQuote(ticker);
-              if (quote !== null) current_price = quote;
-            } else if (asset_type === "FIXED_INCOME") {
-              // Se houver histórico com taxa customizada, vamos simplificar avaliando o ativo mais recente
-              const latest = history[0];
-              const customRate = Number(latest.custom_rate || 0);
-              if (customRate > 0) {
-                const totalVal = calculateFixedIncomeCurrentValue(
-                  average_price,
-                  total_quantity,
-                  latest.purchase_date || new Date().toISOString(),
-                  customRate,
-                );
-                current_price = total_quantity > 0 ? totalVal / total_quantity : 0;
-              } else {
-                const quote = await fetchTreasuryQuote(ticker);
-                if (quote !== null) current_price = quote;
-              }
-            }
-          } catch (err) {
-            console.error("Erro ao buscar cotação para", ticker, err);
-            // Engole o erro graciosamente e mantem o preço médio como fallback
-          }
-
-          const current_value = total_quantity * current_price;
-          const profit_loss_value = current_value - total_invested;
-          const profit_loss_percentage =
-            total_invested > 0 ? (profit_loss_value / total_invested) * 100 : 0;
-
-          return {
-            id: ticker,
-            ticker,
-            asset_type,
-            investment_behavior,
-            total_quantity,
-            average_price,
-            total_invested,
-            current_price,
-            current_value,
-            profit_loss_value,
-            profit_loss_percentage,
-            history,
-          };
-        },
+      // 2. Busca a cotação de cada ticker e avalia lote por lote
+      const now = new Date();
+      const consolidated = await Promise.all(
+        Object.entries(grouped).map(async ([ticker, history]) =>
+          consolidateAsset(ticker, history, await fetchMarketPrice(ticker, history), now),
+        ),
       );
-
-      const results = await Promise.allSettled(consolidatedPromises);
-
-      const consolidated: ConsolidatedAsset[] = [];
-      results.forEach((res, index) => {
-        if (res.status === "fulfilled") {
-          consolidated.push(res.value);
-        } else {
-          // Em teoria o try/catch interno evita cair aqui, mas por segurança:
-          const ticker = Object.keys(grouped)[index];
-          const history = grouped[ticker];
-
-          let total_quantity = 0;
-          let total_invested = 0;
-          history.forEach((inv) => {
-            const qty = Number(inv.quantity || 0);
-            total_quantity += qty;
-            total_invested += qty * Number(inv.average_price || 0);
-          });
-
-          const average_price = total_quantity > 0 ? total_invested / total_quantity : 0;
-
-          consolidated.push({
-            id: ticker,
-            ticker,
-            asset_type: history[0].asset_type as ConsolidatedAsset["asset_type"],
-            investment_behavior:
-              history[0].investment_behavior ||
-              getDefaultInvestmentBehaviorByAssetType(history[0].asset_type),
-            total_quantity,
-            average_price,
-            total_invested,
-            current_price: average_price,
-            current_value: total_invested,
-            profit_loss_value: 0,
-            profit_loss_percentage: 0,
-            history,
-          });
-        }
-      });
 
       // Ordenar por valor atual (maior para menor)
       return consolidated.sort((a, b) => b.current_value - a.current_value);
