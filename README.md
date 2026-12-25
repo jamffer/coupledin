@@ -213,10 +213,10 @@ VITE_SUPABASE_PUBLISHABLE_KEY="sua-chave-publica"
 VITE_SUPABASE_URL="https://seu-projeto.supabase.co"
 
 GEMINI_API_KEY="sua-chave-do-gemini"
-VITE_BRAPI_TOKEN="seu-token-brapi"
+BRAPI_TOKEN="seu-token-brapi"
 ```
 
-`GEMINI_API_KEY` e usada somente no servidor pela funcao que interpreta lancamentos. Nao use o prefixo `VITE_` para essa chave, pois variaveis com esse prefixo podem ser enviadas ao navegador. Nunca publique `.env`, chaves privadas ou a chave `service_role` do Supabase.
+`GEMINI_API_KEY` e usada somente no servidor pela funcao que interpreta lancamentos, e `BRAPI_TOKEN` somente pelas funcoes de servidor que buscam cotacoes. Nao use o prefixo `VITE_` para essa chave, pois variaveis com esse prefixo podem ser enviadas ao navegador. Nunca publique `.env`, chaves privadas ou a chave `service_role` do Supabase.
 
 ### Banco de dados
 

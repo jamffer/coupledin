@@ -4,6 +4,8 @@
 // or a local static list (fixed income).
 // ─────────────────────────────────────────────────────────────
 
+import { getBrapiAvailable } from "@/lib/brapi.functions";
+
 export interface AssetSearchResult {
   /** Value stored in the form (ticker symbol or id) */
   value: string;
@@ -66,11 +68,8 @@ async function fetchBrapiList(): Promise<AssetSearchResult[]> {
 
   brapiFetchPromise = (async () => {
     try {
-      const res = await fetch("https://brapi.dev/api/available");
-      if (!res.ok) throw new Error(`Brapi ${res.status}`);
-      const json = await res.json();
-      // The API returns { stocks: ["PETR4", "VALE3", …] }
-      const tickers: string[] = json.stocks || [];
+      // A lista vem pelo servidor, que guarda o token da Brapi.
+      const tickers = await getBrapiAvailable();
       brapiCache = tickers.map((t) => ({
         value: t,
         label: t,

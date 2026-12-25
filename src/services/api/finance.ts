@@ -1,4 +1,5 @@
 import { fixedIncomeValue } from "@/lib/portfolio";
+import { getBrapiQuote, getTreasuryQuote } from "@/lib/brapi.functions";
 
 export interface CacheEntry {
   value: number;
@@ -28,7 +29,7 @@ function setCachedPrice(key: string, value: number) {
 }
 
 /**
- * Busca a cotação de uma Ação ou FII usando a Brapi
+ * Busca a cotação de uma Ação ou FII na Brapi (pelo servidor)
  */
 export async function fetchBrapiQuote(ticker: string): Promise<number | null> {
   const cleanTicker = ticker.toUpperCase().trim();
@@ -36,21 +37,11 @@ export async function fetchBrapiQuote(ticker: string): Promise<number | null> {
   const cached = getCachedPrice(cacheKey);
   if (cached !== null) return cached;
 
-  const token = import.meta.env.VITE_BRAPI_TOKEN;
-  const url = token 
-    ? `https://brapi.dev/api/quote/${cleanTicker}?token=${token}`
-    : `https://brapi.dev/api/quote/${cleanTicker}`;
-
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("Falha ao buscar cotação na Brapi");
-    const data = await res.json();
-    if (data.results && data.results[0] && data.results[0].regularMarketPrice) {
-      const price = data.results[0].regularMarketPrice;
-      setCachedPrice(cacheKey, price);
-      return price;
-    }
-    return null;
+    // A Brapi é chamada pelo servidor, que guarda o token (BRAPI_TOKEN).
+    const price = await getBrapiQuote({ data: { ticker: cleanTicker } });
+    if (price !== null) setCachedPrice(cacheKey, price);
+    return price;
   } catch (error) {
     console.error(`Erro ao buscar Brapi para ${cleanTicker}:`, error);
     return null;
@@ -96,7 +87,7 @@ export async function fetchCryptoQuote(tickerId: string): Promise<number | null>
 }
 
 /**
- * Busca a cotação de Tesouro Direto usando a Brapi
+ * Busca a cotação de Tesouro Direto na Brapi (pelo servidor)
  */
 export async function fetchTreasuryQuote(ticker: string): Promise<number | null> {
   const cleanTicker = ticker.trim();
@@ -104,25 +95,10 @@ export async function fetchTreasuryQuote(ticker: string): Promise<number | null>
   const cached = getCachedPrice(cacheKey);
   if (cached !== null) return cached;
 
-  const token = import.meta.env.VITE_BRAPI_TOKEN;
-  const url = token 
-    ? `https://brapi.dev/api/v2/treasury/indicators?symbols=${cleanTicker}&token=${token}`
-    : `https://brapi.dev/api/v2/treasury/indicators?symbols=${cleanTicker}`;
-
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("Falha ao buscar Tesouro na Brapi");
-    const data = await res.json();
-    if (data.error) throw new Error(data.message);
-    
-    // De acordo com o endpoint de treasury, a cotação (valor do título) costuma vir no array de results
-    // Ajustaremos para extrair o valor mais atual disponível no response
-    if (data.results && data.results[0] && data.results[0].value) {
-      const price = data.results[0].value;
-      setCachedPrice(cacheKey, price);
-      return price;
-    }
-    return null;
+    const price = await getTreasuryQuote({ data: { ticker: cleanTicker } });
+    if (price !== null) setCachedPrice(cacheKey, price);
+    return price;
   } catch (error) {
     console.error(`Erro ao buscar Tesouro Direto para ${cleanTicker}:`, error);
     return null;
