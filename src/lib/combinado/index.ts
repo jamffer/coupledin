@@ -23,3 +23,9 @@ export type {
   Transfer,
 } from "./month";
 export { closeMonth, computeFreeNow, settlementTransfers } from "./month";
+
+export type { SanitizedEntries } from "./sanitize";
+export { sanitizeEntries } from "./sanitize";
+export { monthInSaoPaulo } from "./clock";
+export type { CombinadoErrorCode } from "./errors";
+export { COMBINADO_ERROR_CODES, translateCombinadoError } from "./errors";
