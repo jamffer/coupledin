@@ -49,6 +49,7 @@ import { useCoupleSettings } from "@/hooks/use-couple-settings";
 import { downloadTransactionsCsv } from "@/lib/export-csv";
 import { useBudgets } from "@/hooks/use-budgets";
 import { useRecurringTransactions } from "@/hooks/use-recurring-transactions";
+import { CombinadoSettingsLink } from "@/components/combinado/combinado-settings-link";
 
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
@@ -296,6 +297,8 @@ function ConfiguracoesPage() {
         </motion.div>
           )}
         </AnimatePresence>
+
+        <CombinadoSettingsLink />
 
         {/* Section 2: Regras de Divisão */}
         <motion.div variants={itemVariants}>
