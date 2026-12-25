@@ -38,6 +38,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { calculateBillingMonth } from "@/lib/billing-engine";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
 import { parseLocalDate } from "@/lib/dates";
+import { translateCombinadoError } from "@/lib/combinado";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 
 
@@ -266,8 +267,9 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       queryClient.invalidateQueries({ queryKey: ["card-invoice"] });
       onClose();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Tente novamente em instantes.";
-      toast.error("Erro ao salvar transação", { description: message });
+      // Erros do banco chegam em inglês ("personal needs owner"...): a tela mostra em português.
+      console.error(error);
+      toast.error("Erro ao salvar transação", { description: translateCombinadoError(error) });
     } finally {
       setIsSubmitting(false);
     }
