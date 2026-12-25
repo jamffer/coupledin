@@ -89,19 +89,19 @@ Branch `claude/o-combinado`. O PR #6 levou para a `main` o trabalho até as Task
   Entradas; "Não é gasto" aparece como "Individual" nas telas antigas.
 
 ### Ordem das migrations para o banco real
-A `main` já tem até `20261227135000` (PR #9 integrado). As demais, nesta ordem, sem renumerar:
+A `main` (`7bf24ee`, PR #11 integrado) e o banco real já têm até `20261227136000` (o CEO informou que o
+SQL da 136000 foi aplicado no real em 25/12). As demais, nesta ordem, sem renumerar:
 
 | Ordem | Migration | PR |
 |---|---|---|
-| 1 | `20261227136000_import_fechamento_mes_curto` | #11 |
-| 2 | `20261227140000_transaction_owner_rules` | #10 |
-| 3 | `20261227150000_transaction_derive_part` | #10 |
-| 4 | `20261227200000_accept_plan_copia_settings` | #10 |
-| 5 | `20261227210000_derive_part_respeita_edicao` | #10 |
-| 6 | `20261228110000_pluggy_items` | #7 |
+| 1 | `20261227140000_transaction_owner_rules` | #10 |
+| 2 | `20261227150000_transaction_derive_part` | #10 |
+| 3 | `20261227200000_accept_plan_copia_settings` | #10 |
+| 4 | `20261227210000_derive_part_respeita_edicao` | #10 |
+| 5 | `20261228110000_pluggy_items` | #7 |
 
 Banco antes de ligar as chaves (`VITE_ENABLE_COMBINADO`, `VITE_ENABLE_OPEN_FINANCE`). Rodar
-`backfill_transaction_parts()` depois da 3.
+`backfill_transaction_parts()` depois da 2.
 - Risco: um plano aceito para o mês seguinte só chega a `couples.settings` quando alguém aceitar outro
   plano no mês dele; até lá o acerto antigo usa os valores anteriores.
 - **Banco real:** as migrações `20261227140000`, `20261227150000`, `20261227200000` e
@@ -109,3 +109,47 @@ Banco antes de ligar as chaves (`VITE_ENABLE_COMBINADO`, `VITE_ENABLE_OPEN_FINAN
   ao entrar na `main`.
 - PR #10 aberto, sem merge. Próximo: ajustes do Designer, terminar a Task 5 (lista acima),
   Task 1b (cores), teste pela tela com duas contas de teste e Task 6 (publicação, com o fundador).
+
+## Correções da varredura de bugs da `main` (integradas pelos PRs #9 e #11)
+Relatório: `C:\Users\Jorge\OpenBot\Shared\coupledin\varredura-bugs-main.md`. A `main` foi juntada no
+`claude/o-combinado` em 25/12 (merge de `7bf24ee`). O texto abaixo é o histórico dessa entrega.
+- [x] Editar cartão não divide mais o limite por 100 (commit isolado `918d909`, pode ser publicado sozinho).
+- [x] Fotos de metas (`goal_covers`): só o próprio casal grava, troca ou apaga na sua pasta; o bucket
+  aceita só JPG, PNG e WebP até 5 MB. Migração `20261227131000`.
+- [x] `cards`: saíram as policies antigas que aceitavam `couple_id` de outro casal. Antes disso, cada
+  cartão antigo sem `couple_id` é ligado ao casal do dono. Migração `20261227132000`.
+- [x] Convite: `join_couple_with_invite` trava o casal durante a entrada, recusa quem já tem espaço e
+  explica o erro em português. Migração `20261227133000`.
+- [x] Excluir e salvar só confirmam quando o banco mudou algo (cartão, lançamento, meta, investimento,
+  orçamento, acerto, importação, nome e foto do perfil).
+- [x] Contas fixas do mês gravam em nome de quem abre o app e avisam quando falham. O índice único
+  parcial fazia o Postgres recusar o `upsert` (erro 42P10): na `main`, nenhuma conta fixa é gerada
+  automaticamente. Virou índice único comum. Migração `20261227135000`.
+- [x] Acertos (`settlements`) e pagamentos de fatura (`card_payments`) só aceitam pessoas e cartões do
+  próprio casal (item 12). Migração `20261227134000`.
+- Testes: 345 do app e 11 roteiros de permissão do banco, todos passando no Postgres local.
+  `npx tsc --noEmit` continua com os 41 erros antigos.
+- **Banco real:** as migrações `20261227131000` a `20261227135000` **não** foram aplicadas. Precisam da
+  aprovação do fundador. Foram renumeradas para ficar antes das do PR #10 (`20261227140000`): ordem de
+  merge e de aplicação proposta PR #9, depois PR #10, depois PR #7 (`20261228110000`, sempre por último).
+- Riscos: cartões antigos de quem não tem casal continuam sem aparecer; contas fixas geradas passam a ter
+  como autor quem abriu o app (quem paga não muda).
+- Continuação no branch `claude/correcoes-main-2` (sai do `claude/correcoes-main` e traz os commits dele):
+  - [x] Item 6: quem pagou aparece certo (`src/lib/payer.ts`).
+  - [x] Item 7: Lançamentos, Relatórios e Configurações leem os lançamentos do casal pelo mesmo hook.
+  - [x] Item 8: tela Cartões soma pelo mês da fatura, com limite usado e parcelas (`src/lib/card-bills.ts`).
+  - [x] Item 9: saldo da meta soma o valor manual e os investimentos ligados; a foto aparece no card.
+  - [x] Item 10: carteira avalia cada lote (renda fixa pela taxa de cada compra) e guarda a cotação.
+  - [x] Item 11: Relatórios do mês com cálculo em centavos (`src/lib/report-metrics.ts`).
+  - [x] Item 13: datas no fuso de São Paulo e no formato brasileiro (`src/lib/dates.ts`).
+  - [x] Item 14: cartão que fecha dia 29, 30 ou 31 usa o último dia em meses curtos, no app e na
+    importação (migração `20261227136000`, renumerada para ficar antes das do PR #10).
+  - [x] Item 15: erros mostrados em português (`src/lib/error-messages.ts`) e página de erro traduzida.
+  - [x] Item 16: token da Brapi só no servidor (`BRAPI_TOKEN`, sem `VITE_`); avatar sem foto usa
+    iniciais locais, sem DiceBear; `vercel*logs*.txt` no `.gitignore`.
+  - [x] Foto da meta: só JPG, PNG ou WebP até 5 MB, também na tela (antes só o bucket recusava).
+  - [x] D2 da auditoria financeira: editar uma parcela não a leva mais para o mês da 1ª parcela; a
+    edição não zera a recorrência e não diz "salvo" quando o banco não mudou nada.
+  - **Vercel:** criar `BRAPI_TOKEN` (só servidor) com o mesmo valor e apagar `VITE_BRAPI_TOKEN`. O token
+    antigo ficou público no navegador: o ideal é gerar um novo na Brapi.
+- Faltou: 8.4 e 10.4 do relatório, `cards.couple_id` obrigatório e a saída de um espaço criado por engano.

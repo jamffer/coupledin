@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { useSpaceOnboardingStore, OnboardingStep } from "@/store/useSpaceOnboardingStore";
 import { Progress } from "@/components/ui/progress";
+import { inviteErrorMessage } from "@/lib/invite-errors";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -135,7 +137,7 @@ function AuthPage() {
         }
       }
     } catch (error: any) {
-      toast.error("Erro ao entrar", { description: error.message });
+      toast.error("Erro ao entrar", { description: toPtBrErrorMessage(error, "Tente de novo em instantes.") });
     } finally {
       setLoading(false);
     }
@@ -150,7 +152,7 @@ function AuthPage() {
       redirectTo: `${window.location.origin}/auth`,
     });
     if (error) {
-      toast.error("Não foi possível enviar o e-mail.", { description: error.message });
+      toast.error("Não foi possível enviar o e-mail.", { description: toPtBrErrorMessage(error, "Tente de novo em instantes.") });
       return;
     }
     toast.success("E-mail de recuperação enviado!");
@@ -177,7 +179,7 @@ function AuthPage() {
       setStep(OnboardingStep.IDLE);
       setAuthStep("onboarding");
     } catch (error: any) {
-      toast.error("Erro ao criar conta", { description: error.message });
+      toast.error("Erro ao criar conta", { description: toPtBrErrorMessage(error, "Tente de novo em instantes.") });
     } finally {
       setLoading(false);
     }
@@ -221,7 +223,7 @@ function AuthPage() {
         : "Não conseguimos criar seu espaço. Verifique sua conexão e tente novamente.";
       
       setOnboardingError(errorMessage);
-      toast.error("Erro ao criar espaço", { id: toastId, description: error.message });
+      toast.error("Erro ao criar espaço", { id: toastId, description: errorMessage });
     } finally {
       clearTimeout(timeoutId);
     }
@@ -250,14 +252,7 @@ function AuthPage() {
       const { data: coupleId, error: joinError } = await joinPromise;
 
       if (joinError) {
-        // Map backend errors to friendly messages
-        let friendlyMessage = "Ocorreu um erro ao entrar no espaço.";
-        if (joinError.message.includes('INVITE_CODE_NOT_FOUND')) {
-          friendlyMessage = "Código de convite não encontrado ou já utilizado.";
-        } else if (joinError.message.includes('COUPLE_SPACE_FULL')) {
-          friendlyMessage = "Este espaço já está completo (limite de 2 pessoas).";
-        }
-        throw new Error(friendlyMessage);
+        throw new Error(inviteErrorMessage(joinError));
       }
 
       setStep(OnboardingStep.CONNECTING_REALTIME);
@@ -274,10 +269,10 @@ function AuthPage() {
       const isTimeout = error.name === 'AbortError';
       const errorMessage = isTimeout 
         ? "A conexão expirou (timeout de 10s). Verifique sua internet."
-        : (error.message || "Não conseguimos conectar a este espaço. Verifique o código e tente novamente.");
+        : toPtBrErrorMessage(error, "Não conseguimos conectar a este espaço. Verifique o código e tente novamente.");
       
       setOnboardingError(errorMessage);
-      toast.error("Erro ao entrar", { id: toastId, description: error.message });
+      toast.error("Erro ao entrar", { id: toastId, description: errorMessage });
     } finally {
       clearTimeout(timeoutId);
     }
@@ -304,7 +299,7 @@ function AuthPage() {
       });
       if (result.error) throw result.error;
     } catch (error: any) {
-      toast.error("Erro ao entrar com Google", { description: error.message });
+      toast.error("Erro ao entrar com Google", { description: toPtBrErrorMessage(error, "Tente de novo em instantes.") });
     }
   };
 

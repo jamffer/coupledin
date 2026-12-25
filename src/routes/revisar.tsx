@@ -23,6 +23,7 @@ import { DIVISIONS, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categori
 import { cn, formatCurrency } from "@/lib/utils";
 import { COMBINADO_ENABLED } from "@/lib/features";
 import { UnclassifiedList } from "@/components/combinado/unclassified-list";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 
 export const Route = createFileRoute("/revisar")({
   head: () => ({
@@ -98,7 +99,7 @@ function RevisarPage() {
       toast.success(`${count} lançamento(s) confirmados.`);
       setSelected(new Set());
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível confirmar.");
+      toast.error(toPtBrErrorMessage(err, "Não foi possível confirmar."));
     }
   };
 

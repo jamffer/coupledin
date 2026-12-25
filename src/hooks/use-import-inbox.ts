@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
+import { requireRows } from "@/lib/db-result";
 import { type ImportTarget, type ParsedRow } from "@/lib/import";
 
 export type ImportItem = {
@@ -126,12 +127,14 @@ export function useImportInbox() {
 
   const ignore = useMutation({
     mutationFn: async (ids: string[]) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("import_items")
         .update({ status: "ignored", reviewed_by: profile?.id ?? null, reviewed_at: new Date().toISOString() })
         .in("id", ids)
-        .eq("status", "pending");
+        .eq("status", "pending")
+        .select("id");
       if (error) throw error;
+      requireRows(data);
     },
     onSuccess: refresh,
   });

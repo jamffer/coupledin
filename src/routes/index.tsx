@@ -58,6 +58,7 @@ import {
 } from "recharts";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFinanceStore, CATEGORY_ICONS, type Transaction } from "@/hooks/use-finance-store";
+import { payerOf } from "@/lib/payer";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
@@ -434,9 +435,7 @@ function Dashboard() {
 
   const renderTransactionItem = (tx: Transaction) => {
     const Icon = CATEGORY_ICONS[tx.category] || HelpCircle;
-    const avatar =
-      tx.profiles?.avatar_url;
-    const responsibleName = tx.profiles?.display_name || tx.responsible;
+    const { name: responsibleName, avatarUrl: avatar } = payerOf(tx, [profile, partnerProfile]);
 
     return (
       <div
@@ -737,14 +736,12 @@ function Dashboard() {
                               </span>
                               <div className="flex items-center gap-1 bg-muted/50 px-2 py-0.5 rounded-full">
                                 <img
-                                  src={
-                                  tx.profiles?.avatar_url
-                                  }
-                                  alt={tx.profiles?.display_name || tx.responsible}
+                                  src={payerOf(tx, [profile, partnerProfile]).avatarUrl}
+                                  alt={payerOf(tx, [profile, partnerProfile]).name}
                                   className="w-3 h-3 rounded-full"
                                 />
                                 <span className="text-[10px] font-semibold text-muted-foreground">
-                                  {tx.profiles?.display_name || tx.responsible}
+                                  {payerOf(tx, [profile, partnerProfile]).name}
                                 </span>
                               </div>
                             </div>
@@ -954,14 +951,12 @@ function Dashboard() {
                   </p>
                   <div className="flex items-center gap-2">
                     <img
-                      src={
-                      selectedTx.profiles?.avatar_url
-                      }
-                      alt={selectedTx.profiles?.display_name || selectedTx.responsible}
+                      src={payerOf(selectedTx, [profile, partnerProfile]).avatarUrl}
+                      alt={payerOf(selectedTx, [profile, partnerProfile]).name}
                       className="w-6 h-6 rounded-full"
                     />
                     <p className="font-bold">
-                      {selectedTx.profiles?.display_name || selectedTx.responsible}
+                      {payerOf(selectedTx, [profile, partnerProfile]).name}
                     </p>
                   </div>
                 </div>

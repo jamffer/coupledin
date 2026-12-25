@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "@/hooks/use-profile";
+import { requireRows } from "@/lib/db-result";
 
 export function useSettlements() {
   const { profile } = useProfile();
@@ -43,8 +44,9 @@ export function useSettlements() {
 
   const deleteSettlement = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("settlements").delete().eq("id", id);
+      const { data, error } = await supabase.from("settlements").delete().eq("id", id).select("id");
       if (error) throw error;
+      requireRows(data);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey }),
   });

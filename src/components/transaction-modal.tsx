@@ -36,11 +36,13 @@ import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { baseBillingDate, billingDateForEdit } from "@/lib/edit-billing";
-import { requireRows } from "@/lib/db-result";
+import { NOTHING_CHANGED, requireRows } from "@/lib/db-result";
 import { installmentAmounts } from "@/lib/installments";
 import { CATEGORY_ICONS, DIVISION_ICONS, type Transaction } from "@/hooks/use-finance-store";
-import { parseLocalDate } from "@/lib/dates";
+import { parseLocalDate, todayISO } from "@/lib/dates";
+import { toPtBrErrorMessage } from "@/lib/error-messages";
 import {
+  COMBINADO_ERROR_CODES,
   choiceFromRow,
   choiceToColumns,
   defaultCouplePart,
@@ -125,7 +127,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       description: "",
       notes: "",
       amount: 0,
-      date: new Date().toISOString().split("T")[0],
+      date: todayISO(),
       category: "Outros",
       responsible: profile?.id || "",
       division: "Conjunta 50/50",
@@ -165,7 +167,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
           description: "",
           notes: "",
           amount: 0,
-          date: new Date().toISOString().split("T")[0],
+          date: todayISO(),
           category: "Outros",
           responsible: profile?.id || "",
           division: "Conjunta 50/50",
@@ -335,9 +337,16 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       queryClient.invalidateQueries({ queryKey: ["combinado"] });
       onClose();
     } catch (error: unknown) {
-      // Erros do banco chegam em inglês ("personal needs owner"...): a tela mostra em português.
-      console.error(error);
-      toast.error("Erro ao salvar transação", { description: translateCombinadoError(error) });
+      // Erros do Combinado ("personal needs owner"...) e "nada mudou" têm texto próprio;
+      // o resto passa pelo tradutor geral da main.
+      const raw = (error as { message?: unknown } | null)?.message;
+      const text = typeof raw === "string" ? raw.trim() : "";
+      const isCombinado =
+        text === NOTHING_CHANGED || (COMBINADO_ERROR_CODES as readonly string[]).includes(text);
+      const message = isCombinado
+        ? translateCombinadoError(error)
+        : toPtBrErrorMessage(error, "Tente novamente em instantes.");
+      toast.error("Erro ao salvar transação", { description: message });
     } finally {
       setIsSubmitting(false);
     }
