@@ -37,6 +37,16 @@ describe("choiceToColumns", () => {
   });
 });
 
+describe("choiceToColumns: não é gasto (D1)", () => {
+  it("fatura, Pix para o par ou investimento: neutro, fora do livre e do acerto antigo", () => {
+    expect(choiceToColumns({ scope: "neutral" }, "proportional")).toEqual({
+      part: "neutral",
+      owner_id: null,
+      division: "Individual",
+    });
+  });
+});
+
 describe("choiceFromRow", () => {
   it("lê a parte gravada", () => {
     expect(choiceFromRow({ part: "fixed", owner_id: null })).toEqual({ scope: "couple", part: "fixed" });
@@ -46,10 +56,13 @@ describe("choiceFromRow", () => {
     });
   });
 
-  it("sem parte, pessoal sem dono, meta ou neutro: a tela pergunta de novo", () => {
+  it("meta e não é gasto continuam como estão na edição (D6)", () => {
+    expect(choiceFromRow({ part: "goal", owner_id: null })).toEqual({ scope: "goal" });
+    expect(choiceFromRow({ part: "neutral", owner_id: null })).toEqual({ scope: "neutral" });
+  });
+
+  it("sem parte ou pessoal sem dono: a tela pergunta de novo", () => {
     expect(choiceFromRow({ part: null, owner_id: null })).toBeNull();
     expect(choiceFromRow({ part: "personal", owner_id: null })).toBeNull();
-    expect(choiceFromRow({ part: "goal", owner_id: null })).toBeNull();
-    expect(choiceFromRow({ part: "neutral", owner_id: null })).toBeNull();
   });
 });

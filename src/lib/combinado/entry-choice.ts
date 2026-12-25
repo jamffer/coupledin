@@ -3,7 +3,13 @@
 import type { DivisionModel } from "./types";
 
 export type CouplePart = "fixed" | "daily";
-export type EntryChoice = { scope: "couple"; part: CouplePart } | { scope: "personal"; owner: string };
+/** Escolha que a tela grava. `neutral` = não é gasto (D1): fatura, Pix para o par, investimento. */
+export type EntryChoice =
+  | { scope: "couple"; part: CouplePart }
+  | { scope: "personal"; owner: string }
+  | { scope: "neutral" };
+/** Escolha já gravada. `goal` vem do aporte em meta e a tela só mantém (D6). */
+export type SavedChoice = EntryChoice | { scope: "goal" };
 
 /** R7: conta fixa se recorrente ou parcelado; senão Dia a dia. */
 export function defaultCouplePart(input: { isRecurring: boolean; isInstallment: boolean }): CouplePart {
@@ -18,9 +24,13 @@ export function defaultCouplePart(input: { isRecurring: boolean; isInstallment: 
 export function choiceToColumns(
   choice: EntryChoice,
   planModel: DivisionModel | null | undefined,
-): { part: "fixed" | "daily" | "personal"; owner_id: string | null; division: string } {
+): { part: "fixed" | "daily" | "personal" | "neutral"; owner_id: string | null; division: string } {
   if (choice.scope === "personal") {
     return { part: "personal", owner_id: choice.owner, division: "Individual" };
+  }
+  if (choice.scope === "neutral") {
+    // "Individual": nas telas antigas não vira dívida entre os dois.
+    return { part: "neutral", owner_id: null, division: "Individual" };
   }
   return {
     part: choice.part,
@@ -30,8 +40,10 @@ export function choiceToColumns(
 }
 
 /** Escolha já gravada; nula quando a tela precisa perguntar de novo. */
-export function choiceFromRow(row: { part: string | null; owner_id: string | null }): EntryChoice | null {
+export function choiceFromRow(row: { part: string | null; owner_id: string | null }): SavedChoice | null {
   if (row.part === "fixed" || row.part === "daily") return { scope: "couple", part: row.part };
   if (row.part === "personal" && row.owner_id) return { scope: "personal", owner: row.owner_id };
+  if (row.part === "neutral") return { scope: "neutral" };
+  if (row.part === "goal") return { scope: "goal" };
   return null;
 }

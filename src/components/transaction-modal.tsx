@@ -46,6 +46,7 @@ import {
   defaultCouplePart,
   translateCombinadoError,
   type CouplePart,
+  type SavedChoice,
 } from "@/lib/combinado";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 import { COMBINADO_ENABLED } from "@/lib/features";
@@ -103,7 +104,8 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
   const queryClient = useQueryClient();
   const { plan } = useCouplePlan();
   // "Do casal ou seu?" (O Combinado). Fica fora do zod: só existe com a chave ligada.
-  const [scope, setScope] = useState<"couple" | "personal">("couple");
+  // null = item para revisar: a pessoa escolhe antes de salvar (D6). "goal" só aparece na edição.
+  const [scope, setScope] = useState<SavedChoice["scope"] | null>("couple");
   const [couplePart, setCouplePart] = useState<CouplePart | null>(null); // null = padrão R7
   const [owner, setOwner] = useState<string>("");
 
@@ -141,7 +143,7 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
       const saved = editingTx
         ? choiceFromRow({ part: editingTx.part ?? null, owner_id: editingTx.owner_id ?? null })
         : null;
-      setScope(saved?.scope ?? "couple");
+      setScope(editingTx ? saved?.scope ?? null : "couple");
       setCouplePart(saved?.scope === "couple" ? saved.part : null);
       setOwner(saved?.scope === "personal" ? saved.owner : profile?.id || "");
       if (editingTx) {
@@ -184,7 +186,9 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
     couplePart ??
     defaultCouplePart({
       isRecurring: !!form.watch("isRecurring"),
-      isInstallment: !!form.watch("isInstallment") && (form.watch("installmentsCount") ?? 1) > 1,
+      isInstallment:
+        (!!form.watch("isInstallment") && (form.watch("installmentsCount") ?? 1) > 1) ||
+        (editingTx?.installment_count ?? 0) > 1,
     });
   const categoryOptions = watchType === "Entrada" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
@@ -197,6 +201,12 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
 
   async function onSubmit(values: TransactionFormValues) {
     if (!user || !profile?.couple_id) return;
+    if (askScope && scope === null) {
+      toast.error("Escolha onde esse lançamento entra", {
+        description: "Do casal, de um de vocês ou não é gasto.",
+      });
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -225,16 +235,19 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
         (values.responsible === profile.id ? "Você" : "Parceiro(a)");
 
       // Com O Combinado ligado, a escolha "Do casal ou seu?" define part, owner_id e division.
-      // Entrada não manda nada: o banco deriva part = income.
-      const combinadoCols =
-        COMBINADO_ENABLED && values.type !== "Entrada"
-          ? choiceToColumns(
+      // Entrada não manda nada: o banco deriva part = income. Aporte em meta não muda (D6).
+      const combinadoCols = !(COMBINADO_ENABLED && values.type !== "Entrada")
+        ? null
+        : scope === "goal"
+          ? {}
+          : choiceToColumns(
               scope === "personal"
                 ? { scope: "personal", owner: owner || profile.id }
-                : { scope: "couple", part: effectivePart },
+                : scope === "neutral"
+                  ? { scope: "neutral" }
+                  : { scope: "couple", part: effectivePart },
               plan?.model,
-            )
-          : null;
+            );
       const divisionCols = combinadoCols ?? { division: values.division };
 
       if (
@@ -684,8 +697,27 @@ export function TransactionModal({ isOpen, onClose, editingTx }: TransactionModa
                     />
                     Seu ou do par
                   </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="combinado-scope"
+                      checked={scope === "neutral"}
+                      onChange={() => setScope("neutral")}
+                    />
+                    Não é gasto
+                  </label>
                 </div>
-                {scope === "couple" ? (
+                {scope === null ? (
+                  <p className="text-sm text-muted-foreground">Escolha uma opção para salvar.</p>
+                ) : scope === "goal" ? (
+                  <p className="text-sm text-muted-foreground">
+                    Aporte em meta: continua guardado na meta.
+                  </p>
+                ) : scope === "neutral" ? (
+                  <p className="text-sm text-muted-foreground">
+                    Pagamento de fatura, Pix para o par ou investimento: não entra no livre nem no acerto.
+                  </p>
+                ) : scope === "couple" ? (
                   <div className="flex gap-4 text-sm">
                     <label className="flex items-center gap-2">
                       <input

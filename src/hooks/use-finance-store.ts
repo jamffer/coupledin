@@ -38,6 +38,8 @@ export type Transaction = {
   /** O Combinado: "fixed" | "daily" | "personal" | "goal" | "neutral" (null = revisar). */
   part?: string | null;
   owner_id?: string | null;
+  /** Parcela "i/n": preenchida pelo banco a partir da descrição. */
+  installment_count?: number | null;
   profiles?: {
     display_name: string;
     avatar_url: string;
