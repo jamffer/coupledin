@@ -60,6 +60,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { supabase } from "@/integrations/supabase/client";
+import { NOTHING_CHANGED, requireRows } from "@/lib/db-result";
 import { usePendingImports } from "@/hooks/use-import-inbox";
 
 const menuItems = [
@@ -170,20 +171,24 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
     setIsSaving(true);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
-        .update({ 
+        .update({
           display_name: tempName.trim()
         })
-        .eq("id", user?.id as string);
+        .eq("id", user?.id as string)
+        .select("id");
 
       if (error) throw error;
+      requireRows(data);
 
       await queryClient.invalidateQueries({ queryKey: ["profile", user?.id] });
       toast.success("Perfil atualizado com sucesso!");
       setIsProfileOpen(false);
     } catch (error: any) {
-      toast.error("Erro ao atualizar perfil: " + error.message);
+      toast.error("Não foi possível atualizar o perfil.", {
+        description: error?.message === NOTHING_CHANGED ? NOTHING_CHANGED : "Tente de novo em instantes.",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -218,18 +223,22 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
     setIsSaving(true);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .update({ display_name: tempName.trim() })
-        .eq("id", user?.id as string);
+        .eq("id", user?.id as string)
+        .select("id");
 
       if (error) throw error;
+      requireRows(data);
 
       await queryClient.invalidateQueries({ queryKey: ["profile", user?.id] });
       setIsNameModalOpen(false);
       toast.success("Nome salvo com sucesso!");
     } catch (error: any) {
-      toast.error("Erro ao salvar nome: " + error.message);
+      toast.error("Não foi possível salvar o nome.", {
+        description: error?.message === NOTHING_CHANGED ? NOTHING_CHANGED : "Tente de novo em instantes.",
+      });
     } finally {
       setIsSaving(false);
     }

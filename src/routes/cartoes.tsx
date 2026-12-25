@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DashboardLayout } from "@/components/layout-dashboard";
+import { NOTHING_CHANGED } from "@/lib/db-result";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -278,9 +279,11 @@ function CartoesPage() {
 
   const handleDeleteCard = async () => {
     if (!cardToDelete) return;
-    const { error } = await supabase.from("cards").delete().eq("id", cardToDelete.id);
-    if (error) {
-      toast.error("Não foi possível excluir o cartão.", { description: error.message });
+    const { data, error } = await supabase.from("cards").delete().eq("id", cardToDelete.id).select("id");
+    if (error || !data?.length) {
+      toast.error("Não foi possível excluir o cartão.", {
+        description: error ? "Tente de novo em instantes." : NOTHING_CHANGED,
+      });
       return;
     }
     if (selectedCardId === cardToDelete.id) setSelectedCardId(null);

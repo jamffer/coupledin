@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useProfile } from "./use-profile";
+import { requireRows } from "@/lib/db-result";
 import { toast } from "sonner";
 import { z } from "zod";
 import { format } from "date-fns";
@@ -329,13 +330,15 @@ export function useDeleteGoal() {
     mutationFn: async (id: string) => {
       if (!profile?.couple_id) throw new Error("Couple ID não encontrado");
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("goals")
         .delete()
         .eq("id", id)
-        .eq("couple_id", profile.couple_id);
+        .eq("couple_id", profile.couple_id)
+        .select("id");
 
       if (error) throw error;
+      requireRows(data);
       return id;
     },
     onMutate: async (deletedId) => {

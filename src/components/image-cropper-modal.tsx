@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { getCroppedImg } from "@/lib/crop-image";
 import { supabase } from "@/integrations/supabase/client";
+import { requireRows } from "@/lib/db-result";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -82,12 +83,14 @@ export function ImageCropperModal({
       // Estratégia de Cache Busting (crucial para o React atualizar a tag img)
       const bustedUrl = `${publicUrl}?t=${new Date().getTime()}`;
 
-      const { error: updateError } = await supabase
+      const { data: updatedRows, error: updateError } = await supabase
         .from("profiles")
         .update({ avatar_url: bustedUrl })
-        .eq("id", userId);
+        .eq("id", userId)
+        .select("id");
 
       if (updateError) throw updateError;
+      requireRows(updatedRows);
 
       // Single Source of Truth: Invalidate queries to sync throughout the app
       await queryClient.invalidateQueries({ queryKey: ["profile", userId] });

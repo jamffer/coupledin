@@ -31,6 +31,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatCurrency, parseCurrencyInput } from "@/lib/utils";
+import { NOTHING_CHANGED, requireRows } from "@/lib/db-result";
 
 const editCardSchema = z.object({
   name: z.string().min(2, "O nome deve ter pelo menos 2 caracteres"),
@@ -86,7 +87,7 @@ export function EditCardModal({ card, open, onOpenChange }: EditCardModalProps) 
     try {
       const numericLimit = parseCurrencyInput(values.totalLimit);
       
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("cards")
         .update({
           name: values.name,
@@ -96,16 +97,22 @@ export function EditCardModal({ card, open, onOpenChange }: EditCardModalProps) 
           last_four: values.lastDigits || null,
           color: values.color,
         })
-        .eq("id", card.id);
+        .eq("id", card.id)
+        .select("id");
 
       if (error) throw error;
+      requireRows(data);
 
       toast.success("Cartão atualizado com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["cards"] });
       onOpenChange(false);
     } catch (error: any) {
       console.error("Error updating card:", error);
-      toast.error("Falha ao salvar o cartão. Verifique sua conexão e tente novamente.");
+      toast.error(
+        error?.message === NOTHING_CHANGED
+          ? NOTHING_CHANGED
+          : "Falha ao salvar o cartão. Verifique sua conexão e tente novamente.",
+      );
     } finally {
       setIsUpdating(false);
     }
