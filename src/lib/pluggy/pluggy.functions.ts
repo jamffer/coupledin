@@ -2,21 +2,18 @@
  * Funções de servidor do Open Finance, chamadas pela tela.
  * O TanStack Start as envia por POST e o middleware exige a sessão do Supabase:
  * o usuário é sempre o da sessão (context.userId), nunca um valor vindo do navegador.
+ *
+ * Em falha, o log da Vercel recebe "[pluggy] falha ao conectar: etapa=... motivo=..."
+ * (sem segredos nem dados pessoais) e a tela recebe a causa em português.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-import { createConnectTokenForUser, PluggyError, registerItemForUser } from "./connect.server";
+import { createConnectTokenForUser, registerItemForUser } from "./connect.server";
 import { pluggyDeps } from "./deps.server";
-
-function friendly(error: unknown): never {
-  if (error instanceof PluggyError) throw new Error(error.message);
-  // Erros do banco ou inesperados: mensagem genérica, sem detalhes internos.
-  console.error("[pluggy] falha inesperada", error instanceof Error ? error.name : typeof error);
-  throw new Error("Não foi possível concluir a conexão agora. Tente de novo em instantes.");
-}
+import { toClientError } from "./errors";
 
 export const createPluggyConnectToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -24,7 +21,7 @@ export const createPluggyConnectToken = createServerFn({ method: "POST" })
     try {
       return await createConnectTokenForUser(context.userId, pluggyDeps());
     } catch (error) {
-      friendly(error);
+      throw toClientError(error);
     }
   });
 
@@ -37,6 +34,6 @@ export const registerPluggyItem = createServerFn({ method: "POST" })
     try {
       return await registerItemForUser(context.userId, data.itemId, pluggyDeps());
     } catch (error) {
-      friendly(error);
+      throw toClientError(error);
     }
   });

@@ -1,6 +1,7 @@
 /**
  * Mensagens de erro da integração Pluggy, prontas para a tela.
  * Ficam fora de connect.server.ts para a tela saber quais pode mostrar (não são segredo).
+ * Dizem a causa em termos gerais; no máximo o NOME de uma variável, nunca valores.
  */
 export type PluggyErrorCode =
   | "disabled"
@@ -8,15 +9,29 @@ export type PluggyErrorCode =
   | "no_couple"
   | "not_owner"
   | "invalid_item"
-  | "upstream";
+  | "upstream"
+  | "pluggy_auth"
+  | "db_url_missing"
+  | "db_key_missing"
+  | "db_key_invalid"
+  | "db_error"
+  | "unexpected";
 
 export const PLUGGY_MESSAGES: Record<PluggyErrorCode, string> = {
   disabled: "Open Finance ainda não está disponível.",
-  not_configured: "Open Finance não está configurado no servidor.",
+  not_configured:
+    "Open Finance não está configurado no servidor (PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET).",
   no_couple: "Crie ou entre no espaço do casal antes de conectar um banco.",
   not_owner: "Esta conexão não pertence a você.",
   invalid_item: "Conexão inválida.",
   upstream: "Não foi possível falar com a Pluggy agora. Tente de novo em instantes.",
+  pluggy_auth:
+    "A Pluggy recusou as credenciais do servidor (PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET).",
+  db_url_missing: "O servidor está sem o endereço do banco (SUPABASE_URL).",
+  db_key_missing: "O servidor está sem a chave do banco (SUPABASE_SERVICE_ROLE_KEY).",
+  db_key_invalid: "A chave do banco no servidor é inválida (SUPABASE_SERVICE_ROLE_KEY).",
+  db_error: "O banco recusou a operação no servidor. Tente de novo em instantes.",
+  unexpected: "Não foi possível concluir a conexão agora. Tente de novo em instantes.",
 };
 
 const KNOWN = new Set<string>(Object.values(PLUGGY_MESSAGES));

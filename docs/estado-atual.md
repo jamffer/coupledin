@@ -177,7 +177,11 @@ Detalhes, variáveis e passos para ligar: `docs/open-finance-pluggy.md`.
   webhook `https://coupledin.site/api/pluggy/webhook` no painel da Pluggy.
 - Atenção: o `AGENTS.md` e o roadmap dizem "Pluggy só depois do teste com 10 a 15 casais". O código
   fica pronto e desligado; ligar em produção continua sendo decisão do fundador.
-- Widget minúsculo no celular (branch `claude/pluggy-widget-mobile`, sem merge): o `Card` usa
+- 25/12/2026: em produção, "Conectar banco" falhou com mensagem genérica. Branch
+  `claude/pluggy-erro-diagnostico`: o log passa a dizer etapa e motivo (`[pluggy] falha ao conectar: ...`)
+  e a tela mostra a causa em português. Suspeita (não confirmada): `SUPABASE_SERVICE_ROLE_KEY` ausente ou
+  inválida na Vercel; o Open Finance é o primeiro uso dessa chave. Guia: `docs/open-finance-pluggy.md`.
+- Widget minúsculo no celular (PR #15, integrado na `main`): o `Card` usa
   `backdrop-filter`, que prendia o modal `position: fixed` da Pluggy ao tamanho do card. O widget agora
   abre num portal direto no `<body>` (`src/components/pluggy-portal.tsx`): tela cheia até 500px, janela
   320×568 no desktop. Falta conferir num celular real.

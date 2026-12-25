@@ -5,8 +5,11 @@
  * - O usuário vem sempre da sessão do Supabase, nunca do navegador.
  * - Antes de gravar um item, o servidor confere na Pluggy que ele foi criado por esse usuário.
  * - O item é guardado no casal do dono; o casal só lê (RLS em public.pluggy_items).
+ * - Cada falha sai marcada com a etapa (perfil, cliente_pluggy, token, item, gravacao, exclusao).
  */
 import { isPluggyEnabled, resolveIncludeSandbox, type PluggyEnv } from "./config";
+import { atStep, PluggyError, pluggyFailure, type PluggyStep } from "./errors";
+import type { PluggyErrorCode } from "./messages";
 import type {
   PluggyApi,
   PluggyItemEvent,
@@ -14,17 +17,9 @@ import type {
   PluggyItemStore,
   PluggyItemSummary,
 } from "./types";
-import { PLUGGY_MESSAGES, type PluggyErrorCode } from "./messages";
 
 export type { PluggyErrorCode };
-
-/** Erro com mensagem pronta para a tela. Nunca carrega detalhes da Pluggy nem segredos. */
-export class PluggyError extends Error {
-  constructor(public readonly code: PluggyErrorCode) {
-    super(PLUGGY_MESSAGES[code]);
-    this.name = "PluggyError";
-  }
-}
+export { PluggyError };
 
 export type PluggyDeps = {
   env: PluggyEnv;
@@ -40,13 +35,24 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const cut = (value: string | null | undefined, max: number) =>
   value ? value.slice(0, max) : null;
 
-async function callPluggy<T>(fn: () => Promise<T>): Promise<T> {
+/** Roda uma etapa e marca nela qualquer falha (para o log saber onde quebrou). */
+async function step<T>(name: PluggyStep, fn: () => T | Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (error) {
-    if (error instanceof PluggyError) throw error;
-    throw new PluggyError("upstream");
+    throw atStep(name, error);
   }
+}
+
+/** Chamada à Pluggy: a falha vira upstream ou pluggy_auth, sem detalhes da resposta. */
+function callPluggy<T>(name: PluggyStep, fn: () => Promise<T>): Promise<T> {
+  return step(name, async () => {
+    try {
+      return await fn();
+    } catch (error) {
+      throw pluggyFailure(error);
+    }
+  });
 }
 
 function toRow(item: PluggyItemSummary, coupleId: string, owner: string, now: Date): PluggyItemRow {
@@ -69,20 +75,20 @@ async function syncItem(
   deps: PluggyDeps,
   expectedUserId?: string,
 ): Promise<PluggyItemRow> {
-  if (!UUID.test(itemId)) throw new PluggyError("invalid_item");
-  const api = deps.api();
-  const item = await callPluggy(() => api.fetchItem(itemId));
-  if (item.id !== itemId) throw new PluggyError("invalid_item");
+  if (!UUID.test(itemId)) throw new PluggyError("invalid_item", { step: "item" });
+  const api = await step("cliente_pluggy", () => deps.api());
+  const item = await callPluggy("item", () => api.fetchItem(itemId));
+  if (item.id !== itemId) throw new PluggyError("invalid_item", { step: "item" });
 
   const owner = item.clientUserId;
   if (!owner || (expectedUserId !== undefined && owner !== expectedUserId)) {
-    throw new PluggyError("not_owner");
+    throw new PluggyError("not_owner", { step: "item" });
   }
-  const coupleId = await deps.store.findCoupleIdForUser(owner);
-  if (!coupleId) throw new PluggyError("no_couple");
+  const coupleId = await step("perfil", () => deps.store.findCoupleIdForUser(owner));
+  if (!coupleId) throw new PluggyError("no_couple", { step: "perfil" });
 
   const row = toRow(item, coupleId, owner, deps.now?.() ?? new Date());
-  await deps.store.upsertItem(row);
+  await step("gravacao", () => deps.store.upsertItem(row));
   return row;
 }
 
@@ -92,13 +98,13 @@ export async function createConnectTokenForUser(
   deps: PluggyDeps,
 ): Promise<{ accessToken: string; includeSandbox: boolean }> {
   if (!isPluggyEnabled(deps.env)) throw new PluggyError("disabled");
-  const coupleId = await deps.store.findCoupleIdForUser(userId);
-  if (!coupleId) throw new PluggyError("no_couple");
+  const coupleId = await step("perfil", () => deps.store.findCoupleIdForUser(userId));
+  if (!coupleId) throw new PluggyError("no_couple", { step: "perfil" });
 
-  const api = deps.api();
+  const api = await step("cliente_pluggy", () => deps.api());
   // pluggy-sdk: createConnectToken(itemId?, options?). O clientUserId vai em options;
   // no primeiro argumento ele seria lido como itemId.
-  const { accessToken } = await callPluggy(() =>
+  const { accessToken } = await callPluggy("token", () =>
     api.createConnectToken(undefined, { clientUserId: userId, avoidDuplicates: true }),
   );
   return { accessToken, includeSandbox: resolveIncludeSandbox(deps.env) };
@@ -119,7 +125,7 @@ export async function registerItemForUser(
 export async function processPluggyEvent(event: PluggyItemEvent, deps: PluggyDeps): Promise<void> {
   if (!isPluggyEnabled(deps.env)) return;
   if (event.event === "item/deleted") {
-    await deps.store.deleteItem(event.itemId);
+    await step("exclusao", () => deps.store.deleteItem(event.itemId));
     return;
   }
   await syncItem(event.itemId, deps);
