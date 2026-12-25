@@ -93,14 +93,20 @@ function RevisarPage() {
 
   const confirmIds = async (ids: string[]) => {
     const chosen = rows.filter((r) => ids.includes(r.item.id));
-    // Compra de cartão do banco sem cartão ligado fica para depois (o banco também recusa).
-    const blocked = chosen.filter((r) => confirmBlock(r.item, r.draft.type));
+    // Ficam de fora (o banco também recusa): compra de cartão do banco sem cartão ligado e
+    // entrada no cartão (pagamento da fatura ou estorno), que só pode ser ignorada.
+    const blocks = chosen.map((r) => confirmBlock(r.item, r.draft.type));
+    const toLink = blocks.filter((b) => b?.linkCards).length;
+    const toIgnore = blocks.filter((b) => b && !b.linkCards).length;
     const decisions = chosen
-      .filter((r) => !confirmBlock(r.item, r.draft.type))
+      .filter((_, i) => !blocks[i])
       .map((r) => ({ id: r.item.id, ...r.draft }));
-    if (blocked.length > 0) {
+    if (toLink > 0) {
+      toast.error(`${toLink} compra(s) de cartão do banco ficaram de fora: ligue o cartão em Cartões.`);
+    }
+    if (toIgnore > 0) {
       toast.error(
-        `${blocked.length} compra(s) de cartão do banco ficaram de fora: ligue o cartão em Cartões.`,
+        `${toIgnore} pagamento(s) de fatura ou estorno(s) no cartão ficaram de fora: ignore na fila.`,
       );
     }
     if (decisions.length === 0) return;
@@ -259,15 +265,21 @@ function RevisarPage() {
                           </p>
                         )}
 
-                        {blocked && (
+                        {/* Entrada no cartão já explica no aviso acima; aqui só o cartão a ligar. */}
+                        {blocked?.linkCards && (
                           <p className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
                             <AlertTriangle size={14} className="shrink-0" />
                             <span>
-                              {blocked}{" "}
+                              {blocked.text}{" "}
                               <Link to="/cartoes" className="font-semibold underline">
                                 Abrir Cartões
                               </Link>
                             </span>
+                          </p>
+                        )}
+                        {blocked && !blocked.linkCards && !suggestion.ignoreReason && (
+                          <p className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+                            <AlertTriangle size={14} className="shrink-0" /> {blocked.text}
                           </p>
                         )}
 

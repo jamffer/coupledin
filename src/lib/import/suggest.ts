@@ -65,16 +65,18 @@ export function suggestFor(item: {
     };
   }
 
+  // Entrada no cartão nunca vira lançamento (o banco também recusa): pagamento da fatura já
+  // contou nas compras (R10); estorno ainda não abate a compra no app (R11).
   if (item.target === "card" && isInflow) {
-    const isPayment = /pagamento|pgto/i.test(text);
+    const isPayment = item.hint === "bill_payment" || /pagamento|pgto/i.test(text);
     return {
       category: "Outros",
       type: "Crédito",
       division: "Conjunta 50/50",
       ignoreReason: isPayment
-        ? "Pagamento da fatura: não é uma compra."
-        : "Estorno ou crédito na fatura: confira se quer registrar.",
-      confident: isPayment,
+        ? "Pagamento da fatura: não é gasto, as compras já contaram. Ignore este item."
+        : "Estorno ou crédito na fatura: o app ainda não abate estornos. Ignore este item.",
+      confident: true,
     };
   }
 

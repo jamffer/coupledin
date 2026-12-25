@@ -42,6 +42,20 @@ describe("suggestFor", () => {
     ).toMatch(/fatura/i);
   });
 
+  it("entrada no cartão: sempre sugere ignorar, com o motivo certo", () => {
+    const pagamento = suggestFor({ description: "PAGTO RECEBIDO", amount: 800, target: "card" });
+    expect(pagamento.ignoreReason).toMatch(/fatura/i);
+    expect(pagamento.ignoreReason).toMatch(/ignore/i);
+    // Dica do banco vale também no cartão, mesmo sem "pagamento" na descrição.
+    const pelaDica = suggestFor({ description: "CREDITO", amount: 800, target: "card", hint: "bill_payment" });
+    expect(pelaDica.ignoreReason).toMatch(/^Pagamento da fatura/);
+    expect(pelaDica.confident).toBe(true);
+    const estorno = suggestFor({ description: "Estorno loja", amount: 50, target: "card" });
+    expect(estorno.ignoreReason).toMatch(/estorno/i);
+    expect(estorno.ignoreReason).toMatch(/ignore/i);
+    expect(estorno.ignoreReason).not.toMatch(/confira se quer registrar/i);
+  });
+
   it("flags transfers between the couple's own accounts", () => {
     expect(
       suggestFor({ description: "Aplicação RDB", amount: -100, target: "account" }).ignoreReason,
