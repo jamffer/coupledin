@@ -13,6 +13,7 @@ import { PartExplainDrawer, type ExplainPart } from "@/components/combinado/part
 import { useCombinado, type CombinadoData } from "@/hooks/use-combinado";
 import { useProfile } from "@/hooks/use-profile";
 import { addMonths, monthInSaoPaulo, type Cents } from "@/lib/combinado";
+import { FitNumber } from "@/components/ui/fit-number";
 import { formatCurrency } from "@/lib/utils";
 
 const MONTHS = [
@@ -56,17 +57,17 @@ export function HomeCombinado({ onRegister }: Props) {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Mês anterior" onClick={() => setMonth(addMonths(month, -1))}>
+        <div className="flex items-center gap-1 rounded-full bg-surface-2 p-1">
+          <Button variant="ghost" size="icon" className="h-11 w-11 hover:bg-card" aria-label="Mês anterior" onClick={() => setMonth(addMonths(month, -1))}>
             <ChevronLeft />
           </Button>
-          <span className="min-w-36 text-center font-bold tabular-nums">{monthLabel(month)}</span>
-          <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Próximo mês" onClick={() => setMonth(addMonths(month, 1))}>
+          <span className="min-w-36 text-center font-semibold tabular-nums">{monthLabel(month)}</span>
+          <Button variant="ghost" size="icon" className="h-11 w-11 hover:bg-card" aria-label="Próximo mês" onClick={() => setMonth(addMonths(month, 1))}>
             <ChevronRight />
           </Button>
         </div>
         {data && data.review.length > 0 && (
-          <Link to="/revisar" className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium">
+          <Link to="/revisar" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-medium shadow-card">
             {data.review.length === 1 ? "1 item para revisar" : `${data.review.length} itens para revisar`}
           </Link>
         )}
@@ -125,10 +126,10 @@ function ReadyState({
         nameOf={nameOf}
       />
       <section aria-labelledby="livre-titulo" className="space-y-3">
-        <h2 id="livre-titulo" className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        <h2 id="livre-titulo" className="text-eyebrow uppercase text-muted-foreground">
           Livre neste mês
         </h2>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
           {plan.people.map((id) => (
             <FreeCard
               key={id}
@@ -143,7 +144,7 @@ function ReadyState({
       </section>
 
       {next.total > 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-4">
+        <section className="surface-card flex flex-wrap items-center justify-between gap-2 p-5">
           <div>
             <p className="font-bold tabular-nums">
               {money(next.total)} já usados de {monthName(next.month)}
@@ -158,9 +159,9 @@ function ReadyState({
         </section>
       )}
 
-      <section aria-labelledby="combinado-titulo" className="space-y-3 rounded-2xl border bg-card p-4">
+      <section aria-labelledby="combinado-titulo" className="surface-card space-y-3 p-5 md:p-6">
         <div className="flex items-center justify-between">
-          <h2 id="combinado-titulo" className="font-bold">
+          <h2 id="combinado-titulo" className="text-title">
             Combinado do casal
           </h2>
           <Link to="/combinado" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
@@ -208,12 +209,12 @@ function ReadyState({
         >
           <span className="font-medium">Futuro</span>
           {result.parts.future.contributed >= result.parts.future.planned && result.parts.future.planned > 0 ? (
-            <span className="block text-right tabular-nums">
+            <span className="ml-auto block text-right tabular-nums">
               <span className="block font-bold">{money(result.parts.future.contributed)} aportados</span>
               <span className="block text-xs text-muted-foreground">Combinado do mês concluído</span>
             </span>
           ) : (
-            <span className="block text-right tabular-nums">
+            <span className="ml-auto block text-right tabular-nums">
               <span className="block font-bold">{money(result.parts.future.planned)} combinados</span>
               <span className="block text-xs text-muted-foreground">
                 {money(result.parts.future.contributed)} já aportados neste mês
@@ -224,7 +225,7 @@ function ReadyState({
       </section>
 
       {onRegister && (
-        <Button className="min-h-12 w-full rounded-xl font-bold" onClick={onRegister}>
+        <Button className="hidden min-h-12 w-full text-base md:flex" onClick={onRegister}>
           + Registrar gasto
         </Button>
       )}
@@ -255,7 +256,7 @@ function RecentList({
   return (
     <section aria-labelledby="recentes-titulo" className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 id="recentes-titulo" className="font-bold">
+        <h2 id="recentes-titulo" className="text-title">
           Últimos lançamentos
         </h2>
         <Link
@@ -266,7 +267,7 @@ function RecentList({
         </Link>
       </div>
       {recent.length === 0 ? (
-        <div className="space-y-2 rounded-2xl border p-6 text-center">
+        <div className="surface-card space-y-2 p-6 text-center">
           <p className="font-bold">Nenhum gasto registrado em {monthName(month)}</p>
           <p className="text-sm text-muted-foreground">
             Quando vocês registrarem uma compra, ela aparece aqui e atualiza o livre na hora.
@@ -278,9 +279,9 @@ function RecentList({
           )}
         </div>
       ) : (
-        <ul aria-label="Últimos lançamentos" className="divide-y rounded-2xl border">
+        <ul aria-label="Últimos lançamentos" className="surface-card divide-y divide-border overflow-hidden">
           {recent.map((e) => (
-            <li key={e.id} className="flex items-center justify-between gap-3 p-3">
+            <li key={e.id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{data.descriptions[e.id] ?? e.installment?.label ?? "Lançamento"}</p>
                 <p className="text-xs text-muted-foreground">
@@ -310,26 +311,35 @@ function FreeCard({
   onExplain: () => void;
 }) {
   const negative = free.freeNow < 0;
+  // Só desenha o que já está calculado: quanto do livre combinado ainda resta.
+  const remaining = free.planFree > 0 ? Math.min(Math.max(free.freeNow / free.planFree, 0), 1) : 0;
   return (
     <article
       className={
         negative
-          ? "space-y-2 rounded-2xl border-[1.5px] border-destructive/50 p-5"
-          : "space-y-2 rounded-2xl border p-5"
+          ? "surface-raised space-y-3 border-[1.5px] border-destructive/50 p-6"
+          : "surface-raised space-y-3 p-6"
       }
     >
       {negative && (
-        <p className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+        <p className="inline-flex items-center gap-1 rounded-full bg-destructive/12 px-2.5 py-0.5 text-xs font-semibold text-destructive">
           <AlertTriangle size={14} aria-hidden /> Acima do livre
         </p>
       )}
-      <p className="flex items-center gap-2 text-sm font-medium">
+      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
         <span>Livre de {name}</span>
-        {isMe && <span className="rounded-full bg-muted px-2 text-xs">Você</span>}
+        {isMe && <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-foreground">Você</span>}
       </p>
-      <p className={negative ? "text-3xl font-bold tabular-nums text-destructive" : "text-3xl font-bold tabular-nums"}>
-        {money(free.freeNow)}
-      </p>
+      <FitNumber
+        value={money(free.freeNow)}
+        maxRem={2.75}
+        className={negative ? "font-bold tracking-tight text-destructive" : "font-bold tracking-tight"}
+      />
+      {!negative && free.planFree > 0 && (
+        <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+          <div className="h-full rounded-full bg-brand" style={{ width: `${remaining * 100}%` }} />
+        </div>
+      )}
       {negative ? (
         <p className="text-sm tabular-nums">
           Passou {money(-free.freeNow)} do livre de {monthName(month)}
@@ -347,7 +357,7 @@ function FreeCard({
           Inclui {minus(free.overrunShare.fixed)} do estouro das Contas fixas
         </p>
       )}
-      <Button variant="link" className="min-h-11 px-0" onClick={onExplain}>
+      <Button variant="secondary" size="sm" className="min-h-11 px-4" onClick={onExplain}>
         Ver de onde veio
       </Button>
     </article>
@@ -381,12 +391,12 @@ function PartRow({
       onClick={onExplain}
       className={
         overrun > 0
-          ? `flex flex-wrap items-baseline justify-between gap-2 border border-amber-500/40 bg-amber-500/10 p-3 ${EXPLAIN_BUTTON}`
+          ? `flex flex-wrap items-baseline justify-between gap-2 border border-warning/40 bg-warning/10 p-3 ${EXPLAIN_BUTTON}`
           : `flex flex-wrap items-baseline justify-between gap-2 border-t pt-3 ${EXPLAIN_BUTTON}`
       }
     >
       <span className="font-medium">{title}</span>
-      <span className="block text-right tabular-nums">
+      <span className="ml-auto block text-right tabular-nums">
         {overrun > 0 ? (
           <span className="inline-flex items-center gap-1 font-bold">
             <AlertTriangle size={14} aria-hidden /> Passou {money(overrun)}
@@ -407,13 +417,13 @@ function LoadingState() {
   return (
     <div aria-busy="true" className="space-y-4">
       <span className="sr-only">Carregando o combinado do mês...</span>
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="h-36 animate-pulse rounded-2xl bg-muted" />
-        <div className="h-36 animate-pulse rounded-2xl bg-muted" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+        <div className="h-44 animate-pulse rounded-3xl bg-surface-2" />
+        <div className="h-44 animate-pulse rounded-3xl bg-surface-2" />
       </div>
-      <div className="space-y-2 rounded-2xl border p-4">
+      <div className="surface-card space-y-2 p-4">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
+          <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface-2" />
         ))}
       </div>
     </div>
@@ -422,7 +432,7 @@ function LoadingState() {
 
 function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="space-y-3 rounded-2xl border p-6 text-center">
+    <div role="alert" className="surface-card space-y-3 p-6 text-center">
       <AlertTriangle className="mx-auto text-destructive" aria-hidden />
       <p className="font-bold">Não conseguimos carregar o combinado deste mês</p>
       <p className="text-sm text-muted-foreground">Confira sua conexão e tente de novo. Nenhum dado foi perdido.</p>
@@ -435,8 +445,8 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 
 function EmptyState({ hasPartner }: { hasPartner: boolean }) {
   return (
-    <div className="space-y-4 rounded-2xl border p-6">
-      <h2 className="text-xl font-bold">Combinem o mês para ver o livre de cada um</h2>
+    <div className="surface-raised space-y-4 p-6 md:p-8">
+      <h2 className="text-title">Combinem o mês para ver o livre de cada um</h2>
       <p className="text-sm text-muted-foreground">
         Com as rendas e as três partes do casal (Contas fixas, Dia a dia e Futuro), o CoupleDin calcula quanto sobra
         livre para cada pessoa.
@@ -449,20 +459,20 @@ function EmptyState({ hasPartner }: { hasPartner: boolean }) {
       {hasPartner ? (
         <Link
           to="/combinado"
-          className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+          className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-card"
         >
           Montar nosso combinado
         </Link>
       ) : (
         // /combinado só abre com os dois no espaço: o convite é a ação principal (Designer, item 2).
-        <div className="space-y-3 rounded-xl bg-muted p-4 text-sm">
+        <div className="space-y-3 rounded-2xl bg-surface-2 p-4 text-sm">
           <p className="font-medium">Aguardando seu par entrar no espaço</p>
           <p className="text-muted-foreground">
             Assim que o convite for aceito, vocês montam o combinado juntos. Os dois veem todos os gastos.
           </p>
           <Link
             to="/invite"
-            className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+            className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-card"
           >
             Compartilhar convite
           </Link>
@@ -480,7 +490,7 @@ function onlyReview(data: CombinadoData, month: string) {
 // Texto aprovado pelo CEO (revisão do Designer, 25/12).
 function ReviewFirstState({ count, month }: { count: number; month: string }) {
   return (
-    <div className="space-y-3 rounded-2xl border bg-card p-6">
+    <div className="surface-card space-y-3 p-6">
       <h2 className="text-xl font-bold">
         Antes de mostrar o livre, revisem {count === 1 ? "1 lançamento" : `${count} lançamentos`} de{" "}
         {monthName(month)}
@@ -490,7 +500,7 @@ function ReviewFirstState({ count, month }: { count: number; month: string }) {
       </p>
       <Link
         to="/revisar"
-        className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+        className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-card"
       >
         Revisar lançamentos
       </Link>
@@ -500,11 +510,11 @@ function ReviewFirstState({ count, month }: { count: number; month: string }) {
 
 function IncompleteState() {
   return (
-    <div className="space-y-3 rounded-2xl border p-6">
-      <h2 className="text-xl font-bold">Falta pouco para liberar o livre de vocês</h2>
+    <div className="surface-card space-y-3 p-6">
+      <h2 className="text-title">Falta pouco para liberar o livre de vocês</h2>
       <Link
         to="/combinado"
-        className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-bold text-primary-foreground"
+        className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-card"
       >
         Continuar combinado
       </Link>

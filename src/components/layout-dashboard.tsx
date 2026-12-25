@@ -68,7 +68,7 @@ import { TransactionModal } from "@/components/transaction-modal";
 import { cn } from "@/lib/utils";
 
 const menuItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Início", url: "/", icon: LayoutDashboard },
   { title: "Revisar", url: "/revisar", icon: Inbox },
   { title: "Lançamentos", url: "/transacoes", icon: ReceiptText },
   { title: "Cartões", url: "/cartoes", icon: CreditCard },
@@ -86,15 +86,15 @@ export function AppSidebar() {
   });
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-sidebar z-[100] shadow-xl transition-all duration-300 pointer-events-auto">
-      <SidebarHeader className="h-16 flex items-center justify-start px-6 border-b border-white/10">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-sidebar z-[100] transition-all duration-300 pointer-events-auto">
+      <SidebarHeader className="h-16 flex items-center justify-start px-6">
         <Link to="/" className="flex items-center gap-2 hover:opacity-70 transition-opacity duration-200">
           <Logo className="h-8 w-auto" />
         </Link>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Menu</SidebarGroupLabel>
+          <SidebarGroupLabel className="px-6 text-eyebrow uppercase text-muted-foreground">Menu</SidebarGroupLabel>
           <SidebarGroupContent className="px-3">
             <SidebarMenu>
               {menuItems.map((item) => (
@@ -102,9 +102,9 @@ export function AppSidebar() {
                   <SidebarMenuButton 
                     asChild 
                     isActive={currentPath === item.url}
-                    className="rounded-xl transition-all duration-200"
+                    className="rounded-2xl text-muted-foreground transition-all duration-200 hover:text-foreground data-[active=true]:bg-surface-2 data-[active=true]:text-foreground data-[active=true]:font-semibold"
                   >
-                    <Link to={item.url} className="flex items-center gap-3 py-6" onClick={() => setOpenMobile(false)}>
+                    <Link to={item.url} className="flex min-h-11 items-center gap-3 py-6" onClick={() => setOpenMobile(false)}>
                       <item.icon className="h-5 w-5" />
                       <span className="font-medium">{item.title}</span>
                       {item.url === "/revisar" && pending.length > 0 && (
@@ -124,57 +124,72 @@ export function AppSidebar() {
   );
 }
 
-// Celular: barra inferior com os 4 atalhos mais usados; "Mais" abre o menu lateral de sempre.
+// Celular: barra inferior limpa com 2 atalhos de cada lado e o "+" no centro (lançar gasto).
+// "Mais" abre o menu lateral de sempre, onde ficam Cartões, Revisar e o resto.
 const bottomNavItems = [
   { title: "Início", url: "/", icon: LayoutDashboard },
   { title: "Gastos", url: "/transacoes", icon: ReceiptText },
-  { title: "Cartões", url: "/cartoes", icon: CreditCard },
   { title: "Metas", url: "/metas", icon: Target },
 ];
 
-function MobileBottomNav() {
+function MobileBottomNav({ onNewTransaction }: { onNewTransaction: () => void }) {
   const { data: pending = [] } = usePendingImports();
   const { setOpenMobile } = useSidebar();
   const currentPath = useRouterState({
     select: (router) => router.location.pathname,
   });
   const itemClass =
-    "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors";
+    "flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-2xl text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+  const link = (item: (typeof bottomNavItems)[number]) => {
+    const active = currentPath === item.url;
+    return (
+      <li key={item.url} className="flex-1">
+        <Link
+          to={item.url}
+          aria-current={active ? "page" : undefined}
+          className={cn(itemClass, active ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+        >
+          <item.icon className="h-6 w-6" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+          <span>{item.title}</span>
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <nav
       aria-label="Navegação principal"
-      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/85 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="flex">
-        {bottomNavItems.map((item) => {
-          const active = currentPath === item.url;
-          return (
-            <Link
-              key={item.url}
-              to={item.url}
-              aria-current={active ? "page" : undefined}
-              className={cn(itemClass, active ? "text-primary" : "text-muted-foreground")}
-            >
-              <item.icon className="h-6 w-6" aria-hidden />
-              <span>{item.title}</span>
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setOpenMobile(true)}
-          className={cn(itemClass, "relative text-muted-foreground")}
-        >
-          <MoreHorizontal className="h-6 w-6" aria-hidden />
-          <span>Mais</span>
-          {pending.length > 0 && (
-            <span className="absolute right-[calc(50%-1.5rem)] top-1.5 min-w-5 rounded-full bg-primary px-1.5 text-xs font-semibold leading-5 text-primary-foreground">
-              {pending.length}
-            </span>
-          )}
-        </button>
-      </div>
+      <ul className="mx-auto flex max-w-md items-center px-2 py-1">
+        {bottomNavItems.slice(0, 2).map(link)}
+        <li className="flex flex-1 justify-center">
+          <Button
+            aria-label="Lançar gasto"
+            onClick={onNewTransaction}
+            className="h-14 w-14 -translate-y-1 rounded-full bg-foreground text-background shadow-float hover:bg-foreground/90 [&_svg]:size-7"
+          >
+            <Plus aria-hidden />
+          </Button>
+        </li>
+        {link(bottomNavItems[2])}
+        <li className="flex-1">
+          <button
+            type="button"
+            onClick={() => setOpenMobile(true)}
+            className={cn(itemClass, "relative text-muted-foreground hover:text-foreground")}
+          >
+            <MoreHorizontal className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+            <span>Mais</span>
+            {pending.length > 0 && (
+              <span className="absolute right-[calc(50%-1.6rem)] top-1 min-w-5 rounded-full bg-primary px-1.5 text-xs font-semibold leading-5 text-primary-foreground">
+                {pending.length}
+              </span>
+            )}
+          </button>
+        </li>
+      </ul>
     </nav>
   );
 }
@@ -199,7 +214,11 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") {
       const savedTheme = localStorage.getItem("theme");
       if (savedTheme) return savedTheme === "dark";
-      return document.documentElement.classList.contains("dark");
+      // Sem escolha salva: segue o tema do aparelho.
+      return (
+        document.documentElement.classList.contains("dark") ||
+        !!window.matchMedia?.("(prefers-color-scheme: dark)").matches
+      );
     }
     return false;
   });
@@ -342,13 +361,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="min-h-screen flex w-full relative bg-background overflow-x-hidden isolate">
           <AppSidebar />
           <div className="flex-1 flex flex-col min-w-0 relative z-10 transition-all duration-300">
-            <header className="h-16 flex items-center justify-between px-4 md:px-8 border-b border-border/40 bg-background/80 backdrop-blur-xl sticky top-0 z-40 transition-colors">
+            <header className="h-16 flex items-center justify-between px-4 md:px-8 border-b border-border bg-background/80 backdrop-blur-xl sticky top-0 z-40 transition-colors">
               <div className="flex items-center gap-4">
                 <Link to="/" className="md:hidden flex items-center hover:opacity-70 transition-opacity duration-200 shrink-0">
                   <Logo className="h-7 w-auto" />
                 </Link>
                 <div className="hidden sm:block">
-                  <h1 className="text-lg font-bold text-foreground truncate">
+                  <h1 className="text-lg font-semibold tracking-tight text-foreground truncate">
                     {getGreeting()}
                   </h1>
                 </div>
@@ -361,7 +380,8 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                       variant="ghost" 
                       size="icon" 
                       onClick={toggleDarkMode}
-                      className="rounded-full apple-interactive border-white/40 active:scale-95 transition-all"
+                      aria-label={isDarkMode ? "Usar tema claro" : "Usar tema escuro"}
+                      className="h-11 w-11 rounded-full border border-border bg-card text-foreground hover:bg-surface-2"
                     >
                       {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
                     </Button>
@@ -375,7 +395,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                   <TooltipTrigger asChild>
                     <Button
                       size="sm"
-                      className="hidden md:flex gap-2 rounded-full shadow-md apple-interactive border-white/40 active:scale-95 transition-all"
+                      className="hidden md:flex h-10 gap-2 rounded-full px-5"
                       onClick={() => navigate({ to: "/transacoes" })}
                     >
                       <Plus size={18} />
@@ -395,7 +415,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                           <DialogTrigger asChild onClick={() => {
                             setTempName(profile?.display_name || "");
                           }}>
-                            <Avatar className="border-2 border-white/50 dark:border-black/50 w-11 h-11 md:w-10 md:h-10 shadow-sm cursor-pointer hover:scale-110 transition-transform z-10">
+                            <Avatar className="border-2 border-background w-11 h-11 md:w-10 md:h-10 shadow-sm cursor-pointer hover:scale-110 transition-transform z-10">
                               <AvatarImage src={profile?.avatar_url || undefined} />
                               <AvatarFallback>{initialsOf(profile?.display_name, "EU")}</AvatarFallback>
                             </Avatar>
@@ -407,7 +427,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                       {partnerProfile ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Avatar className="border-2 border-white/50 dark:border-black/50 w-11 h-11 md:w-10 md:h-10 shadow-sm transition-transform">
+                            <Avatar className="border-2 border-background w-11 h-11 md:w-10 md:h-10 shadow-sm transition-transform">
                               <AvatarImage src={partnerProfile.avatar_url || undefined} />
                               <AvatarFallback>{initialsOf(partnerProfile.display_name, "PA")}</AvatarFallback>
                             </Avatar>
@@ -491,21 +511,13 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                 </Dialog>
               </div>
             </header>
-            <main className="flex-1 p-4 pb-28 md:p-8 max-w-7xl mx-auto w-full">
+            <main className="flex-1 p-4 pb-28 md:p-8 max-w-6xl mx-auto w-full">
               {children}
             </main>
           </div>
         </div>
 
-        {/* Celular: lançar gasto em um toque, acima da barra inferior. */}
-        <Button
-          aria-label="Lançar gasto"
-          onClick={() => setIsNewTxOpen(true)}
-          className="md:hidden fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 h-14 w-14 rounded-full shadow-lg [&_svg]:size-7"
-        >
-          <Plus aria-hidden />
-        </Button>
-        <MobileBottomNav />
+        <MobileBottomNav onNewTransaction={() => setIsNewTxOpen(true)} />
         <TransactionModal isOpen={isNewTxOpen} onClose={() => setIsNewTxOpen(false)} editingTx={null} />
 
         {/* Modal obrigatório para definir o nome */}
