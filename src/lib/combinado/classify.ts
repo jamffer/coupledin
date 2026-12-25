@@ -1,5 +1,6 @@
 // Onde cada movimento entra (R7, R10, R11, R12) e a soma do mês por parte, por dono e
 // por pagador (R8). Cada lançamento entra em um único lugar, uma única vez.
+import { assertEntryDates, assertMonth } from "./invoice-month";
 import { assertCents, assertPair, type Cents, type PersonId } from "./money";
 import type { Entry, Part } from "./types";
 
@@ -93,6 +94,9 @@ export function summarizeMonth(
   people: readonly [PersonId, PersonId],
 ): MonthSummary {
   assertPair(people);
+  assertMonth(month, "mês pedido");
+  // Todos os lançamentos, não só os do mês: um mês mal escrito não pode sumir da soma.
+  assertEntryDates(entries);
   const empty = (): Bucket => ({ used: 0, entryIds: [] });
   const summary: MonthSummary = {
     fixed: empty(),

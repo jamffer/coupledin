@@ -1,6 +1,8 @@
 // Plano do casal: contribuições e livre do plano (R1, R4), limites (R6), divisão do que
 // foge do plano (R5) e Contas fixas do plano no mês com parcelas automáticas (R14, decisão 2).
+import { assertDate, assertEntryDates, assertMonth } from "./invoice-month";
 import {
+  assertCents,
   assertNonNegativeCents,
   assertPair,
   mulDivHalfUp,
@@ -46,6 +48,7 @@ const totalParts = (plan: PlanInput) => plan.fixed + plan.daily + plan.future;
  */
 export function planShares(plan: PlanInput, parts: Cents = totalParts(plan)): PlanShares {
   validate(plan);
+  assertCents(parts, "partes");
   const [creator, partner] = plan.people;
   const incomeC = plan.incomes[creator];
   const incomeP = plan.incomes[partner];
@@ -137,6 +140,9 @@ export function plannedFixedForMonth(
   month: string,
 ): PlannedFixed {
   assertNonNegativeCents(plan.fixed, "Contas fixas");
+  assertMonth(month, "mês pedido");
+  assertDate(plan.activeSince, "data de início do plano");
+  assertEntryDates(entries);
   const autoInstallments: AutoInstallment[] = entries
     .filter(
       (e) =>

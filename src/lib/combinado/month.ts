@@ -1,8 +1,14 @@
 // O mês: livre agora de cada pessoa (R13, R14), uso da próxima fatura (R9) e o fechamento
 // com sobras, excessos e faltas do acerto (R17, R18, R21).
 import { summarizeMonth } from "./classify";
-import { addMonths } from "./invoice-month";
-import { assertCents, assertNonNegativeCents, type Cents, type PersonId } from "./money";
+import { addMonths, assertDate, assertEntryDates, assertMonth } from "./invoice-month";
+import {
+  assertCents,
+  assertNonNegativeCents,
+  assertPair,
+  type Cents,
+  type PersonId,
+} from "./money";
 import {
   computePlan,
   planShares,
@@ -81,6 +87,9 @@ const sortedIds = (ids: string[]) => [...ids].sort();
 /** R13: o livre de cada pessoa agora, com tudo o que já pesa neste mês. */
 export function computeFreeNow(input: FreeNowInput): FreeNowResult {
   const { plan, entries, month } = input;
+  assertMonth(month, "mês pedido");
+  assertDate(plan.activeSince, "data de início do plano");
+  assertEntryDates(entries);
   const base = computePlan(plan);
   if (base.status === "no_income")
     throw new RangeError("sem renda não há plano para calcular o livre");
@@ -279,6 +288,7 @@ export function settlementTransfers(
   missing: Record<PersonId, Cents>,
   people: readonly [PersonId, PersonId],
 ): { status: "ok"; transfers: SettlementTransfer[] } | { status: "review"; total: Cents } {
+  assertPair(people);
   const [a, b] = people;
   const ma = missing[a];
   const mb = missing[b];

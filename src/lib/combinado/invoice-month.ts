@@ -32,6 +32,36 @@ export function parseDate(date: string): { year: number; month: number; day: num
   return { year, month, day };
 }
 
+/** Confere um "YYYY-MM" e diz qual campo está errado, em português. */
+export function assertMonth(value: unknown, label: string): asserts value is string {
+  try {
+    if (typeof value !== "string") throw new RangeError("não é texto");
+    parseMonth(value);
+  } catch {
+    throw new RangeError(`${label} inválido: ${JSON.stringify(value)} (use AAAA-MM)`);
+  }
+}
+
+/** Confere um "YYYY-MM-DD" e diz qual campo está errado, em português. */
+export function assertDate(value: unknown, label: string): asserts value is string {
+  try {
+    if (typeof value !== "string") throw new RangeError("não é texto");
+    parseDate(value);
+  } catch {
+    throw new RangeError(`${label} inválida: ${JSON.stringify(value)} (use AAAA-MM-DD)`);
+  }
+}
+
+/** Confere mês e data de compra de cada lançamento, inclusive os de outros meses. */
+export function assertEntryDates(
+  entries: readonly { id: string; month: unknown; purchaseDate: unknown }[],
+): void {
+  for (const e of entries) {
+    assertMonth(e.month, `mês do lançamento ${e.id}`);
+    assertDate(e.purchaseDate, `data de compra do lançamento ${e.id}`);
+  }
+}
+
 /** Soma (ou subtrai) meses de um "YYYY-MM". */
 export function addMonths(month: string, n: number): string {
   const parsed = parseMonth(month);
