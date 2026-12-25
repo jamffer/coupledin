@@ -14,6 +14,9 @@ export type ImportItem = {
   card_id: string | null;
   responsible_id: string | null;
   created_at: string;
+  /** Open Finance: conta do banco de onde veio e dica do banco (fatura, transferência, investimento). */
+  pluggy_account_id?: string | null;
+  hint?: string | null;
 };
 
 export type ReviewDecision = {
@@ -35,7 +38,9 @@ export function usePendingImports() {
       if (!profile?.couple_id) return [];
       const { data, error } = await supabase
         .from("import_items")
-        .select("id, external_id, date, description, amount, target, card_id, responsible_id, created_at")
+        .select(
+          "id, external_id, date, description, amount, target, card_id, responsible_id, created_at, pluggy_account_id, hint",
+        )
         .eq("couple_id", profile.couple_id)
         .eq("status", "pending")
         .order("date", { ascending: false })

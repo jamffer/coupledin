@@ -57,3 +57,28 @@ describe("suggestFor", () => {
     expect(suggestFor({ description: "IFOOD", amount: -50, target: "account" }).confident).toBe(true);
   });
 });
+
+describe("suggestFor com a dica do banco (Open Finance, regra R10)", () => {
+  it("pagamento de fatura na conta: sugere ignorar, mas lembra do cartão que não está no app", () => {
+    const s = suggestFor({ description: "PIX ENVIADO", amount: -800, target: "account", hint: "bill_payment" });
+    expect(s.ignoreReason).toMatch(/fatura/i);
+    expect(s.ignoreReason).toMatch(/gasto único/i);
+    expect(s.confident).toBe(true);
+  });
+
+  it("transferência entre contas próprias: neutra", () => {
+    const s = suggestFor({ description: "TED", amount: -500, target: "account", hint: "own_transfer" });
+    expect(s.ignoreReason).toMatch(/contas próprias/i);
+  });
+
+  it("investimento: é aporte, não gasto", () => {
+    const s = suggestFor({ description: "APLICACAO", amount: -1000, target: "account", hint: "investment" });
+    expect(s.ignoreReason).toMatch(/aporte/i);
+  });
+
+  it("sem dica, segue as regras de sempre", () => {
+    const s = suggestFor({ description: "IFOOD", amount: -30, target: "account", hint: null });
+    expect(s.category).toBe("Alimentação");
+    expect(s.ignoreReason).toBeUndefined();
+  });
+});
